@@ -31,7 +31,6 @@ struct Entry {
     /// The SFU thread the call runs on.
     worker: usize,
     /// The channel's space, if it has one.
-    #[allow(dead_code)] // read by the stream-permission check that follows
     space: Option<Id>,
 }
 
@@ -45,6 +44,9 @@ pub struct Voice {
     states: Mutex<HashMap<Id, Entry>>,
     /// DM calls in progress: channel → ("X started a call" message, start time).
     calls: Mutex<HashMap<Id, (Id, Millis)>>,
+    /// Members a moderator muted: (space, user).
+    // ponytail: lost on restart; persist in a table if moderators ask.
+    server_muted: Mutex<HashSet<(Id, Id)>>,
     next_client: AtomicU64,
 }
 
@@ -106,6 +108,7 @@ impl Voice {
             workers,
             states: Mutex::default(),
             calls: Mutex::default(),
+            server_muted: Mutex::default(),
             next_client: AtomicU64::new(1),
         };
         Ok((voice, ev_rx))
@@ -189,6 +192,7 @@ pub async fn join(
     disconnect(&st, me).await?; // one call at a time
 
     let client = st.voice.next_client.fetch_add(1, Ordering::Relaxed);
+    let server_muted = acc.ch.space_id.is_some_and(|sp| st.voice.server_muted.lock().unwrap().contains(&(sp, me)));
     let state = VoiceState {
         user_id: me,
         channel_id: ch,
@@ -198,6 +202,7 @@ pub async fn join(
         screen: false,
         joined_at: now_ms(),
         watching: req.watching.clone().unwrap_or_default(),
+        server_muted,
     };
     // Pick the call's thread and take the seat under one lock, so two people starting a call together land on the
     // same thread.
@@ -239,6 +244,7 @@ pub async fn join(
         kinds: kinds.clone(),
         camera_kbps: st.cfg.camera_kbps,
         watching: req.watching.map(|w| w.into_iter().collect()),
+        server_muted,
     });
     broadcast(&st, ch, &Event::VoiceStateUpdate(state)).await?;
 
@@ -302,6 +308,71 @@ pub async fn update(
         e.state.clone()
     };
     broadcast(&st, state.channel_id, &Event::VoiceStateUpdate(state)).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// May `me` do `need` to `target`? The permission comes from the call channel when `target` is in a call in
+/// this space (so channel overrides count), else from the space; and `me` must outrank them.
+async fn moderate(st: &St, space: Id, me: Id, target: Id, need: u64) -> R<()> {
+    let channel = st
+        .voice
+        .states
+        .lock()
+        .unwrap()
+        .get(&target)
+        .filter(|e| e.space == Some(space))
+        .map(|e| e.state.channel_id);
+    let (mine, my_rank) = db::my_perms(&st.db, space, me).await?;
+    let allowed = match channel {
+        Some(ch) => db::access(&st.db, me, ch).await?.has(need),
+        None => mine & need == need,
+    };
+    if !allowed {
+        return Err(forbidden("you can't do that to them"));
+    }
+    let (_, their_rank) = db::perms(&st.db, space, target).await?.ok_or_else(|| not_found("member"))?;
+    if their_rank >= my_rank {
+        return Err(forbidden("you can't do that to them"));
+    }
+    Ok(())
+}
+
+async fn set_muted(st: &St, space: Id, me: Id, target: Id, on: bool) -> R<StatusCode> {
+    moderate(st, space, me, target, perm::MUTE_MEMBERS).await?;
+    {
+        let mut set = st.voice.server_muted.lock().unwrap();
+        if on { set.insert((space, target)) } else { set.remove(&(space, target)) };
+    }
+    let state = {
+        let mut g = st.voice.states.lock().unwrap();
+        g.get_mut(&target).filter(|e| e.space == Some(space)).map(|e| {
+            e.state.server_muted = on;
+            st.voice.command(e.worker, SfuCmd::ServerMute { client: e.client, on });
+            e.state.clone()
+        })
+    };
+    if let Some(s) = state {
+        broadcast(st, s.channel_id, &Event::VoiceStateUpdate(s)).await?;
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn mute_member(State(st): State<St>, auth: Auth, Path((space, target)): Path<(Id, Id)>) -> R<StatusCode> {
+    set_muted(&st, space, auth.user, target, true).await
+}
+
+pub async fn unmute_member(State(st): State<St>, auth: Auth, Path((space, target)): Path<(Id, Id)>) -> R<StatusCode> {
+    set_muted(&st, space, auth.user, target, false).await
+}
+
+/// Hang a member up. Their app leaves on the `VoiceLeave` it gets.
+pub async fn disconnect_member(State(st): State<St>, auth: Auth, Path((space, target)): Path<(Id, Id)>) -> R<StatusCode> {
+    moderate(&st, space, auth.user, target, perm::MOVE_MEMBERS).await?;
+    let here = st.voice.states.lock().unwrap().get(&target).is_some_and(|e| e.space == Some(space));
+    if !here {
+        return Err(not_found("call"));
+    }
+    disconnect(&st, target).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

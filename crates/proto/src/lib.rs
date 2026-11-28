@@ -95,7 +95,9 @@ pub mod perm {
     pub const CREATE_THREADS: u64 = 1 << 14;
     pub const CONNECT: u64 = 1 << 15;
     pub const VIEW_CHANNEL: u64 = 1 << 16;
-    pub const ALL: u64 = (1 << 17) - 1;
+    pub const MUTE_MEMBERS: u64 = 1 << 17;
+    pub const MOVE_MEMBERS: u64 = 1 << 18;
+    pub const ALL: u64 = (1 << 19) - 1;
     /// What `@everyone` may do in a new space.
     pub const EVERYONE_DEFAULT: u64 =
         VIEW_CHANNEL | CREATE_INVITES | SEND_MESSAGES | ATTACH_FILES | ADD_REACTIONS | CREATE_THREADS | CONNECT;
@@ -111,10 +113,12 @@ pub mod perm {
         | MENTION_EVERYONE
         | MANAGE_MESSAGES
         | MANAGE_THREADS
-        | CONNECT;
+        | CONNECT
+        | MUTE_MEMBERS
+        | MOVE_MEMBERS;
 
     /// For settings screens: (flag, name, what it allows, group).
-    pub const LIST: [(u64, &str, &str, &str); 17] = [
+    pub const LIST: [(u64, &str, &str, &str); 19] = [
         (ADMINISTRATOR, "Administrator", "Every permission, and every channel. Hand it out with care.", "Advanced"),
         (VIEW_CHANNEL, "View channels", "See channels and read their messages. Turn it off in a channel to make it private.", "General"),
         (MANAGE_SPACE, "Manage space", "Rename the space, change its icon, see and revoke everyone's invites.", "General"),
@@ -132,6 +136,8 @@ pub mod perm {
         (MANAGE_MESSAGES, "Manage messages", "Delete and pin anyone's messages, post in announcement channels.", "Text"),
         (MANAGE_THREADS, "Manage threads", "Rename, archive and delete anyone's threads.", "Text"),
         (CONNECT, "Connect", "Join voice channels.", "Voice"),
+        (MUTE_MEMBERS, "Mute members", "Mute someone's microphone in calls for everyone, until a moderator unmutes them.", "Voice"),
+        (MOVE_MEMBERS, "Move members", "Disconnect people from calls.", "Voice"),
     ];
 
     /// What a member may do: everyone's permissions plus their roles'; owners and administrators may do it all.
@@ -569,6 +575,9 @@ pub struct VoiceState {
     /// Users whose screen share this person watches.
     #[serde(default)]
     pub watching: Vec<Id>,
+    /// A moderator muted them for everyone.
+    #[serde(default)]
+    pub server_muted: bool,
 }
 
 /// What each published m-line carries. The app opens its three transceivers in this order.
@@ -1271,6 +1280,12 @@ pub fn channel_slug(name: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_permission_is_listed() {
+        assert_eq!(perm::LIST.iter().fold(0, |a, (f, ..)| a | f), perm::ALL);
+        assert_eq!(perm::CHANNEL & (perm::MUTE_MEMBERS | perm::MOVE_MEMBERS), perm::MUTE_MEMBERS | perm::MOVE_MEMBERS);
+    }
 
     #[test]
     fn permissions_rank_and_colour() {

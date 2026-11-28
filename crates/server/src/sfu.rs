@@ -42,6 +42,12 @@ pub enum SfuCmd {
         camera_kbps: u32,
         /// `Some` = the app watches screens on demand (only these users' shares reach it).
         watching: Option<HashSet<Id>>,
+        server_muted: bool,
+    },
+    /// A moderator (un)muted this app's microphone for everyone.
+    ServerMute {
+        client: u64,
+        on: bool,
     },
     /// Replace what a watching app watches.
     Watch {
@@ -139,8 +145,13 @@ struct Sfu {
 impl Sfu {
     fn command(&mut self, cmd: SfuCmd) {
         match cmd {
-            SfuCmd::Join { client, user, room, rtc, kinds, camera_kbps, watching } => {
-                self.join(Client::new(client, user, room, *rtc, kinds, camera_kbps, watching))
+            SfuCmd::Join { client, user, room, rtc, kinds, camera_kbps, watching, server_muted } => {
+                self.join(Client::new(client, user, room, *rtc, kinds, camera_kbps, watching, server_muted))
+            }
+            SfuCmd::ServerMute { client, on } => {
+                if let Some(c) = self.clients.get_mut(&client) {
+                    c.server_muted = on;
+                }
             }
             SfuCmd::Watch { client, users } => {
                 if let Some(c) = self.clients.get_mut(&client)
@@ -358,6 +369,8 @@ struct Client {
     keyframes: Vec<(u64, Mid, Rid)>,
     /// Screen shares this app gets (`forwarded`); None = every one.
     watching: Option<HashSet<Id>>,
+    /// A moderator muted this app: its microphone goes nowhere.
+    server_muted: bool,
 }
 
 /// Whether a stream goes to an app with this watch list: only screens (and their sound) wait for a watch.
@@ -500,7 +513,7 @@ impl TrackOut {
 }
 
 impl Client {
-    fn new(id: u64, user: Id, room: Id, rtc: Rtc, kinds: HashMap<Mid, TrackKind>, camera_kbps: u32, watching: Option<HashSet<Id>>) -> Client {
+    fn new(id: u64, user: Id, room: Id, rtc: Rtc, kinds: HashMap<Mid, TrackKind>, camera_kbps: u32, watching: Option<HashSet<Id>>, server_muted: bool) -> Client {
         Client {
             id,
             user,
@@ -518,6 +531,7 @@ impl Client {
             estimate: None,
             keyframes: vec![],
             watching,
+            server_muted,
         }
     }
 
@@ -610,6 +624,9 @@ impl Client {
     }
 
     fn handle_media_data_in(&mut self, data: MediaData) -> Propagated {
+        if self.server_muted && self.tracks_in.iter().any(|t| t.id.mid == data.mid && t.id.tag == TrackKind::Mic) {
+            return Propagated::Noop;
+        }
         if !data.contiguous {
             self.request_keyframe_throttled(data.mid, data.rid, KeyframeRequestKind::Fir);
         }
@@ -966,7 +983,7 @@ mod tests {
     }
 
     fn join(client: u64, user: Id, watching: Option<HashSet<Id>>) -> SfuCmd {
-        SfuCmd::Join { client, user, room: 5, rtc: rtc(), kinds: HashMap::new(), camera_kbps: 0, watching }
+        SfuCmd::Join { client, user, room: 5, rtc: rtc(), kinds: HashMap::new(), camera_kbps: 0, watching, server_muted: false }
     }
 
     #[test]
@@ -987,6 +1004,16 @@ mod tests {
         sfu.command(SfuCmd::Watch { client: 2, users: [10].into() });
         assert_eq!(sfu.clients[&1].watching, Some([11].into()));
         assert_eq!(sfu.clients[&2].watching, None, "an app that joined without watches keeps getting everything");
+    }
+
+    #[test]
+    fn commands_reach_clients() {
+        let mut sfu = Sfu::default();
+        sfu.command(join(1, 10, None));
+        sfu.command(SfuCmd::ServerMute { client: 1, on: true });
+        assert!(sfu.clients[&1].server_muted);
+        sfu.command(SfuCmd::ServerMute { client: 1, on: false });
+        assert!(!sfu.clients[&1].server_muted);
     }
 
     #[test]
