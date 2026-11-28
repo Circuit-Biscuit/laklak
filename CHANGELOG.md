@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **GIFs stay still** in chat until you point at them or open them. Settings › Appearance › Play GIFs automatically brings back the old way.
+
 ## [0.13.3] — 2026-11-28
 
 ### Added

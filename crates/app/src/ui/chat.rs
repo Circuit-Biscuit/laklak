@@ -794,16 +794,12 @@ fn InlineEditor(channel: Id, id: Id, content: String) -> impl IntoView {
 
 #[component]
 fn AttachmentView(a: Attachment) -> impl IntoView {
-    let s = store();
     let url = api::url(&a.url);
     if a.is_image() {
         let (w, h) = (a.width.unwrap_or(400) as f64, a.height.unwrap_or(300) as f64);
         let scale = (400.0 / w).min(300.0 / h).min(1.0);
-        let full = url.clone();
         return view! {
-            <img class="att-image" src=url alt=a.filename.clone() loading="lazy"
-                width=(w * scale).round() as u32 height=(h * scale).round() as u32
-                on:click=move |_| s.modal.set(Some(Modal::Image(full.clone())))/>
+            <super::embed::StillImage src=url class="att-image" width=(w * scale).round() as u32 height=(h * scale).round() as u32/>
         }
         .into_any();
     }

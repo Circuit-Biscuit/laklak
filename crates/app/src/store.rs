@@ -64,6 +64,9 @@ pub struct Settings {
     /// Settings saved before Splash became the default lack this; `migrate` moves them to Splash once.
     #[serde(default)]
     pub splash_default: bool,
+    // channels
+    /// Play GIFs in chat right away; off = a still until pointed at or opened.
+    pub gif_autoplay: bool,
 }
 
 impl Settings {
@@ -123,6 +126,7 @@ impl Default for Settings {
             recent_emoji: vec!["👍".into(), "❤️".into(), "😂".into(), "🎉".into(), "👀".into()],
             fav_gifs: vec![],
             emoticons: true,
+            gif_autoplay: false,
         }
     }
 }
