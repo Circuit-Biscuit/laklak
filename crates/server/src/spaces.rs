@@ -1219,6 +1219,9 @@ pub async fn update_channel(
     if (req.channel_type.is_some() || req.bot_trap.is_some()) && !(ch.kind == ChannelKind::Text && ch.space_id.is_some()) {
         return Err(bad("only text channels in a space have a type, slow mode or bot trap"));
     }
+    if req.bot_trap == Some(true) && !acc.has(perm::BAN_MEMBERS) {
+        return Err(forbidden("turning on the bot trap takes the Ban members permission"));
+    }
     match ch.kind {
         ChannelKind::Dm => return Err(bad("direct messages can't be edited")),
         ChannelKind::GroupDm => {

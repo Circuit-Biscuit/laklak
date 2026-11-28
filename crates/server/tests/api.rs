@@ -1396,6 +1396,12 @@ async fn bot_trap() {
     assert_eq!(post(&t.bob, trap).await.0, StatusCode::FORBIDDEN);
     assert_eq!(bans().await, json!([]));
     req("DELETE", ow, &t.owner, None).await;
+    // Manage channels alone can't arm a trap (it bans people).
+    let (_, mc) = req("POST", format!("/api/spaces/{}/roles", t.sid), &t.owner, Some(json!({"name": "Chan", "permissions": perm::MANAGE_CHANNELS | perm::SEND_MESSAGES}))).await;
+    let mcp = format!("/api/spaces/{}/members/{}/roles/{}", t.sid, t.bob_id, mc["id"].as_i64().unwrap());
+    req("PUT", mcp.clone(), &t.owner, None).await;
+    assert_eq!(req("PATCH", format!("/api/channels/{}", t.general), &t.bob, Some(json!({"bot_trap": true}))).await.0, StatusCode::FORBIDDEN);
+    req("DELETE", mcp, &t.owner, None).await;
     // Manage messages is safe.
     let (_, role) = req("POST", format!("/api/spaces/{}/roles", t.sid), &t.owner, Some(json!({"name": "Mods", "permissions": perm::MANAGE_MESSAGES | perm::SEND_MESSAGES}))).await;
     let rp = format!("/api/spaces/{}/members/{}/roles/{}", t.sid, t.bob_id, role["id"].as_i64().unwrap());
@@ -1411,6 +1417,9 @@ async fn bot_trap() {
     assert_eq!((b[0]["user_id"].as_i64(), b[0]["reason"].as_str()), (Some(t.bob_id), Some("Bot trap: posted in #dont-post-here")));
     let (_, msgs) = req("GET", format!("/api/channels/{}/messages", t.general), &t.owner, None).await;
     assert!(msgs.as_array().unwrap().iter().all(|m| m["id"].as_i64() != Some(hello_id)));
+    let (_, tm) = req("GET", format!("/api/channels/{trap}/messages"), &t.owner, None).await;
+    let authors: Vec<_> = tm.as_array().unwrap().iter().map(|m| m["author_id"].as_i64()).collect();
+    assert!(!authors.contains(&Some(t.bob_id)) && !authors.is_empty(), "{tm}");
     assert_eq!(req("GET", format!("/api/channels/{}/messages", t.general), &t.bob, None).await.0, StatusCode::NOT_FOUND);
     let _ = std::fs::remove_dir_all(&t.data);
 }
