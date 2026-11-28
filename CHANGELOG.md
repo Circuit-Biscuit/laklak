@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Pin notes can go.** Hover "… pinned a message" and click the bin, or right-click it › Delete Note; whoever
+  pinned it and anyone with Manage messages can. Unpinning a message now removes its note too.
+
 ## [0.13.3] — 2026-11-28
 
 ### Added
