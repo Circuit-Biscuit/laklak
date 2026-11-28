@@ -557,7 +557,7 @@ pub struct ReadState {
 
 // ---------------------------------------------------------------- voice
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct VoiceState {
     pub user_id: Id,
     pub channel_id: Id,
@@ -566,6 +566,9 @@ pub struct VoiceState {
     pub video: bool,
     pub screen: bool,
     pub joined_at: Millis,
+    /// Users whose screen share this person watches.
+    #[serde(default)]
+    pub watching: Vec<Id>,
 }
 
 /// What each published m-line carries. The app opens its three transceivers in this order.
@@ -1125,6 +1128,9 @@ pub struct VoiceJoin {
     pub tracks: BTreeMap<String, TrackKind>,
     pub muted: bool,
     pub deafened: bool,
+    /// `Some` = this app watches screens on demand: it gets only the shares listed here.
+    #[serde(default)]
+    pub watching: Option<Vec<Id>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1152,6 +1158,7 @@ pub struct VoiceUpdate {
     pub deafened: Option<bool>,
     pub video: Option<bool>,
     pub screen: Option<bool>,
+    pub watching: Option<Vec<Id>>,
 }
 
 // ---------------------------------------------------------------- Nextcloud

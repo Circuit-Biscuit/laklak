@@ -30,7 +30,13 @@ struct Entry {
     client: u64,
     /// The SFU thread the call runs on.
     worker: usize,
+    /// The channel's space, if it has one.
+    #[allow(dead_code)] // read by the stream-permission check that follows
+    space: Option<Id>,
 }
+
+/// Most screen shares one app may watch at once.
+const MAX_WATCHING: usize = 64;
 
 pub struct Voice {
     /// Address announced to call clients, per SFU thread.
@@ -169,6 +175,9 @@ pub async fn join(
     if req.tracks.len() > 8 || req.tracks.keys().any(|m| m.is_empty() || m.len() > 16) {
         return Err(bad("bad track list"));
     }
+    if req.watching.as_ref().is_some_and(|w| w.len() > MAX_WATCHING) {
+        return Err(bad("bad watch list"));
+    }
     let kinds: HashMap<Mid, _> = req
         .tracks
         .iter()
@@ -188,6 +197,7 @@ pub async fn join(
         video: false,
         screen: false,
         joined_at: now_ms(),
+        watching: req.watching.clone().unwrap_or_default(),
     };
     // Pick the call's thread and take the seat under one lock, so two people starting a call together land on the
     // same thread.
@@ -216,6 +226,7 @@ pub async fn join(
                 state: state.clone(),
                 client,
                 worker,
+                space: acc.ch.space_id,
             },
         );
         (rtc, answer, joined.is_none(), worker)
@@ -227,6 +238,7 @@ pub async fn join(
         rtc: Box::new(rtc),
         kinds: kinds.clone(),
         camera_kbps: st.cfg.camera_kbps,
+        watching: req.watching.map(|w| w.into_iter().collect()),
     });
     broadcast(&st, ch, &Event::VoiceStateUpdate(state)).await?;
 
@@ -269,6 +281,9 @@ pub async fn update(
     auth: Auth,
     Json(req): Json<VoiceUpdate>,
 ) -> R<StatusCode> {
+    if req.watching.as_ref().is_some_and(|w| w.len() > MAX_WATCHING) {
+        return Err(bad("bad watch list"));
+    }
     let state = {
         let mut g = st.voice.states.lock().unwrap();
         let e = g
@@ -279,7 +294,12 @@ pub async fn update(
         s.deafened = req.deafened.unwrap_or(s.deafened);
         s.video = req.video.unwrap_or(s.video);
         s.screen = req.screen.unwrap_or(s.screen);
-        s.clone()
+        if let Some(w) = req.watching {
+            s.watching = w.clone();
+            let (client, worker) = (e.client, e.worker);
+            st.voice.command(worker, SfuCmd::Watch { client, users: w.into_iter().collect() });
+        }
+        e.state.clone()
     };
     broadcast(&st, state.channel_id, &Event::VoiceStateUpdate(state)).await?;
     Ok(StatusCode::NO_CONTENT)
