@@ -1099,7 +1099,8 @@ async fn apply_type(st: &St, id: Id, space: Id, from: ChannelType, to: ChannelTy
         .await?;
     if to == ChannelType::Announcement {
         sqlx::query(
-            "INSERT INTO channel_overwrites (channel_id, target_id, kind, allow, deny) VALUES (?1, ?2, 'role', 0, ?3)              ON CONFLICT (channel_id, target_id) DO UPDATE SET deny = deny | ?3, allow = allow & ~?3",
+            "INSERT INTO channel_overwrites (channel_id, target_id, kind, allow, deny) VALUES (?1, ?2, 'role', 0, ?3) \
+             ON CONFLICT (channel_id, target_id) DO UPDATE SET deny = deny | ?3, allow = allow & ~?3",
         )
         .bind(id)
         .bind(space)

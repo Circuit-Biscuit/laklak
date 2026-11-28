@@ -2,7 +2,7 @@
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
-use laklak_proto::{Channel, ChannelKind, ChannelType, Event, Id, Status, UpdateChannel, VoiceState, perm};
+use laklak_proto::{Channel, ChannelKind, Event, Id, Status, UpdateChannel, VoiceState, perm};
 use wasm_bindgen::JsCast;
 
 use super::icons::Icon;
@@ -542,6 +542,7 @@ fn MeCard() -> impl IntoView {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use laklak_proto::ChannelType;
 
     fn ch(id: Id, kind: ChannelKind, position: i32, parent_id: Option<Id>) -> Channel {
         Channel {

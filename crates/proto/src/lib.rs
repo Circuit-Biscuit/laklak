@@ -343,7 +343,7 @@ pub struct Channel {
     pub position: i32,
     /// Category this channel sits in.
     pub parent_id: Option<Id>,
-    /// Only owners and admins may post (announcements).
+    /// Only owners and admins may post: Rules channels, and channels from before migration 0014 (now tagged announcement).
     pub read_only: bool,
     #[serde(default)]
     pub channel_type: ChannelType,
