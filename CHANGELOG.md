@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **App sounds play on your chosen speakers.** Message, join, mute and other Laklak sounds used the system's default
+  output even when Settings › Voice & video picked another; now they follow it (except in Safari, which can't).
+
 ## [0.13.3] — 2026-11-28
 
 ### Added

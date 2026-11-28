@@ -157,6 +157,8 @@ pub fn init() {
     });
     set_handler(&cb);
     cb.forget();
+    // UI sounds play on the chosen output from start-up, not only once a call set the devices.
+    apply_devices();
 }
 
 /// "off", "standard" (the browser's own filter: steady hum only) or "strong" (RNNoise, crates/denoise).
