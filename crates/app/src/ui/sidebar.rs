@@ -482,7 +482,8 @@ fn MeCard() -> impl IntoView {
     let room = move || call.get().and_then(|ch| s.channel(ch)).map(|c| if c.kind.is_dm() { s.channel_title(&c) } else { c.name }).unwrap_or_default();
     let sig = NodeRef::<leptos::html::Button>::new();
     let sig_pop = RwSignal::new(None::<(f64, f64)>);
-    let sig_click = move |_| {
+    let sig_click = move |e: leptos::ev::MouseEvent| {
+        e.stop_propagation();
         if sig_pop.get_untracked().is_some() {
             return sig_pop.set(None);
         }
