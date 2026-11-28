@@ -12,7 +12,7 @@
 //! one layer per stream: the one it picked (`{"type":"layer",..}` on the data channel), or by its bandwidth.
 
 use std::cmp::Reverse;
-use std::collections::{BinaryHeap, HashMap, VecDeque};
+use std::collections::{BinaryHeap, HashMap, HashSet, VecDeque};
 use std::io::ErrorKind;
 use std::net::{SocketAddr, UdpSocket};
 use std::sync::mpsc::{Receiver, TryRecvError};
@@ -40,6 +40,13 @@ pub enum SfuCmd {
         kinds: HashMap<Mid, TrackKind>,
         /// Cap on what this app sends from its camera, in kbit/s (0 = none).
         camera_kbps: u32,
+        /// `Some` = the app watches screens on demand (only these users' shares reach it).
+        watching: Option<HashSet<Id>>,
+    },
+    /// Replace what a watching app watches.
+    Watch {
+        client: u64,
+        users: HashSet<Id>,
     },
     Leave {
         client: u64,
@@ -63,20 +70,7 @@ pub fn run(
     loop {
         loop {
             match rx.try_recv() {
-                Ok(SfuCmd::Join {
-                    client,
-                    user,
-                    room,
-                    rtc,
-                    kinds,
-                    camera_kbps,
-                }) => sfu.join(Client::new(client, user, room, *rtc, kinds, camera_kbps)),
-                Ok(SfuCmd::Leave { client }) => {
-                    if let Some(c) = sfu.clients.get_mut(&client) {
-                        c.rtc.disconnect();
-                    }
-                    sfu.wake(client);
-                }
+                Ok(cmd) => sfu.command(cmd),
                 Err(TryRecvError::Empty) => break,
                 Err(TryRecvError::Disconnected) => return, // server shutting down
             }
@@ -143,6 +137,29 @@ struct Sfu {
 }
 
 impl Sfu {
+    fn command(&mut self, cmd: SfuCmd) {
+        match cmd {
+            SfuCmd::Join { client, user, room, rtc, kinds, camera_kbps, watching } => {
+                self.join(Client::new(client, user, room, *rtc, kinds, camera_kbps, watching))
+            }
+            SfuCmd::Watch { client, users } => {
+                if let Some(c) = self.clients.get_mut(&client)
+                    && c.watching.is_some()
+                {
+                    c.watching = Some(users);
+                    c.allocate();
+                    self.wake(client);
+                }
+            }
+            SfuCmd::Leave { client } => {
+                if let Some(c) = self.clients.get_mut(&client) {
+                    c.rtc.disconnect();
+                }
+                self.wake(client);
+            }
+        }
+    }
+
     fn wake(&mut self, id: u64) {
         if let Some(c) = self.clients.get_mut(&id)
             && !c.queued
@@ -339,6 +356,13 @@ struct Client {
     estimate: Option<Bitrate>,
     /// Keyframes to ask publishers for: (publisher client, its mid, layer).
     keyframes: Vec<(u64, Mid, Rid)>,
+    /// Screen shares this app gets (`forwarded`); None = every one.
+    watching: Option<HashSet<Id>>,
+}
+
+/// Whether a stream goes to an app with this watch list: only screens (and their sound) wait for a watch.
+fn forwarded(watching: Option<&HashSet<Id>>, user: Id, tag: TrackKind) -> bool {
+    !matches!(tag, TrackKind::Screen | TrackKind::ScreenAudio) || watching.is_none_or(|w| w.contains(&user))
 }
 
 struct TrackIn {
@@ -476,7 +500,7 @@ impl TrackOut {
 }
 
 impl Client {
-    fn new(id: u64, user: Id, room: Id, rtc: Rtc, kinds: HashMap<Mid, TrackKind>, camera_kbps: u32) -> Client {
+    fn new(id: u64, user: Id, room: Id, rtc: Rtc, kinds: HashMap<Mid, TrackKind>, camera_kbps: u32, watching: Option<HashSet<Id>>) -> Client {
         Client {
             id,
             user,
@@ -493,6 +517,7 @@ impl Client {
             wants: HashMap::new(),
             estimate: None,
             keyframes: vec![],
+            watching,
         }
     }
 
@@ -638,6 +663,9 @@ impl Client {
         let mut autos = vec![];
         for (i, t) in self.tracks_out.iter().enumerate() {
             let Some(ti) = t.track_in.upgrade() else { continue };
+            if !forwarded(self.watching.as_ref(), ti.user, ti.tag) {
+                continue;
+            }
             let live = t.live();
             let (Some(low), Some(top)) = (live.first(), live.last()) else { continue };
             match self.wants.get(&(ti.user, ti.tag)) {
@@ -822,6 +850,11 @@ impl Client {
         }) else {
             return;
         };
+        if !forwarded(self.watching.as_ref(), key.0, key.1) {
+            // Not watched: a resume waits for (and asks) a keyframe.
+            self.tracks_out[i].rid = None;
+            return;
+        }
         let want = self.wants.get(&key).copied();
         let Some(mid) = self.tracks_out[i].mid() else {
             return;
@@ -923,6 +956,38 @@ pub fn cap_camera(sdp: &str, kinds: &HashMap<Mid, TrackKind>, kbps: u32) -> Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn rtc() -> Box<Rtc> {
+        static ONCE: std::sync::Once = std::sync::Once::new();
+        ONCE.call_once(|| {
+            str0m::crypto::from_feature_flags().install_process_default();
+        });
+        Box::new(Rtc::builder().build(Instant::now()))
+    }
+
+    fn join(client: u64, user: Id, watching: Option<HashSet<Id>>) -> SfuCmd {
+        SfuCmd::Join { client, user, room: 5, rtc: rtc(), kinds: HashMap::new(), camera_kbps: 0, watching }
+    }
+
+    #[test]
+    fn screens_wait_for_a_watch() {
+        assert!(forwarded(None, 8, TrackKind::Screen), "apps that never watch get every screen, as before");
+        let w: HashSet<Id> = [7].into();
+        assert!(forwarded(Some(&w), 7, TrackKind::Screen) && forwarded(Some(&w), 7, TrackKind::ScreenAudio));
+        assert!(!forwarded(Some(&w), 8, TrackKind::Screen) && !forwarded(Some(&w), 8, TrackKind::ScreenAudio));
+        assert!(forwarded(Some(&w), 8, TrackKind::Mic) && forwarded(Some(&w), 8, TrackKind::Cam));
+    }
+
+    #[test]
+    fn watch_replaces_the_set_of_watching_apps_only() {
+        let mut sfu = Sfu::default();
+        sfu.command(join(1, 10, Some(HashSet::new())));
+        sfu.command(join(2, 11, None));
+        sfu.command(SfuCmd::Watch { client: 1, users: [11].into() });
+        sfu.command(SfuCmd::Watch { client: 2, users: [10].into() });
+        assert_eq!(sfu.clients[&1].watching, Some([11].into()));
+        assert_eq!(sfu.clients[&2].watching, None, "an app that joined without watches keeps getting everything");
+    }
 
     #[test]
     fn caps_only_the_camera() {

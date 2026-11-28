@@ -284,7 +284,7 @@ fn push_state() {
     if c.channel.is_none() {
         return;
     }
-    let body = VoiceUpdate { muted: Some(c.muted), deafened: Some(c.deafened), video: Some(c.video), screen: Some(c.screen) };
+    let body = VoiceUpdate { muted: Some(c.muted), deafened: Some(c.deafened), video: Some(c.video), screen: Some(c.screen), watching: None };
     spawn_local(async move {
         let _: Result<(), _> = api::call("PATCH", "/api/voice", &body).await;
     });

@@ -45,7 +45,7 @@ pub fn CallView(channel: Id) -> impl IntoView {
         // Show yourself right away, before the server's voice state arrives.
         if !people.iter().any(|p| p.user_id == me) {
             let c = s.call.get();
-            people.insert(0, VoiceState { user_id: me, channel_id: channel, muted: c.muted, deafened: c.deafened, video: c.video, screen: c.screen, joined_at: 0 });
+            people.insert(0, VoiceState { user_id: me, channel_id: channel, muted: c.muted, deafened: c.deafened, video: c.video, screen: c.screen, ..Default::default() });
         } else {
             let c = s.call.get();
             if let Some(p) = people.iter_mut().find(|p| p.user_id == me) {

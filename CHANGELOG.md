@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### For people who run or build Laklak
+
+- **Screen shares only go to people who watch them.** The call server forwards a screen share and its sound only to
+  apps that asked to watch it; apps before 0.15 still get every share, so mixed versions keep working.
+
 ## [0.13.3] — 2026-11-28
 
 ### Added

@@ -811,6 +811,12 @@ async fn full_flow() {
         |e| matches!(e, Event::VoiceStateUpdate(v) if v.muted),
     )
     .await;
+    let (s, _) = call(&app, "PATCH", "/api/voice", Some(&t1), Some(json!({"watching": [u2]}))).await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    next_event(&mut ws, |e| matches!(e, Event::VoiceStateUpdate(v) if v.user_id == u1 && v.watching == vec![u2])).await;
+    let many: Vec<Id> = (1..=65).collect();
+    let (s, _) = call(&app, "PATCH", "/api/voice", Some(&t1), Some(json!({"watching": many}))).await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "watch lists are capped");
     call(&app, "DELETE", "/api/voice", Some(&t1), None).await;
     next_event(
         &mut ws,
