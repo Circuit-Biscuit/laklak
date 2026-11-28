@@ -200,6 +200,18 @@ a:hover { text-decoration: underline; }
 .mc-call { display: inline-flex; align-items: center; gap: 4px; color: var(--ok); text-decoration: none; }
 .mc-call:hover { text-decoration: underline; }
 .mc-call.connecting { color: var(--warn); }
+.mc-sig { display: inline-flex; align-items: center; color: var(--ok); margin-right: 4px; vertical-align: middle; }
+.q-fair { color: var(--warn); }
+.q-poor { color: var(--danger-text); }
+.q-fair path:nth-child(5), .q-poor path:nth-child(4), .q-poor path:nth-child(5) { opacity: .3; }
+.q-pop { padding-bottom: 6px; }
+.q-state { display: flex; align-items: center; gap: 6px; font-weight: 600; padding: 0 8px 6px; }
+.q-row { display: flex; justify-content: space-between; gap: 12px; padding: 3px 8px; color: var(--muted); }
+.q-row b { font-weight: 600; color: var(--strong); text-align: right; min-width: 0; }
+.q-row b.q-fair { color: var(--warn); }
+.q-row b.q-poor { color: var(--danger-text); }
+.q-limit { margin: 6px 8px 0; padding: 6px 8px; border-radius: 8px; font-size: 12px; color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); }
+.tile-bad { display: inline-flex; margin-left: 4px; }
 .mc-btn { width: 30px; height: 30px; border-radius: 8px; display: inline-grid; place-items: center; flex: none; color: var(--muted); transition: background-color .15s, color .15s; }
 .mc-btn:hover { background: var(--hover); color: var(--strong); }
 .mc-btn.soft { background: color-mix(in srgb, var(--muted) 10%, transparent); color: var(--text); }

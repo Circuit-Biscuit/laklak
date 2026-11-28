@@ -480,11 +480,24 @@ fn MeCard() -> impl IntoView {
         call_time(tick.get() - started)
     };
     let room = move || call.get().and_then(|ch| s.channel(ch)).map(|c| if c.kind.is_dm() { s.channel_title(&c) } else { c.name }).unwrap_or_default();
+    let sig = NodeRef::<leptos::html::Button>::new();
+    let sig_pop = RwSignal::new(None::<(f64, f64)>);
+    let sig_click = move |_| {
+        if sig_pop.get_untracked().is_some() {
+            return sig_pop.set(None);
+        }
+        let Some(b) = sig.get_untracked() else { return };
+        let r = b.get_bounding_client_rect();
+        let h = crate::util::window().inner_height().ok().and_then(|h| h.as_f64()).unwrap_or(800.0);
+        sig_pop.set(Some((r.left(), h - r.top() + 6.0)));
+    };
     let status_line = move || match call.get() {
         Some(ch) => view! {
-            <a class="mc-call" class:connecting=connecting href="#" title="Go to the call"
+            <button class=move || format!("mc-sig {}", super::quality::class(super::quality::own())) title="Connection"
+                node_ref=sig on:click=sig_click><Icon name="signal" size=12/></button>
+            <a class=move || format!("mc-call {}", super::quality::class(super::quality::own())) class:connecting=connecting href="#" title="Go to the call"
                 on:click=move |e| { e.prevent_default(); e.stop_propagation(); open_channel(ch); }>
-                <Icon name="signal" size=12/>{move || if connecting() { "Connecting…".to_string() } else { room() }}
+                {move || if connecting() { "Connecting…".to_string() } else { room() }}
             </a>
             {move || (!connecting()).then(|| format!(" · {}", if deaf() { "deafened".to_string() } else if muted() { "muted".to_string() } else { elapsed() }))}
         }
@@ -505,6 +518,7 @@ fn MeCard() -> impl IntoView {
     };
     view! {
         <div class="me-card" class:calling=in_call>
+            {move || sig_pop.get().map(|(x, bottom)| view! { <super::quality::QualityPopover x bottom open=sig_pop/> })}
             <div class="mc-row">
                 <div class="mc-me" on:click=status_menu>
                     {move || view! { <Avatar user=me() size=32 status=true ring=true/> }}

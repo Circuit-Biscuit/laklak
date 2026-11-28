@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **See when it's the connection:** the signal icon in your voice card shows your connection in green, yellow or red;
+  click it for ping, packet loss, jitter, what you send and receive, and a button that copies the details for bug
+  reports. Others see a badge on your tile only when your line is bad.
+
 ## [0.13.3] — 2026-11-28
 
 ### Added

@@ -260,6 +260,7 @@ export function voiceLeave() {
   if (pc) pc.close();
   pc = null;
   dc = null;
+  lastConn = null;
 }
 
 export function voiceSetMuted(m) {
@@ -418,6 +419,54 @@ export async function voiceStats(key) {
     kbps: Math.max(0, kbps),
     codec: codec && codec.mimeType ? codec.mimeType.split("/")[1] : "",
     limit: rtp.qualityLimitationReason || "none",
+  });
+}
+
+// Connection quality for the voice card: ping, loss, jitter and what flows each way, measured between two calls.
+let lastConn = null;
+export async function voiceConn() {
+  if (!pc) return "null";
+  let report;
+  try { report = await pc.getStats(); } catch (_) { return "null"; }
+  const ids = {}; // receiver track id -> "<user>:mic"
+  remote.forEach((r, k) => { if (k.endsWith(":mic")) ids[r.track.id] = k.slice(0, -4); });
+  let pair = null, up = 0, rtp = {};
+  const n = { out: 0, outVoice: 0, in: 0, lost: 0, got: 0, jitter: 0, streams: 0, mic: {} };
+  report.forEach((x) => {
+    if (x.type === "candidate-pair" && x.state === "succeeded" && (x.selected || x.nominated) && x.currentRoundTripTime != null) pair = x;
+    else if (x.type === "remote-inbound-rtp" && x.kind === "audio") up = Math.max(up, (x.fractionLost || 0) * 100);
+    else if (x.type === "outbound-rtp") {
+      n.out += x.bytesSent || 0;
+      if (x.kind === "audio") n.outVoice += x.bytesSent || 0;
+    } else if (x.type === "inbound-rtp") {
+      n.in += x.bytesReceived || 0;
+      rtp[x.id] = x.bytesReceived || 0;
+      if (x.kind === "audio") {
+        n.lost += x.packetsLost || 0;
+        n.got += x.packetsReceived || 0;
+        n.jitter = Math.max(n.jitter, (x.jitter || 0) * 1000);
+        if (ids[x.trackIdentifier]) n.mic[ids[x.trackIdentifier]] = [x.packetsLost || 0, x.packetsReceived || 0];
+      }
+    }
+  });
+  const ts = performance.now();
+  const p = lastConn;
+  lastConn = { ts, n, rtp };
+  report.forEach((x) => { if (x.type === "inbound-rtp" && x.kind === "video" && p && (rtp[x.id] || 0) > (p.rtp[x.id] || 0)) n.streams++; });
+  const dt = p ? ts - p.ts : 0;
+  const kbps = (a, b) => (dt > 0 ? Math.max(0, Math.round(((a - b) * 8) / dt)) : 0);
+  const pct = (l, g, pl, pg) => (l - pl) + (g - pg) > 0 ? (Math.max(0, l - pl) * 100) / ((l - pl) + (g - pg)) : 0;
+  const mic_loss = {};
+  if (p) for (const u in n.mic) if (p.n.mic[u]) mic_loss[u] = pct(n.mic[u][0], n.mic[u][1], p.n.mic[u][0], p.n.mic[u][1]);
+  return JSON.stringify({
+    rtt_ms: pair ? pair.currentRoundTripTime * 1000 : 0,
+    loss_pct: Math.max(up, p ? pct(n.lost, n.got, p.n.lost, p.n.got) : 0),
+    jitter_ms: n.jitter,
+    voice_kbps: p ? kbps(n.outVoice, p.n.outVoice) : 0,
+    send_kbps: p ? kbps(n.out, p.n.out) : 0,
+    recv_kbps: p ? kbps(n.in, p.n.in) : 0,
+    recv_streams: n.streams,
+    mic_loss,
   });
 }
 
