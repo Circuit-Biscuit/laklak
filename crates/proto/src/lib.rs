@@ -22,6 +22,43 @@ pub fn id_time(id: Id) -> Millis {
     (id >> 10) + EPOCH_MS
 }
 
+/// The smallest id made at `ms`.
+pub fn id_at(ms: Millis) -> Id {
+    (ms - EPOCH_MS) << 10
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SearchTerm {
+    pub text: String,
+    pub phrase: bool,
+    pub not: bool,
+}
+
+/// Search text → terms: "quoted phrases", -left-out words, plain words (at most 16).
+pub fn search_terms(q: &str) -> Vec<SearchTerm> {
+    let mut out = Vec::new();
+    let mut it = q.chars().peekable();
+    while out.len() < 16 {
+        while it.next_if(|c| c.is_whitespace()).is_some() {}
+        if it.peek().is_none() {
+            break;
+        }
+        let not = it.next_if_eq(&'-').is_some();
+        let phrase = it.next_if_eq(&'"').is_some();
+        let mut text = String::new();
+        while let Some(c) = it.next_if(|&c| if phrase { c != '"' } else { !c.is_whitespace() && c != '"' }) {
+            text.push(c);
+        }
+        if phrase {
+            it.next(); // closing quote
+        }
+        if !text.is_empty() {
+            out.push(SearchTerm { text, phrase, not });
+        }
+    }
+    out
+}
+
 pub const MAX_MESSAGE_LEN: usize = 4000;
 pub const MAX_NAME_LEN: usize = 100;
 pub const MAX_ABOUT_LEN: usize = 190;
@@ -1110,6 +1147,19 @@ pub struct SearchQuery {
     pub has_file: Option<bool>,
     pub before: Option<Id>,
     pub limit: Option<u32>,
+    /// `image` | `file` (any attachment) | `link` | `video`.
+    #[serde(default)]
+    pub has: Option<String>,
+    #[serde(default)]
+    pub mentions: Option<Id>,
+    #[serde(default)]
+    pub pinned: Option<bool>,
+    /// Inclusive.
+    #[serde(default)]
+    pub since: Option<Millis>,
+    /// Exclusive.
+    #[serde(default)]
+    pub until: Option<Millis>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1343,6 +1393,17 @@ mod tests {
         assert_eq!(channel_slug("  Release Notes!! 2 "), "release-notes-2");
         assert_eq!(channel_slug("--a  -  b--"), "a-b");
         assert_eq!(id_time(5 << 10), EPOCH_MS + 5);
+    }
+
+    #[test]
+    fn search_terms_and_ids() {
+        let got: Vec<(String, bool, bool)> = search_terms(r#"map -pool "exact one" -"no way" hello"wor"ld"#)
+            .into_iter().map(|t| (t.text, t.phrase, t.not)).collect();
+        let want = [("map", false, false), ("pool", false, true), ("exact one", true, false), ("no way", true, true),
+                    ("hello", false, false), ("wor", true, false), ("ld", false, false)];
+        assert_eq!(got, want.map(|(t, p, n)| (t.to_string(), p, n)));
+        assert!(search_terms(r#" - "" "#).is_empty());
+        assert_eq!(id_time(id_at(EPOCH_MS + 86_400_000)), EPOCH_MS + 86_400_000);
     }
 
     #[test]

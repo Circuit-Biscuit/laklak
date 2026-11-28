@@ -10,7 +10,8 @@ use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::Response;
 use laklak_proto::{
     Ack, Attachment, Channel, EditMessage, Event, Id, MAX_ATTACHMENTS, MAX_MESSAGE_LEN, Message,
-    MessageKind, ReadState, SearchQuery, SearchResult, SendMessage, Status, parse_user_mentions, perm,
+    MessageKind, ReadState, SearchQuery, SearchResult, SearchTerm, SendMessage, Status, id_at, parse_user_mentions, perm,
+    search_terms,
 };
 use serde::Deserialize;
 use tower::ServiceExt;
@@ -585,16 +586,21 @@ pub async fn ack(
 
 // ---------------------------------------------------------------- search
 
-/// Words → FTS5 query: every word must appear, each as a literal prefix.
+/// Search text → FTS5 query: words as literal prefixes, "phrases" exact, then NOT for -terms.
 fn fts_query(q: &str) -> Option<String> {
-    let terms: Vec<String> = q
-        .split_whitespace()
-        .map(|w| w.replace('"', ""))
-        .filter(|w| !w.is_empty())
-        .take(16)
-        .map(|w| format!("\"{w}\"*"))
-        .collect();
-    (!terms.is_empty()).then(|| terms.join(" "))
+    let terms = search_terms(q);
+    let form = |t: &SearchTerm| if t.phrase { format!("\"{}\"", t.text) } else { format!("\"{}\"*", t.text) };
+    let pos: Vec<String> = terms.iter().filter(|t| !t.not).map(form).collect();
+    // ponytail: "-word" alone finds nothing; NOT IN (fts) if people ask
+    if pos.is_empty() {
+        return None;
+    }
+    let mut out = pos.join(" ");
+    for t in terms.iter().filter(|t| t.not) {
+        out += " NOT ";
+        out += &form(t);
+    }
+    Some(out)
 }
 
 macro_rules! search_where {
@@ -608,7 +614,14 @@ macro_rules! search_where {
            AND (?4 IS NULL OR m.channel_id = ?4)
            AND (?5 IS NULL OR m.author_id = ?5)
            AND (?6 IS NULL OR ?6 = 0 OR EXISTS(SELECT 1 FROM uploads u WHERE u.message_id = m.id))
-           AND COALESCE(CASE WHEN c.kind = 'thread' THEN c.parent_id END, m.channel_id) NOT IN (SELECT value FROM json_each(?7)) "
+           AND COALESCE(CASE WHEN c.kind = 'thread' THEN c.parent_id END, m.channel_id) NOT IN (SELECT value FROM json_each(?7))
+           AND (?8 IS NULL OR (?8 = 'file' AND EXISTS(SELECT 1 FROM uploads u WHERE u.message_id = m.id))
+                OR (?8 IN ('image', 'video') AND EXISTS(SELECT 1 FROM uploads u WHERE u.message_id = m.id AND u.content_type LIKE ?8 || '/%'))
+                OR (?8 = 'link' AND (m.content LIKE '%http://%' OR m.content LIKE '%https://%')))
+           AND (?9 IS NULL OR EXISTS(SELECT 1 FROM pings p WHERE p.message_id = m.id AND p.user_id = ?9))
+           AND (?10 IS NULL OR ?10 = 0 OR m.pinned_at IS NOT NULL)
+           AND (?11 IS NULL OR m.id >= ?11)
+           AND (?12 IS NULL OR m.id < ?12) "
     };
 }
 
@@ -618,9 +631,21 @@ pub async fn search(
     Query(q): Query<SearchQuery>,
 ) -> R<Json<SearchResult>> {
     let fts = fts_query(&q.q);
-    if fts.is_none() && q.author_id.is_none() && q.has_file != Some(true) {
+    if q.has.as_deref().is_some_and(|h| !["image", "file", "link", "video"].contains(&h)) {
+        return Err(bad("has: is image, file, link or video"));
+    }
+    if fts.is_none()
+        && q.author_id.is_none()
+        && q.has_file != Some(true)
+        && q.has.is_none()
+        && q.mentions.is_none()
+        && q.pinned != Some(true)
+        && q.since.is_none()
+        && q.until.is_none()
+    {
         return Err(bad("type something to search for"));
     }
+    let (since, until) = (q.since.map(id_at), q.until.map(id_at));
     let limit = q.limit.unwrap_or(25).clamp(1, 50) as i64;
     // Private channels you can't see (and their threads) stay out of the results.
     let hidden = serde_json::to_string(&db::hidden_channels(&st.db, auth.user).await?).unwrap_or_else(|_| "[]".into());
@@ -628,7 +653,7 @@ pub async fn search(
         "SELECT m.id, m.channel_id, m.author_id, m.kind, m.content, m.edited_at, m.reply_to, m.reply_ping, m.mention_everyone, ",
         "m.pinned_at, m.nonce ",
         search_where!(),
-        "AND (?8 IS NULL OR m.id < ?8) ORDER BY m.id DESC LIMIT ?9"
+        "AND (?13 IS NULL OR m.id < ?13) ORDER BY m.id DESC LIMIT ?14"
     ))
     .bind(auth.user)
     .bind(&fts)
@@ -637,6 +662,11 @@ pub async fn search(
     .bind(q.author_id)
     .bind(q.has_file)
     .bind(&hidden)
+    .bind(&q.has)
+    .bind(q.mentions)
+    .bind(q.pinned)
+    .bind(since)
+    .bind(until)
     .bind(q.before)
     .bind(limit)
     .fetch_all(&st.db)
@@ -649,6 +679,11 @@ pub async fn search(
         .bind(q.author_id)
         .bind(q.has_file)
         .bind(&hidden)
+        .bind(&q.has)
+        .bind(q.mentions)
+        .bind(q.pinned)
+        .bind(since)
+        .bind(until)
         .fetch_one(&st.db)
         .await?;
     Ok(Json(SearchResult {
@@ -945,10 +980,9 @@ mod tests {
             clean_content_type(Some("text/html<script>")),
             "application/octet-stream"
         );
-        assert_eq!(
-            fts_query(r#"hello "wor"ld  "#).as_deref(),
-            Some(r#""hello"* "world"*"#)
-        );
+        assert_eq!(fts_query(r#"hello "wor"ld  "#).as_deref(), Some(r#""hello"* "wor" "ld"*"#));
+        assert_eq!(fts_query(r#"map -pool "exact one""#).as_deref(), Some(r#""map"* "exact one" NOT "pool"*"#));
+        assert_eq!(fts_query("-pool"), None, "FTS5 can't start with NOT");
         assert_eq!(fts_query("   "), None);
         assert!(!inline_ok("image/svg+xml") && !inline_ok("text/html") && inline_ok("audio/ogg"));
     }

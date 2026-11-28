@@ -10,7 +10,7 @@ use axum::extract::{Path, State};
 use axum::http::{Method, Request, StatusCode};
 use axum::routing::{any, delete, get, post};
 use futures_util::StreamExt;
-use laklak_proto::{Event, Id, Registration, perm};
+use laklak_proto::{Event, Id, Registration, id_time, perm};
 use serde_json::{Value, json};
 use tokio_tungstenite::tungstenite::Message as WsMessage;
 use tower::ServiceExt;
@@ -1337,5 +1337,62 @@ async fn track_c_helpers() {
     let (_, bob) = signup(&app, "bob", "Bob").await;
     assert!(bob > 0);
     assert!(upload_png(&app, &ta).await > 0);
+    let _ = std::fs::remove_dir_all(data);
+}
+
+#[tokio::test]
+async fn search_filters() {
+    let (app, _st, data) = open_server().await;
+    let (ta, _) = signup(&app, "alice", "Alice").await;
+    let (tb, bob) = signup(&app, "bob", "Bob").await;
+    let (_, space) = call(&app, "POST", "/api/spaces", Some(&ta), Some(json!({"name": "Maps"}))).await;
+    let sid = space["id"].as_i64().unwrap();
+    let general = space["channels"].as_array().unwrap().iter().find(|c| c["name"] == "general").unwrap()["id"].as_i64().unwrap();
+    let (_, other) = call(&app, "POST", &format!("/api/spaces/{sid}/channels"), Some(&ta), Some(json!({"name": "other", "kind": "text"}))).await;
+    let other = other["id"].as_i64().unwrap();
+    let (_, inv) = call(&app, "POST", &format!("/api/spaces/{sid}/invites"), Some(&ta), Some(json!({}))).await;
+    call(&app, "POST", &format!("/api/invites/{}", inv["code"].as_str().unwrap()), Some(&tb), None).await;
+
+    let post = |ch: Id, tok: String, body: Value| {
+        let app = app.clone();
+        async move {
+            tokio::time::sleep(Duration::from_millis(2)).await;
+            let (s, m) = call(&app, "POST", &format!("/api/channels/{ch}/messages"), Some(&tok), Some(body)).await;
+            assert_eq!(s, StatusCode::OK, "{m}");
+            m["id"].as_i64().unwrap()
+        }
+    };
+    let m1 = post(general, ta.clone(), json!({"content": "map callouts https://example.test/x"})).await;
+    let png = upload_png(&app, &ta).await;
+    let m2 = post(general, ta.clone(), json!({"content": "map pool", "attachments": [png]})).await;
+    let m3 = post(other, ta.clone(), json!({"content": format!("map <@{bob}>")})).await;
+    let (s, _) = call(&app, "PUT", &format!("/api/channels/{other}/pins/{m3}"), Some(&ta), None).await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    let m4 = post(general, tb.clone(), json!({"content": "map for tonight"})).await;
+
+    let ids = |qs: &str| {
+        let (app, ta, uri) = (app.clone(), ta.clone(), format!("/api/search?space_id={sid}&{qs}"));
+        async move {
+            let (s, r) = call(&app, "GET", &uri, Some(&ta), None).await;
+            let ids: Vec<Id> = r["messages"].as_array().map(|a| a.iter().map(|m| m["id"].as_i64().unwrap()).collect()).unwrap_or_default();
+            (s, ids, r["total"].as_i64().unwrap_or(-1))
+        }
+    };
+    assert_eq!(ids("q=map&has=link").await.1, [m1]);
+    assert_eq!(ids("q=map&has=image").await.1, [m2]);
+    assert_eq!(ids("q=map&has=image").await.2, 1, "COUNT gets the same filters");
+    assert_eq!(ids("q=map&has=file").await.1, [m2]);
+    assert!(ids("q=map&has=video").await.1.is_empty());
+    assert_eq!(ids(&format!("q=&mentions={bob}")).await.1, [m3]);
+    assert_eq!(ids("q=&pinned=true").await.1, [m3]);
+    assert_eq!(ids(&format!("q=map&author_id={bob}")).await.1, [m4]);
+    assert_eq!(ids("q=map%20-pool").await.1, [m4, m3, m1]);
+    assert_eq!(ids("q=%22map%20pool%22").await.1, [m2]);
+    assert_eq!(ids(&format!("q=map&channel_id={other}")).await.1, [m3]);
+    assert_eq!(ids(&format!("q=map&since={}", id_time(m3))).await.1, [m4, m3]);
+    assert_eq!(ids(&format!("q=map&until={}", id_time(m3))).await.1, [m2, m1]);
+    assert_eq!(ids("q=-pool").await.0, StatusCode::BAD_REQUEST);
+    assert_eq!(ids("q=%22").await.0, StatusCode::BAD_REQUEST);
+    assert_eq!(ids("q=map&has=gif").await.0, StatusCode::BAD_REQUEST);
     let _ = std::fs::remove_dir_all(data);
 }
