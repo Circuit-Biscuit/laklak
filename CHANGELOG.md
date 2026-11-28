@@ -1,5 +1,11 @@
 # Changelog
 
+<!-- Every entry starts with a bold lead phrase that reads on its own (the app's Settings › What's new lists only
+     that phrase). Text for server operators goes under "### For people who run or build Laklak"; the app hides
+     sections whose heading starts with "For people who". -->
+
+## Unreleased
+
 ## [0.13.3] — 2026-11-28
 
 ### Added
