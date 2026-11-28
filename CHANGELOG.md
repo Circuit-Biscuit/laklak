@@ -4,6 +4,8 @@
 
 ### Added
 
+- **Mouse back and forward buttons** move between the channels and spaces you visited, like a browser.
+
 ### For people who run or build Laklak
 
 - **Search API filters:** `/api/search` also takes `has` (image, file, link, video), `mentions` (a user id), `pinned=true`, and `since` / `until` (unix ms); `q` understands "quoted phrases" and -word. `before` is still the paging cursor.

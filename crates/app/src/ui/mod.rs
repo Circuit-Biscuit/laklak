@@ -538,6 +538,17 @@ fn global_handlers() {
         }
     });
     let _ = window_event_listener(ev::mousedown, |_| gateway::activity());
+    let _ = window_event_listener(ev::mouseup, |e| match e.button() {
+        3 => {
+            e.prevent_default();
+            crate::store::nav_step(false);
+        }
+        4 => {
+            e.prevent_default();
+            crate::store::nav_step(true);
+        }
+        _ => {}
+    });
     let _ = window_event_listener(ev::focus, move |_| {
         s.focused.set(true);
         gateway::activity();
