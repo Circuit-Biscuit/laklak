@@ -79,6 +79,11 @@ pub fn message_menu(m: &Message) -> Vec<Option<MenuItem>> {
     v.push(None);
     v.push(Some(MenuItem::new("Copy Text", move || util::copy_text(&text))));
     v.push(Some(MenuItem::new("Mark Unread", move || crate::store::mark_unread(channel, id))));
+    v.push(Some(MenuItem::new("Copy Message Link", move || {
+        let sp = space.map_or("@me".into(), |s| s.to_string());
+        util::copy_text(&format!("{}/channels/{sp}/{channel}/{id}", util::link_base()));
+        store().toast("Message link copied", false);
+    })));
     v.push(Some(MenuItem::new("Copy Message ID", move || util::copy_text(&id.to_string()))));
     let moderation = s.info.with_untracked(|i| i.as_ref().is_some_and(|i| i.moderation));
     if moderation && !mine && s.user(author).is_some_and(|u| !u.bot) {
