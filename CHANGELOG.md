@@ -4,6 +4,8 @@
 
 ### Added
 
+- **Mouse back and forward buttons** move between the channels and spaces you visited, like a browser.
+
 ### For people who run or build Laklak
 
 ## [0.13.3] — 2026-11-28

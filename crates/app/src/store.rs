@@ -813,6 +813,79 @@ thread_local! {
     static SAVING: std::cell::Cell<(bool, bool)> = const { std::cell::Cell::new((false, false)) };
 }
 
+/// Back/forward stacks of visited places.
+#[derive(Default)]
+pub struct NavHistory {
+    back: Vec<Nav>,
+    fwd: Vec<Nav>,
+}
+
+impl NavHistory {
+    pub fn visit(&mut self, from: Nav, to: Nav) {
+        if from == to {
+            return;
+        }
+        self.back.push(from);
+        self.fwd.clear();
+        // ponytail: 50 steps, in memory
+        if self.back.len() > 50 {
+            self.back.remove(0);
+        }
+    }
+
+    fn step(from: &mut Vec<Nav>, to: &mut Vec<Nav>, current: Nav, valid: impl Fn(&Nav) -> bool) -> Option<Nav> {
+        while let Some(n) = from.pop() {
+            if valid(&n) {
+                to.push(current);
+                return Some(n);
+            }
+        }
+        None
+    }
+
+    pub fn back(&mut self, current: Nav, valid: impl Fn(&Nav) -> bool) -> Option<Nav> {
+        Self::step(&mut self.back, &mut self.fwd, current, valid)
+    }
+
+    pub fn forward(&mut self, current: Nav, valid: impl Fn(&Nav) -> bool) -> Option<Nav> {
+        Self::step(&mut self.fwd, &mut self.back, current, valid)
+    }
+}
+
+thread_local! {
+    static HISTORY: std::cell::RefCell<NavHistory> = std::cell::RefCell::new(NavHistory::default());
+    static REPLAYING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+fn set_nav(nav: Nav) {
+    let s = store();
+    if !REPLAYING.get() {
+        HISTORY.with(|h| h.borrow_mut().visit(s.nav.get_untracked(), nav));
+    }
+    s.nav.set(nav);
+}
+
+/// Mouse back / forward: the previous (or next) visited place that still exists.
+pub fn nav_step(forward: bool) {
+    let s = store();
+    let cur = s.nav.get_untracked();
+    let valid = |n: &Nav| match n.channel {
+        Some(c) => s.channel(c).is_some(),
+        None => n.space.is_none() || s.space(n.space.unwrap()).is_some(),
+    };
+    let target = HISTORY.with(|h| {
+        let mut h = h.borrow_mut();
+        if forward { h.forward(cur, valid) } else { h.back(cur, valid) }
+    });
+    let Some(t) = target else { return };
+    REPLAYING.set(true);
+    match t.channel {
+        Some(c) => open_channel(c),
+        None => open_space(t.space),
+    }
+    REPLAYING.set(false);
+}
+
 // ---------------------------------------------------------------- navigation
 
 pub fn open_space(space: Option<Id>) {
@@ -828,7 +901,7 @@ pub fn open_space(space: Option<Id>) {
         }
         None => remembered.filter(|id| s.dms.with_untracked(|d| d.iter().any(|c| c.id == *id))),
     };
-    s.nav.set(Nav { space, channel });
+    set_nav(Nav { space, channel });
     if let Some(c) = channel {
         load_channel(c);
     }
@@ -868,7 +941,7 @@ pub fn open_channel(channel: Id) {
         push_layer();
         s.pane.set(Pane::Chat);
     }
-    s.nav.set(Nav { space: c.space_id, channel: Some(channel) });
+    set_nav(Nav { space: c.space_id, channel: Some(channel) });
     s.reply_to.set(None);
     s.editing.set(None);
     s.search.set(None);
@@ -1716,4 +1789,29 @@ pub fn set_blocked(user: Id, on: bool) {
             Err(e) => store().toast(e.message, true),
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nav_history_steps() {
+        let n = |c: Id| Nav { space: Some(1), channel: Some(c) };
+        let all = |_: &Nav| true;
+        let mut h = NavHistory::default();
+        h.visit(n(1), n(2));
+        h.visit(n(2), n(3));
+        h.visit(n(3), n(3));
+        assert_eq!(h.back(n(3), all), Some(n(2)));
+        assert_eq!(h.back(n(2), all), Some(n(1)));
+        assert_eq!(h.back(n(1), all), None);
+        assert_eq!(h.forward(n(1), all), Some(n(2)));
+        h.visit(n(2), n(4));
+        assert_eq!(h.forward(n(4), all), None, "a new visit drops the forward steps");
+        let mut h = NavHistory::default();
+        h.visit(n(1), n(2));
+        h.visit(n(2), n(3));
+        assert_eq!(h.back(n(3), |x| x.channel != Some(2)), Some(n(1)), "deleted channel skipped");
+    }
 }
