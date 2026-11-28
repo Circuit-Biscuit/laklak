@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **People in voice channels are listed A–Z**, so nobody jumps around when they join, talk or go live. In a call
+  your own tile stays first.
+
 ## [0.13.3] — 2026-11-28
 
 ### Added
