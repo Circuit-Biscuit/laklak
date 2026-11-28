@@ -1294,7 +1294,9 @@ label.switch-row.off-limits { opacity: .55; cursor: not-allowed; }
 .titlebar-update:hover { filter: brightness(1.1); }
 
 .gif-still { position: relative; display: inline-block; vertical-align: top; max-width: 100%; }
-.gif-still canvas[hidden], .gif-still .gif-badge[hidden] { display: none; }
+.gif-still.playing canvas { visibility: hidden; }
+.gif-still.playing .gif-badge { display: none; }
+.gif-still.playing img { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; }
 .gif-still canvas { display: block; max-width: 100%; height: auto; cursor: zoom-in; }
 .gif-still .embed-image { max-height: 320px; width: auto; }
 .gif-badge { position: absolute; left: 6px; bottom: 6px; padding: 1px 6px; border-radius: 4px; background: rgb(0 0 0 / .6); color: #fff; font-size: 11px; font-weight: 700; pointer-events: none; }

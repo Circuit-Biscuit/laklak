@@ -29,6 +29,7 @@ pub fn StillImage(
     class: &'static str,
     #[prop(optional)] width: Option<u32>,
     #[prop(optional)] height: Option<u32>,
+    #[prop(optional, into)] alt: String,
 ) -> impl IntoView {
     use wasm_bindgen::{JsCast, closure::Closure};
     let s = store();
@@ -40,42 +41,50 @@ pub fn StillImage(
         let src = src.clone();
         let open_full = open_full.clone();
         move || view! {
-            <img class=class src=src.clone() alt="" loading="lazy" referrerpolicy="no-referrer" width=width height=height
+            <img class=class src=src.clone() alt=alt.clone() loading="lazy" referrerpolicy="no-referrer" width=width height=height
                 on:click=open_full.clone()/>
         }
     };
-    if s.settings.with_untracked(|x| x.gif_autoplay) || !is_animated(&src) {
+    if !is_animated(&src) {
         return img().into_any();
     }
+    let autoplay = move || s.settings.with(|x| x.gif_autoplay);
     let playing = RwSignal::new(false);
-    let canvas = NodeRef::<leptos::html::Canvas>::new();
-    let still_src = src.clone();
-    // ponytail: stills load every GIF on the page eagerly; lazy-load them if long histories get slow.
-    canvas.on_load(move |c| {
-        let Ok(image) = web_sys::HtmlImageElement::new() else { return };
-        image.set_referrer_policy("no-referrer");
-        let (im, cv) = (image.clone(), c);
-        let onload = Closure::<dyn FnMut()>::new(move || {
-            cv.set_width(im.natural_width());
-            cv.set_height(im.natural_height());
-            if let Some(ctx) = cv.get_context("2d").ok().flatten().and_then(|c| c.dyn_into::<web_sys::CanvasRenderingContext2d>().ok()) {
-                let _ = ctx.draw_image_with_html_image_element(&im, 0.0, 0.0);
-            }
+    let still_img = img.clone();
+    let still = move || {
+        let canvas = NodeRef::<leptos::html::Canvas>::new();
+        let still_src = src.clone();
+        // ponytail: stills load every GIF on the page eagerly; lazy-load them if long histories get slow.
+        canvas.on_load(move |c| {
+            let Ok(image) = web_sys::HtmlImageElement::new() else { return };
+            image.set_referrer_policy("no-referrer");
+            let (im, cv) = (image.clone(), c);
+            let onload = Closure::<dyn FnMut()>::new(move || {
+                cv.set_width(im.natural_width());
+                cv.set_height(im.natural_height());
+                if let Some(ctx) = cv.get_context("2d").ok().flatten().and_then(|c| c.dyn_into::<web_sys::CanvasRenderingContext2d>().ok()) {
+                    let _ = ctx.draw_image_with_html_image_element(&im, 0.0, 0.0);
+                }
+            });
+            image.set_onload(Some(onload.as_ref().unchecked_ref()));
+            onload.forget();
+            image.set_src(&still_src);
         });
-        image.set_onload(Some(onload.as_ref().unchecked_ref()));
-        onload.forget();
-        image.set_src(&still_src);
-    });
-    view! {
-        <span class="gif-still" on:mouseenter=move |_| playing.set(true) on:mouseleave=move |_| playing.set(false)>
-            <canvas class=class node_ref=canvas hidden=move || playing.get()
-                style:width=width.map(|w| format!("{w}px")) style:height=height.map(|h| format!("{h}px"))
-                on:click=open_full.clone()></canvas>
-            <span class="gif-badge" hidden=move || playing.get()>"GIF"</span>
-            {move || playing.get().then(|| img())}
-        </span>
-    }
-    .into_any()
+        let open_full = open_full.clone();
+        let img = still_img.clone();
+        view! {
+            <span class="gif-still" class:playing=move || playing.get()
+                on:mouseenter=move |_| playing.set(true) on:mouseleave=move |_| playing.set(false)>
+                <canvas class=class node_ref=canvas
+                    style:width=width.map(|w| format!("{w}px")) style:height=height.map(|h| format!("{h}px"))
+                    on:click=open_full></canvas>
+                <span class="gif-badge">"GIF"</span>
+                {move || playing.get().then(|| img())}
+            </span>
+        }
+    };
+    // The canvas stays in layout while the <img> plays over it, so the box never collapses under the pointer.
+    (move || if autoplay() { img().into_any() } else { still().into_any() }).into_any()
 }
 
 #[component]

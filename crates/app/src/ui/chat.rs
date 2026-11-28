@@ -799,7 +799,7 @@ fn AttachmentView(a: Attachment) -> impl IntoView {
         let (w, h) = (a.width.unwrap_or(400) as f64, a.height.unwrap_or(300) as f64);
         let scale = (400.0 / w).min(300.0 / h).min(1.0);
         return view! {
-            <super::embed::StillImage src=url class="att-image" width=(w * scale).round() as u32 height=(h * scale).round() as u32/>
+            <super::embed::StillImage src=url class="att-image" alt=a.filename.clone() width=(w * scale).round() as u32 height=(h * scale).round() as u32/>
         }
         .into_any();
     }
