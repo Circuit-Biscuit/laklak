@@ -6,6 +6,8 @@
 
 ### For people who run or build Laklak
 
+- **Migration 0015** adds `members.avatar_id` and `members.about` (profile per space). `Member` and `PATCH /api/spaces/{id}/members/{user}` gain `avatar` and `about`.
+
 ## [0.13.3] — 2026-11-28
 
 ### Added

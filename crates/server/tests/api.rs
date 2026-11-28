@@ -1339,3 +1339,53 @@ async fn track_c_helpers() {
     assert!(upload_png(&app, &ta).await > 0);
     let _ = std::fs::remove_dir_all(data);
 }
+
+#[tokio::test]
+async fn space_profile() {
+    let (app, st, data) = open_server().await;
+    let (ta, alice) = signup(&app, "alice", "Alice").await;
+    let (tb, bob) = signup(&app, "bob", "Bob").await;
+    let (_, space) = call(&app, "POST", "/api/spaces", Some(&ta), Some(json!({"name": "Home"}))).await;
+    let sid = space["id"].as_i64().unwrap();
+    let (a1, a2, a3) = (upload_png(&app, &ta).await, upload_png(&app, &ta).await, upload_png(&app, &ta).await);
+    let me = format!("/api/spaces/{sid}/members/{alice}");
+    let patch = |path: String, token: String, body: Value| {
+        let app = app.clone();
+        async move { call(&app, "PATCH", &path, Some(&token), Some(body)).await.0 }
+    };
+    let used = |id: Id| {
+        let db = st.db.clone();
+        async move { sqlx::query_scalar::<_, i64>("SELECT used FROM uploads WHERE id = ?").bind(id).fetch_one(&db).await.unwrap() }
+    };
+    assert_eq!(patch(me.clone(), ta.clone(), json!({"avatar": a1, "about": "Support main"})).await, StatusCode::NO_CONTENT);
+    let (_, inv) = call(&app, "POST", &format!("/api/spaces/{sid}/invites"), Some(&ta), Some(json!({}))).await;
+    let (s, joined) = call(&app, "POST", &format!("/api/invites/{}", inv["code"].as_str().unwrap()), Some(&tb), None).await;
+    assert_eq!(s, StatusCode::OK, "{joined}");
+    let alice_m = joined["members"].as_array().unwrap().iter().find(|m| m["user_id"] == alice).unwrap();
+    assert!(alice_m["avatar"].as_str().unwrap().starts_with("/files/"));
+    assert_eq!(alice_m["about"], "Support main");
+    assert_eq!(patch(me.clone(), tb.clone(), json!({"about": "hacked"})).await, StatusCode::FORBIDDEN);
+    assert_eq!(patch(me.clone(), ta.clone(), json!({"about": "x".repeat(191)})).await, StatusCode::BAD_REQUEST);
+    assert_eq!(patch(me.clone(), ta.clone(), json!({"avatar": a2})).await, StatusCode::NO_CONTENT);
+    assert_eq!((used(a1).await, used(a2).await), (0, 1), "the replaced picture goes to the GC");
+    assert_eq!(patch(me.clone(), ta.clone(), json!({"avatar": 0, "about": ""})).await, StatusCode::NO_CONTENT);
+    let row: (Option<Id>, Option<String>) = sqlx::query_as("SELECT avatar_id, about FROM members WHERE space_id = ? AND user_id = ?")
+        .bind(sid).bind(alice).fetch_one(&st.db).await.unwrap();
+    assert_eq!(row, (None, None));
+    assert_eq!(used(a2).await, 0);
+    // Leaving releases the picture.
+    let b1 = upload_png(&app, &tb).await;
+    let bob_path = format!("/api/spaces/{sid}/members/{bob}");
+    assert_eq!(patch(bob_path.clone(), tb.clone(), json!({"avatar": b1})).await, StatusCode::NO_CONTENT);
+    assert_eq!(used(b1).await, 1);
+    let (s, _) = call(&app, "DELETE", &bob_path, Some(&tb), None).await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    assert_eq!(used(b1).await, 0);
+    // Deleting the space releases the rest.
+    assert_eq!(patch(me, ta.clone(), json!({"avatar": a3})).await, StatusCode::NO_CONTENT);
+    assert_eq!(used(a3).await, 1);
+    let (s, _) = call(&app, "DELETE", &format!("/api/spaces/{sid}"), Some(&ta), None).await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    assert_eq!(used(a3).await, 0);
+    std::fs::remove_dir_all(data).ok();
+}
