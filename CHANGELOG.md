@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **Duplicate a channel.** Right-click a channel › Duplicate Channel makes an empty copy with the same name, topic,
+  category and permissions (read-only too, if the original is).
+
 ## [0.13.3] — 2026-11-28
 
 ### Added
