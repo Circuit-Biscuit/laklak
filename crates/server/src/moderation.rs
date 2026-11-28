@@ -253,13 +253,66 @@ pub async fn between(st: &St, a: Id, b: Id) -> R<bool> {
     .await?)
 }
 
-/// A one-to-one DM where either side blocked the other takes no messages (group DMs stay open).
+/// Why `to`'s privacy settings (synced from their apps) keep `from` out, if they do. `existing`: their 1:1 DM
+/// already has messages. Missing settings keys mean today's rules.
+pub async fn refusal(st: &St, from: Id, to: Id, call: bool, existing: bool) -> R<Option<String>> {
+    let (name, dm_from, calls_from, blocked): (String, String, String, String) = sqlx::query_as(
+        "SELECT display_name,
+                CASE json_type(settings, '$.dm_from') WHEN 'text' THEN json_extract(settings, '$.dm_from') ELSE 'spaces' END,
+                CASE json_type(settings, '$.calls_from') WHEN 'text' THEN json_extract(settings, '$.calls_from') ELSE 'same' END,
+                CASE json_type(settings, '$.dm_blocked_spaces') WHEN 'array' THEN json_extract(settings, '$.dm_blocked_spaces') ELSE '[]' END
+         FROM users WHERE id = ?",
+    )
+    .bind(to)
+    .fetch_one(&st.db)
+    .await?;
+    if call && calls_from == "nobody" {
+        return Ok(Some(format!("{name} isn't taking calls.")));
+    }
+    if existing {
+        return Ok(None);
+    }
+    if dm_from == "nobody" {
+        return Ok(Some(format!("{name} isn't taking messages.")));
+    }
+    // With no spaces listed, `create_dm`'s audience check is already today's rule.
+    if blocked != "[]" {
+        let shares: bool = sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM members a JOIN members b ON b.space_id = a.space_id
+                           WHERE a.user_id = ?1 AND b.user_id = ?2
+                             AND a.space_id NOT IN (SELECT value FROM json_each(?3)))
+                 OR EXISTS(SELECT 1 FROM dm_members a JOIN dm_members b ON b.channel_id = a.channel_id
+                           JOIN channels c ON c.id = a.channel_id
+                           WHERE a.user_id = ?1 AND b.user_id = ?2 AND c.last_message_id IS NOT NULL)",
+        )
+        .bind(from)
+        .bind(to)
+        .bind(&blocked)
+        .fetch_one(&st.db)
+        .await?;
+        if !shares {
+            return Ok(Some(format!("{name} only accepts messages from people in their spaces.")));
+        }
+    }
+    Ok(None)
+}
+
+pub fn closed(code: &'static str, line: String) -> ApiErr {
+    ApiErr { code: Some(code), ..forbidden(line) }
+}
+
+/// A one-to-one DM where either side blocked the other, or the other's privacy settings refuse you, takes no
+/// messages (group DMs stay open).
 pub async fn check_dm(st: &St, me: Id, ch: &laklak_proto::Channel) -> R<()> {
     if ch.kind == ChannelKind::Dm
         && let Some(&other) = ch.recipients.iter().find(|&&u| u != me)
-        && between(st, me, other).await?
     {
-        return Err(forbidden("you can't message this person"));
+        if between(st, me, other).await? {
+            return Err(forbidden("you can't message this person"));
+        }
+        if let Some(line) = refusal(st, me, other, false, ch.last_message_id.is_some()).await? {
+            return Err(closed("dm_closed", line));
+        }
     }
     Ok(())
 }
