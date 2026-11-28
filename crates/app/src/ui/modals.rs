@@ -520,6 +520,8 @@ fn EditChannel(id: Id) -> impl IntoView {
 enum Hit {
     Channel(Channel),
     User(User),
+    /// A device preset: switch to it.
+    Preset(crate::presets::DevicePreset),
 }
 
 #[component]
@@ -563,6 +565,13 @@ fn QuickSwitcher() -> impl IntoView {
                 out.push((score, Hit::User(u)));
             }
         }
+        if !query.is_empty() && kind.is_none() {
+            for p in s.prefs.with(|v| v.presets.clone()) {
+                let n = p.name.to_lowercase();
+                let score = if n.starts_with(&query) { 48 } else if n.contains(&query) || "preset".starts_with(&query) { 18 } else { continue };
+                out.push((score, Hit::Preset(p)));
+            }
+        }
         out.sort_by_key(|(sc, _)| -sc);
         out.into_iter().take(12).map(|(_, h)| h).collect()
     };
@@ -571,6 +580,7 @@ fn QuickSwitcher() -> impl IntoView {
         match h {
             Hit::Channel(c) => open_channel(c.id),
             Hit::User(u) => crate::store::open_dm(u.id),
+            Hit::Preset(p) => crate::presets::switch(p.id),
         }
     };
     view! {
@@ -596,12 +606,17 @@ fn QuickSwitcher() -> impl IntoView {
                         Hit::Channel(c) => (match c.kind { ChannelKind::Voice => "speaker", ChannelKind::Thread => "thread", _ => "hash" }, c.name.clone(),
                             c.space_id.and_then(|sp| s.space(sp)).map(|sp| sp.name).unwrap_or_default()),
                         Hit::User(u) => ("at", u.display_name.clone(), u.username.clone()),
+                        Hit::Preset(p) => ("headphones", p.name.clone(), format!("Device preset · {}", crate::presets::summary(p))),
                     };
                     let mentions = match &h { Hit::Channel(c) => s.mentions(c.id), _ => 0 };
                     view! {
                         <div class="switcher-item" class:selected=move || sel.get() == i on:mouseenter=move |_| sel.set(i)
                             on:click=move |_| go(h2.clone())>
-                            {match &h { Hit::User(u) => view! { <Avatar user=u.id size=20 status=true/> }.into_any(), _ => view! { <Icon name=icon size=18/> }.into_any() }}
+                            {match &h {
+                                Hit::User(u) => view! { <Avatar user=u.id size=20 status=true/> }.into_any(),
+                                Hit::Preset(p) => view! { <span class="preset-tile" style=format!("background:{};width:20px;height:20px", p.color)><Icon name=crate::presets::icon(&p.icon) size=12/></span> }.into_any(),
+                                _ => view! { <Icon name=icon size=18/> }.into_any(),
+                            }}
                             <span class="ellipsis">{label}</span>
                             <span class="muted small">{sub}</span>
                             <span class="spacer"></span>

@@ -12,9 +12,20 @@ use crate::{api, desktop, sound, util, voice};
 /// The apps' privacy policy (Google Play wants it reachable from inside the app).
 const PRIVACY_URL: &str = "https://circuit-biscuit.com/privacy/laklak/";
 
+thread_local! {
+    /// The tab the settings open on next.
+    static START_TAB: std::cell::Cell<&'static str> = const { std::cell::Cell::new("account") };
+}
+
+/// Open the user settings on a tab.
+pub fn open_at(tab: &'static str) {
+    START_TAB.set(tab);
+    store().modal.set(Some(Modal::UserSettings));
+}
+
 #[component]
 pub fn UserSettings() -> impl IntoView {
-    let tab = RwSignal::new("account");
+    let tab = RwSignal::new(START_TAB.replace("account"));
     let item = move |id: &'static str, label: &'static str| view! {
         <button class:active=move || tab.get() == id on:click=move |_| tab.set(id)>{label}</button>
     };
@@ -781,6 +792,10 @@ fn KeybindsTab() -> impl IntoView {
                             {desktop::KEYBIND_ACTIONS.into_iter().filter(|(id, _)| *id != "toggle_window" || desktop::is_desktop()).map(|(id, label)| view! {
                                 <option value=id selected=action == id>{label}</option>
                             }).collect_view()}
+                            {prefs.with_untracked(|p| p.presets.clone()).into_iter().map(|p| {
+                                let id = format!("preset:{}", p.id);
+                                view! { <option value=id.clone() selected=action == id>{format!("Switch to preset: {}", p.name)}</option> }
+                            }).collect_view()}
                         </select>
                     </label>
                     <label class="grow">"Keybind"
@@ -857,8 +872,8 @@ fn SystemTab() -> impl IntoView {
 #[component]
 fn VoiceTab() -> impl IntoView {
     let s = store();
-    let devices = RwSignal::new(Vec::<voice::Device>::new());
-    spawn_local(async move { devices.set(voice::devices().await) });
+    let devices = crate::presets::devices();
+    crate::presets::refresh_devices();
     let prefs = s.prefs;
     let set = move |f: Box<dyn FnOnce(&mut crate::store::VoicePrefs)>| {
         prefs.update(|p| f(p));
@@ -916,6 +931,8 @@ fn VoiceTab() -> impl IntoView {
     };
     view! {
         <h2>"Voice & video"</h2>
+        <super::presets::PresetsSection/>
+        <h3>"Devices"</h3>
         <div class="row gap">
             <label class="grow">"Input device"
                 <select on:change=move |e| { let v = event_target_value(&e); set(Box::new(move |p| p.input = v)) }>

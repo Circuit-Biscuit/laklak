@@ -534,6 +534,7 @@ fn MeCard() -> impl IntoView {
                     </span>
                 </div>
             </div>
+            <super::presets::PresetChip/>
         </div>
     }
 }

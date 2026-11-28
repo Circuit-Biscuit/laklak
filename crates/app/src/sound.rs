@@ -20,6 +20,8 @@ pub enum Sound {
     Unmute,
     Connect,
     Disconnect,
+    /// Switched device preset.
+    Preset,
 }
 
 /// Message sounds to pick from in Settings › Notifications: (id, label).
@@ -37,6 +39,7 @@ pub fn play(s: Sound, enabled: bool) {
         Sound::Unmute => "unmute",
         Sound::Connect => "connect",
         Sound::Disconnect => "disconnect",
+        Sound::Preset => "preset",
     };
     js_play(name);
 }

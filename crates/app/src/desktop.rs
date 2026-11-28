@@ -109,14 +109,16 @@ pub fn open_url(url: &str) {
 
 // ---------------------------------------------------------------- keybinds
 
-/// Actions a custom keybind can run: (id, label). `toggle_window` only exists in the desktop app.
-pub const KEYBIND_ACTIONS: [(&str, &str); 6] = [
+/// Actions a custom keybind can run: (id, label). `toggle_window` only exists in the desktop app. Each device
+/// preset adds "preset:<id>" (`crate::presets`).
+pub const KEYBIND_ACTIONS: [(&str, &str); 7] = [
     ("toggle_mute", "Toggle mute"),
     ("toggle_deafen", "Toggle deafen"),
     ("toggle_camera", "Toggle camera"),
     ("toggle_screen", "Toggle screen share"),
     ("leave_call", "Leave call"),
     ("toggle_window", "Show / hide Laklak"),
+    ("next_preset", "Next device preset"),
 ];
 
 pub fn run_keybind(action: &str, down: bool) {
@@ -133,7 +135,12 @@ pub fn run_keybind(action: &str, down: bool) {
         "toggle_camera" if in_call => voice::toggle_camera(),
         "toggle_screen" if in_call => voice::toggle_screen(),
         "leave_call" => voice::leave(),
-        _ => {}
+        "next_preset" => crate::presets::next(),
+        a => {
+            if let Some(id) = a.strip_prefix("preset:").and_then(|id| id.parse().ok()) {
+                crate::presets::switch(id);
+            }
+        }
     }
 }
 

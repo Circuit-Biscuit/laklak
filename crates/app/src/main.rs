@@ -4,6 +4,7 @@ mod api;
 mod desktop;
 mod gateway;
 mod markdown;
+mod presets;
 mod sound;
 mod store;
 mod ui;

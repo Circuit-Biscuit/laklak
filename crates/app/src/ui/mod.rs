@@ -11,6 +11,7 @@ mod login;
 mod members;
 mod menu;
 mod modals;
+mod presets;
 mod rail;
 mod settings;
 mod sidebar;
@@ -36,6 +37,7 @@ pub fn App() -> impl IntoView {
     let token = util::storage_get("laklak.token");
     api::set_token(token.clone());
     voice::init();
+    crate::presets::init();
     desktop::init();
     desktop::watch_updates();
     gateway::start_background_timers();
@@ -299,7 +301,15 @@ fn Toasts() -> impl IntoView {
     view! {
         <div class="toasts">
             <For each=move || s.toasts.get() key=|t| t.id let:t>
-                <div class="toast" class:error=t.error>{t.text}</div>
+                <div class="toast" class:error=t.error>
+                    {t.text}
+                    {t.button.map(|(label, f)| {
+                        let id = t.id;
+                        view! {
+                            <button class="toast-btn" on:click=move |_| { f(); s.toasts.update(|v| v.retain(|x| x.id != id)); }>{label}</button>
+                        }
+                    })}
+                </div>
             </For>
         </div>
     }

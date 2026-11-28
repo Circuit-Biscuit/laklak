@@ -159,6 +159,12 @@ pub struct VoicePrefs {
     pub cam: CameraQuality,
     /// Channel sidebar width in px (dragged at its right edge).
     pub sidebar_width: u16,
+    /// Device presets (`crate::presets`), in the user's order.
+    pub presets: Vec<crate::presets::DevicePreset>,
+    /// The preset in use.
+    pub preset: Option<u32>,
+    /// Show the preset line in the voice card.
+    pub preset_chip: bool,
 }
 
 /// Screen share quality. `height` 0 = the screen's own size; `kbps` 0 = auto (from size and frame rate).
@@ -221,6 +227,9 @@ impl Default for VoicePrefs {
             stream: StreamPrefs::default(),
             cam: CameraQuality::default(),
             sidebar_width: SIDEBAR_WIDTH.0,
+            presets: vec![],
+            preset: None,
+            preset_chip: true,
         }
     }
 }
@@ -319,11 +328,13 @@ pub struct Popout {
     pub y: i32,
 }
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone)]
 pub struct Toast {
     pub id: u32,
     pub text: String,
     pub error: bool,
+    /// A button in the toast, e.g. "Undo".
+    pub button: Option<(String, Action)>,
 }
 
 /// Your own side of a call.
@@ -722,8 +733,18 @@ impl Store {
     // ------------------------------------------------------------ small UI helpers
 
     pub fn toast(&self, text: impl Into<String>, error: bool) {
+        self.push_toast(Toast { id: 0, text: text.into(), error, button: None });
+    }
+
+    /// A toast with a button (which also closes it).
+    pub fn toast_with(&self, text: impl Into<String>, error: bool, button: impl Into<String>, f: impl Fn() + Send + Sync + 'static) {
+        self.push_toast(Toast { id: 0, text: text.into(), error, button: Some((button.into(), Arc::new(f))) });
+    }
+
+    fn push_toast(&self, mut toast: Toast) {
         let id = (js_sys::Math::random() * 1e9) as u32;
-        self.toasts.update(|t| t.push(Toast { id, text: text.into(), error }));
+        toast.id = id;
+        self.toasts.update(|t| t.push(toast));
         let toasts = self.toasts;
         set_timeout(move || toasts.update(|t| t.retain(|x| x.id != id)), std::time::Duration::from_millis(4500));
     }

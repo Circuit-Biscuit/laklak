@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Device presets** for people who switch between microphones, headsets, speakers and cameras (streamers, desk vs.
+  couch). A preset holds a mic and an output, and optionally a camera, input mode and noise suppression ("Keep"
+  leaves those as they are). Make them in Settings › Voice & video: "Save current setup", then name it and pick an
+  icon, a colour and a keybind; drag to reorder.
+- **Switch from the voice card:** a line at the bottom of the card shows the preset in use and its devices. Click it
+  for the list (arrow keys, Enter or 1–9 work too). Picking a device by hand marks the preset "edited", with Update,
+  Save as new and Revert in the menu. An unplugged device shows in yellow.
+- **Switch without looking:** a keybind per preset and a "Next device preset" keybind (global in the desktop app),
+  and presets in the Ctrl+K quick switcher. Each switch plays a short sound and shows what changed, with a button to
+  go back. A device that isn't connected is skipped and the toast says so.
+
+### Changed
+
+- **Jost for all text** instead of Inter, which read too much like Discord. Fredoka stays for the space name and
+  channel welcome. Shipped with the app, Turkish letters included.
+
 ## [0.13.2] — 2026-11-28
 
 ### Security
