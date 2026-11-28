@@ -257,7 +257,11 @@ pub async fn between(st: &St, a: Id, b: Id) -> R<bool> {
 /// already has messages. Missing settings keys mean today's rules.
 pub async fn refusal(st: &St, from: Id, to: Id, call: bool, existing: bool) -> R<Option<String>> {
     let (name, dm_from, calls_from, blocked): (String, String, String, String) = sqlx::query_as(
-        "SELECT display_name, COALESCE(json_extract(settings, '$.dm_from'), 'spaces'),          COALESCE(json_extract(settings, '$.calls_from'), 'same'),          COALESCE(json_extract(settings, '$.dm_blocked_spaces'), '[]') FROM users WHERE id = ?",
+        "SELECT display_name,
+                CASE json_type(settings, '$.dm_from') WHEN 'text' THEN json_extract(settings, '$.dm_from') ELSE 'spaces' END,
+                CASE json_type(settings, '$.calls_from') WHEN 'text' THEN json_extract(settings, '$.calls_from') ELSE 'same' END,
+                CASE json_type(settings, '$.dm_blocked_spaces') WHEN 'array' THEN json_extract(settings, '$.dm_blocked_spaces') ELSE '[]' END
+         FROM users WHERE id = ?",
     )
     .bind(to)
     .fetch_one(&st.db)
@@ -274,7 +278,12 @@ pub async fn refusal(st: &St, from: Id, to: Id, call: bool, existing: bool) -> R
     // With no spaces listed, `create_dm`'s audience check is already today's rule.
     if blocked != "[]" {
         let shares: bool = sqlx::query_scalar(
-            "SELECT EXISTS(SELECT 1 FROM members a JOIN members b ON b.space_id = a.space_id                            WHERE a.user_id = ?1 AND b.user_id = ?2 AND a.space_id NOT IN (SELECT value FROM json_each(?3)))                  OR EXISTS(SELECT 1 FROM dm_members a JOIN dm_members b ON b.channel_id = a.channel_id                            JOIN channels c ON c.id = a.channel_id                            WHERE a.user_id = ?1 AND b.user_id = ?2 AND c.last_message_id IS NOT NULL)",
+            "SELECT EXISTS(SELECT 1 FROM members a JOIN members b ON b.space_id = a.space_id
+                           WHERE a.user_id = ?1 AND b.user_id = ?2
+                             AND a.space_id NOT IN (SELECT value FROM json_each(?3)))
+                 OR EXISTS(SELECT 1 FROM dm_members a JOIN dm_members b ON b.channel_id = a.channel_id
+                           JOIN channels c ON c.id = a.channel_id
+                           WHERE a.user_id = ?1 AND b.user_id = ?2 AND c.last_message_id IS NOT NULL)",
         )
         .bind(from)
         .bind(to)

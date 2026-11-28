@@ -1401,5 +1401,10 @@ async fn privacy() {
     assert_eq!((s, e["code"].as_str()), (StatusCode::FORBIDDEN, Some("call_closed")));
     put(&ta, json!({})).await;
     assert_eq!(call(&app, "POST", &ring, Some(&tb), None).await.0, StatusCode::NO_CONTENT, "{{}} = today's rules");
+    // Settings of the wrong type are ignored (today's rules), never a 500 for the people who message you.
+    put(&ta, json!({"dm_from": false, "calls_from": 0, "dm_blocked_spaces": "1,2"})).await;
+    assert_eq!(send(&tb, d_ab, "still fine").await.0, StatusCode::OK);
+    assert_eq!(dm(&tc, json!([alice])).await.0, StatusCode::OK);
+    assert_eq!(call(&app, "POST", &ring, Some(&tb), None).await.0, StatusCode::NO_CONTENT);
     let _ = std::fs::remove_dir_all(data);
 }
