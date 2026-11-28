@@ -5,6 +5,7 @@
 ### Added
 
 - **Copy a link to a message.** Right-click a message › Copy Message Link. Clicking the link in a chat, or opening it in a browser, goes straight to the message.
+- **Favorites.** Right-click a channel › Add to Favorites puts it at the top of its space. Settings › Notifications › Only favorites notify keeps the other channels quiet: they still show what's unread, and direct messages and @mentions always get through. Saved to your account, so your phone and PC match.
 
 ### For people who run or build Laklak
 

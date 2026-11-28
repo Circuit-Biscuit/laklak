@@ -731,6 +731,8 @@ fn NotificationsTab() -> impl IntoView {
             on:change=move |_| s.update_settings(|x| x.notify_all = true)/>"All messages"</label>
         <label class="check"><input type="radio" name="notify-level" prop:checked=move || !st.with(|x| x.notify_all)
             on:change=move |_| s.update_settings(|x| x.notify_all = false)/>"Only direct messages and @mentions"</label>
+        {switch("Only favorites notify", "Favorite channels notify you. Others show unread counts quietly; direct messages and @mentions always get through.",
+            move || st.with(|x| x.only_favorites_notify), move |on| s.update_settings(|x| x.only_favorites_notify = on))}
         <p class="muted small">"Muted channels and spaces stay quiet either way (right-click one to mute it). Do Not Disturb silences everything."</p>
         <h3>"Badges"</h3>
         {switch("Unread badge", "A red number on Laklak's icon for mentions and direct messages, a red dot for anything else unread.",

@@ -64,6 +64,11 @@ pub struct Settings {
     /// Settings saved before Splash became the default lack this; `migrate` moves them to Splash once.
     #[serde(default)]
     pub splash_default: bool,
+    // channels
+    /// Favorite channels, newest last: pinned to the top of their space.
+    pub favorites: Vec<Id>,
+    /// Only DMs, @mentions and favorite channels ring; the rest stay quiet (unread counts still show).
+    pub only_favorites_notify: bool,
 }
 
 impl Settings {
@@ -123,6 +128,8 @@ impl Default for Settings {
             recent_emoji: vec!["👍".into(), "❤️".into(), "😂".into(), "🎉".into(), "👀".into()],
             fav_gifs: vec![],
             emoticons: true,
+            favorites: vec![],
+            only_favorites_notify: false,
         }
     }
 }
@@ -1653,7 +1660,8 @@ fn on_message(m: Message, from_gateway: bool) {
     let muted = s.muted(channel) || in_space.is_some_and(|sp| s.muted(sp));
     let looking = viewing && s.focused.get_untracked();
     let st = s.settings.get_untracked();
-    if (is_dm || mentioned || st.notify_all) && !looking && !(muted && !mentioned) && s.my_status.get_untracked() != Status::Dnd {
+    let favorite = c.as_ref().is_some_and(|c| st.favorites.contains(&if c.kind == ChannelKind::Thread { c.parent_id.unwrap_or(channel) } else { channel }));
+    if rings(&st, is_dm, mentioned, muted, favorite) && !looking && s.my_status.get_untracked() != Status::Dnd {
         crate::sound::play(crate::sound::Sound::Message, st.sounds);
         if st.notifications {
             let author = s.name(m.author_id, in_space);
@@ -1719,4 +1727,26 @@ pub fn set_blocked(user: Id, on: bool) {
             Err(e) => store().toast(e.message, true),
         }
     });
+}
+
+/// Does this message make a sound / notification (before "looking at it" and Do Not Disturb)?
+pub fn rings(st: &Settings, is_dm: bool, mentioned: bool, muted: bool, favorite: bool) -> bool {
+    (is_dm || mentioned || (st.notify_all && (!st.only_favorites_notify || favorite))) && !(muted && !mentioned)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn favorites_decide_who_rings() {
+        let mut st = Settings::default(); // notify_all = true
+        assert!(rings(&st, false, false, false, false));
+        st.only_favorites_notify = true;
+        assert!(!rings(&st, false, false, false, false), "not a favorite: quiet");
+        assert!(rings(&st, false, false, false, true));
+        assert!(rings(&st, true, false, false, false), "DMs always");
+        assert!(rings(&st, false, true, true, false), "mentions always, even muted");
+        assert!(!rings(&st, false, false, true, true), "muted favorite: quiet");
+    }
 }

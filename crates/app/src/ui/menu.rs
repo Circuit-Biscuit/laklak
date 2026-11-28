@@ -106,6 +106,12 @@ pub fn channel_menu(id: Id) -> Vec<Option<MenuItem>> {
     let can_mod = c.space_id.is_some() && (s.can_in(id, need) || thread_owner);
     let can_permissions = c.space_id.is_some() && c.kind != ChannelKind::Thread && s.can_in(id, perm::MANAGE_ROLES);
     let mut v = Vec::new();
+    if c.space_id.is_some() && !matches!(c.kind, ChannelKind::Category | ChannelKind::Thread) {
+        let fav = s.settings.with_untracked(|st| st.favorites.contains(&id));
+        v.push(Some(MenuItem::new(if fav { "Remove from Favorites" } else { "Add to Favorites" }, move || {
+            s.update_settings(|st| if fav { st.favorites.retain(|&x| x != id) } else { st.favorites.push(id) })
+        })));
+    }
     if c.kind == ChannelKind::Text && c.space_id.is_some() {
         v.push(Some(MenuItem::new("Create Thread", move || s.modal.set(Some(Modal::CreateThread { channel: id, message: None })))));
         v.push(Some(MenuItem::new("Browse Threads", move || s.modal.set(Some(Modal::Threads(id))))));
