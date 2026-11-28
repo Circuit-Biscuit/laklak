@@ -1276,3 +1276,66 @@ async fn open_signup_confirms_email() {
 
     let _ = std::fs::remove_dir_all(data);
 }
+
+// Track C helpers: an open-signup server without e-mail, so accounts need no codes.
+async fn open_server() -> (Router, laklak_server::St, std::path::PathBuf) {
+    let data = std::env::temp_dir().join(format!("laklak-test-{}", rand::random::<u64>()));
+    let cfg = laklak_server::Config {
+        bind: "127.0.0.1:0".parse().unwrap(),
+        data: data.clone(),
+        name: "Test".into(),
+        registration: Registration::Open,
+        max_upload: 1024 * 1024,
+        media_port: 0,
+        media_threads: 1,
+        signups_per_ip_hour: 100,
+        turn_urls: vec![],
+        turn_secret: None,
+        camera_kbps: 1000,
+        game_utc_offset_min: 60,
+        public_ip: Some("127.0.0.1".parse().unwrap()),
+        web_dir: None,
+        nextcloud_url: None,
+        nextcloud_group: None,
+        nextcloud_folder: "Laklak".into(),
+        autojoin_space: None,
+        klipy_key: None,
+        smtp_url: None,
+        smtp_from: None,
+    };
+    let (app, st) = laklak_server::build(cfg).await.unwrap();
+    (app, st, data)
+}
+
+/// Registers `username` and returns (token, user id).
+async fn signup(app: &Router, username: &str, display: &str) -> (String, Id) {
+    let body = json!({"username": username, "password": "hunter2hunter2", "display_name": display});
+    let (s, a) = call(app, "POST", "/api/auth/register", None, Some(body)).await;
+    assert_eq!(s, StatusCode::OK, "{a}");
+    (a["token"].as_str().unwrap().to_string(), a["user"]["id"].as_i64().unwrap())
+}
+
+/// Uploads a 2×3 PNG (not tied to a channel) and returns its upload id.
+async fn upload_png(app: &Router, token: &str) -> Id {
+    let png: &[u8] = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x02\0\0\0\x03\x08\x06\0\0\0\x9d\x07\xab\x0f";
+    let req = Request::post("/api/uploads")
+        .header("authorization", format!("Bearer {token}"))
+        .header("content-type", "image/png")
+        .header("x-filename", "dot.png")
+        .body(Body::from(png))
+        .unwrap();
+    let res = app.clone().oneshot(req).await.unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let att: Value = serde_json::from_slice(&axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap()).unwrap();
+    att["id"].as_i64().unwrap()
+}
+
+#[tokio::test]
+async fn track_c_helpers() {
+    let (app, _st, data) = open_server().await;
+    let (ta, _) = signup(&app, "alice", "Alice").await;
+    let (_, bob) = signup(&app, "bob", "Bob").await;
+    assert!(bob > 0);
+    assert!(upload_png(&app, &ta).await > 0);
+    let _ = std::fs::remove_dir_all(data);
+}

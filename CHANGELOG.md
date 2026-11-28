@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+### For people who run or build Laklak
+
 ## [0.13.3] — 2026-11-28
 
 ### Added
