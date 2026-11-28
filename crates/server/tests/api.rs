@@ -47,6 +47,17 @@ async fn call(
 type Ws =
     tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
 
+/// Join a call with a throwaway str0m peer (mic + data channel).
+async fn join_call(app: &Router, token: &str, channel: Id) -> StatusCode {
+    let mut rtc = str0m::Rtc::builder().build(std::time::Instant::now());
+    let mut change = rtc.sdp_api();
+    let mic = change.add_media(str0m::media::MediaKind::Audio, str0m::media::Direction::SendOnly, None, None, None);
+    change.add_channel("signal".into());
+    let (offer, _) = change.apply().unwrap();
+    let join = json!({"sdp": offer.to_sdp_string(), "tracks": {mic.to_string(): "mic"}, "muted": false, "deafened": false});
+    call(app, "POST", &format!("/api/channels/{channel}/voice"), Some(token), Some(join)).await.0
+}
+
 async fn next_event(ws: &mut Ws, want: impl Fn(&Event) -> bool) -> Event {
     tokio::time::timeout(Duration::from_secs(5), async {
         loop {
@@ -817,12 +828,29 @@ async fn full_flow() {
     let many: Vec<Id> = (1..=65).collect();
     let (s, _) = call(&app, "PATCH", "/api/voice", Some(&t1), Some(json!({"watching": many}))).await;
     assert_eq!(s, StatusCode::BAD_REQUEST, "watch lists are capped");
+    assert_eq!(join_call(&app, &t2, voice).await, StatusCode::OK);
+    let mute = |who: Id| format!("/api/spaces/{sid}/voice/{who}/mute");
+    assert_eq!(call(&app, "PUT", &mute(u1), Some(&t2), None).await.0, StatusCode::FORBIDDEN, "no Mute members");
+    assert_eq!(call(&app, "PUT", &mute(u2), Some(&t1), None).await.0, StatusCode::NO_CONTENT);
+    next_event(&mut ws, |e| matches!(e, Event::VoiceStateUpdate(v) if v.user_id == u2 && v.server_muted)).await;
+    assert_eq!(call(&app, "DELETE", &format!("/api/spaces/{sid}/voice/{u2}"), Some(&t1), None).await.0, StatusCode::NO_CONTENT);
+    next_event(&mut ws, |e| matches!(e, Event::VoiceLeave { user_id, .. } if *user_id == u2)).await;
+    assert_eq!(join_call(&app, &t2, voice).await, StatusCode::OK);
+    next_event(&mut ws, |e| matches!(e, Event::VoiceStateUpdate(v) if v.user_id == u2 && v.server_muted)).await; // survives rejoin
+    assert_eq!(call(&app, "DELETE", &mute(u2), Some(&t1), None).await.0, StatusCode::NO_CONTENT);
+    next_event(&mut ws, |e| matches!(e, Event::VoiceStateUpdate(v) if v.user_id == u2 && !v.server_muted)).await;
+    assert_eq!(call(&app, "DELETE", &format!("/api/spaces/{sid}/voice/{u1}"), Some(&t2), None).await.0, StatusCode::FORBIDDEN, "no Move members");
+    // With Administrator (every permission) u2 still ranks below the owner: refused on rank, not permission.
+    assert_eq!(call(&app, "PUT", &role_path(u2, admin_role), Some(&t1), None).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(call(&app, "DELETE", &format!("/api/spaces/{sid}/voice/{u1}"), Some(&t2), None).await.0, StatusCode::FORBIDDEN, "can't disconnect the owner");
+    assert_eq!(call(&app, "DELETE", &role_path(u2, admin_role), Some(&t1), None).await.0, StatusCode::NO_CONTENT);
     call(&app, "DELETE", "/api/voice", Some(&t1), None).await;
     next_event(
         &mut ws,
         |e| matches!(e, Event::VoiceLeave { user_id, .. } if *user_id == u1),
     )
     .await;
+    call(&app, "DELETE", "/api/voice", Some(&t2), None).await;
 
     // Sign in with Nextcloud: pending, then approved; the username "alice" is taken so it gets a suffix.
     let (s, start) = call(&app, "POST", "/api/auth/nextcloud", None, None).await;

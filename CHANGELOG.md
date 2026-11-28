@@ -6,6 +6,9 @@
 
 - **Screen shares only go to people who watch them.** The call server forwards a screen share and its sound only to
   apps that asked to watch it; apps before 0.15 still get every share, so mixed versions keep working.
+- **Two new role permissions, Mute members and Move members** (Voice group). Owners and administrators have them;
+  give them to moderator roles in Space settings › Roles. Server mutes live in the server's memory: a restart lifts
+  them.
 
 ## [0.13.3] — 2026-11-28
 
