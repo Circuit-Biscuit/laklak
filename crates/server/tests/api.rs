@@ -1276,3 +1276,99 @@ async fn open_signup_confirms_email() {
 
     let _ = std::fs::remove_dir_all(data);
 }
+
+/// An invite-only server with an owner (alice) and a member (bob) in one space; later tests use more of it.
+#[allow(dead_code)]
+struct Two {
+    app: Router,
+    st: laklak_server::St,
+    data: std::path::PathBuf,
+    owner: String,
+    sid: Id,
+    general: Id,
+    voice: Id,
+    bob: String,
+    bob_id: Id,
+}
+
+async fn two_members() -> Two {
+    let data = std::env::temp_dir().join(format!("laklak-test-{}", rand::random::<u64>()));
+    let cfg = laklak_server::Config {
+        bind: "127.0.0.1:0".parse().unwrap(),
+        data: data.clone(),
+        name: "Test".into(),
+        registration: Registration::Invite,
+        max_upload: 1024 * 1024,
+        media_port: 0,
+        media_threads: 1,
+        signups_per_ip_hour: 20,
+        turn_urls: vec![],
+        turn_secret: None,
+        camera_kbps: 1000,
+        game_utc_offset_min: 60,
+        public_ip: Some("127.0.0.1".parse().unwrap()),
+        web_dir: None,
+        nextcloud_url: None,
+        nextcloud_group: None,
+        nextcloud_folder: "Laklak".into(),
+        autojoin_space: None,
+        klipy_key: None,
+        smtp_url: None,
+        smtp_from: None,
+    };
+    let (app, st) = laklak_server::build(cfg).await.unwrap();
+    let (s, a) = call(&app, "POST", "/api/auth/register", None, Some(json!({"username": "alice", "password": "hunter2hunter2"}))).await;
+    assert_eq!(s, StatusCode::OK, "{a}");
+    let owner = a["token"].as_str().unwrap().to_string();
+    let (_, space) = call(&app, "POST", "/api/spaces", Some(&owner), Some(json!({"name": "Circuit Biscuit"}))).await;
+    let sid = space["id"].as_i64().unwrap();
+    let find = |f: &dyn Fn(&Value) -> bool| space["channels"].as_array().unwrap().iter().find(|c| f(c)).unwrap()["id"].as_i64().unwrap();
+    let general = find(&|c| c["name"] == "general");
+    let voice = find(&|c| c["kind"] == "voice");
+    let (_, inv) = call(&app, "POST", &format!("/api/spaces/{sid}/invites"), Some(&owner), Some(json!({}))).await;
+    let code = inv["code"].as_str().unwrap();
+    let (s, b) = call(&app, "POST", "/api/auth/register", None, Some(json!({"username": "bob", "password": "hunter2hunter2", "invite": code}))).await;
+    assert_eq!(s, StatusCode::OK, "{b}");
+    Two { app, st, data, owner, sid, general, voice, bob: b["token"].as_str().unwrap().to_string(), bob_id: b["user"]["id"].as_i64().unwrap() }
+}
+
+#[tokio::test]
+async fn channel_types() {
+    let t = two_members().await;
+    let post = async |tok: &str, ch: Id| call(&t.app, "POST", &format!("/api/channels/{ch}/messages"), Some(tok), Some(json!({"content": "hi"}))).await;
+    let create = async |body: Value| call(&t.app, "POST", &format!("/api/spaces/{}/channels", t.sid), Some(&t.owner), Some(body)).await;
+    // Rules: read-only.
+    let (s, rules) = create(json!({"name": "rules", "kind": "text", "channel_type": "rules"})).await;
+    assert_eq!(s, StatusCode::OK, "{rules}");
+    assert_eq!((rules["channel_type"].as_str(), rules["read_only"].as_bool()), (Some("rules"), Some(true)));
+    let rules_id = rules["id"].as_i64().unwrap();
+    assert_eq!(post(&t.bob, rules_id).await.0, StatusCode::FORBIDDEN);
+    // Announcement: @everyone may not send, the owner may.
+    let (_, news) = create(json!({"name": "news", "kind": "text", "channel_type": "announcement"})).await;
+    let news_id = news["id"].as_i64().unwrap();
+    assert_eq!(news["read_only"], json!(false));
+    let everyone = news["overwrites"].as_array().unwrap().iter().find(|o| o["id"].as_i64() == Some(t.sid)).expect("@everyone overwrite");
+    assert_ne!(everyone["deny"].as_u64().unwrap() & perm::SEND_MESSAGES, 0);
+    assert_eq!(post(&t.bob, news_id).await.0, StatusCode::FORBIDDEN);
+    assert_eq!(post(&t.owner, news_id).await.0, StatusCode::OK);
+    // Back to text: bob posts again.
+    let (s, _) = call(&t.app, "PATCH", &format!("/api/channels/{news_id}"), Some(&t.owner), Some(json!({"channel_type": "text"}))).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(post(&t.bob, news_id).await.0, StatusCode::OK);
+    // Rules → Announcement drops read-only (else roles allowed in Permissions still couldn't post).
+    let (_, ann) = call(&t.app, "PATCH", &format!("/api/channels/{rules_id}"), Some(&t.owner), Some(json!({"channel_type": "announcement"}))).await;
+    assert_eq!((ann["channel_type"].as_str(), ann["read_only"].as_bool()), (Some("announcement"), Some(false)));
+    assert_eq!(post(&t.bob, rules_id).await.0, StatusCode::FORBIDDEN);
+    // Only text channels have a type.
+    assert_eq!(create(json!({"name": "Hall", "kind": "voice", "channel_type": "rules"})).await.0, StatusCode::BAD_REQUEST);
+    let (s, _) = call(&t.app, "PATCH", &format!("/api/channels/{}", t.voice), Some(&t.owner), Some(json!({"channel_type": "rules"}))).await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
+    // Review focus 3: a migrated announcement (read_only=1, type set by 0014) saved with the same type keeps its rules.
+    let (_, old) = create(json!({"name": "old-news", "kind": "text"})).await;
+    let old_id = old["id"].as_i64().unwrap();
+    call(&t.app, "PATCH", &format!("/api/channels/{old_id}"), Some(&t.owner), Some(json!({"read_only": true}))).await;
+    sqlx::query("UPDATE channels SET channel_type = 'announcement' WHERE id = ?").bind(old_id).execute(&t.st.db).await.unwrap();
+    let (_, same) = call(&t.app, "PATCH", &format!("/api/channels/{old_id}"), Some(&t.owner), Some(json!({"name": "old-news", "channel_type": "announcement"}))).await;
+    assert_eq!((same["read_only"].as_bool(), same["overwrites"].as_array().map(Vec::len)), (Some(true), Some(0)));
+    let _ = std::fs::remove_dir_all(&t.data);
+}

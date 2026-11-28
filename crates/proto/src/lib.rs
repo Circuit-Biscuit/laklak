@@ -322,6 +322,16 @@ impl ChannelKind {
     }
 }
 
+/// What a text channel is for. Rules are read-only; announcements deny @everyone Send messages.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ChannelType {
+    #[default]
+    Text,
+    Announcement,
+    Rules,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Channel {
     pub id: Id,
@@ -335,6 +345,13 @@ pub struct Channel {
     pub parent_id: Option<Id>,
     /// Only owners and admins may post (announcements).
     pub read_only: bool,
+    #[serde(default)]
+    pub channel_type: ChannelType,
+    /// Seconds between messages per member; 0 = off.
+    #[serde(default)]
+    pub slow_mode: u32,
+    #[serde(default)]
+    pub bot_trap: bool,
     pub last_message_id: Option<Id>,
     /// DM participants (including yourself); empty for space channels.
     pub recipients: Vec<Id>,
@@ -1019,6 +1036,8 @@ pub struct CreateChannel {
     /// Start with these permission overrides (e.g. a private channel).
     #[serde(default)]
     pub overwrites: Vec<Overwrite>,
+    #[serde(default)]
+    pub channel_type: ChannelType,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -1029,6 +1048,7 @@ pub struct UpdateChannel {
     /// `Some(0)` moves the channel out of its category.
     pub parent_id: Option<Id>,
     pub read_only: Option<bool>,
+    pub channel_type: Option<ChannelType>,
     /// Threads only.
     #[serde(default)]
     pub archived: Option<bool>,
@@ -1291,7 +1311,8 @@ mod tests {
     fn private_channels() {
         let ch = |id, kind, parent: Option<Id>, overwrites: Vec<Overwrite>| Channel {
             id, space_id: Some(1), kind, name: format!("c{id}"), topic: String::new(), position: 0, parent_id: parent,
-            read_only: false, last_message_id: None, recipients: vec![], thread: None, overwrites,
+            read_only: false, channel_type: ChannelType::Text, slow_mode: 0, bot_trap: false,
+            last_message_id: None, recipients: vec![], thread: None, overwrites,
         };
         let ow = |id, kind, allow, deny| Overwrite { id, kind, allow, deny };
         let hide = ow(1, OverwriteKind::Role, 0, perm::VIEW_CHANNEL);

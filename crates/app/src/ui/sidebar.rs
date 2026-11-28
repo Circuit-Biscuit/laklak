@@ -2,7 +2,7 @@
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
-use laklak_proto::{Channel, ChannelKind, Event, Id, Status, UpdateChannel, VoiceState, perm};
+use laklak_proto::{Channel, ChannelKind, ChannelType, Event, Id, Status, UpdateChannel, VoiceState, perm};
 use wasm_bindgen::JsCast;
 
 use super::icons::Icon;
@@ -546,7 +546,7 @@ mod tests {
     fn ch(id: Id, kind: ChannelKind, position: i32, parent_id: Option<Id>) -> Channel {
         Channel {
             id, space_id: Some(1), kind, name: String::new(), topic: String::new(), position, parent_id, read_only: false,
-            last_message_id: None, recipients: vec![], thread: None, overwrites: vec![],
+            channel_type: ChannelType::Text, slow_mode: 0, bot_trap: false, last_message_id: None, recipients: vec![], thread: None, overwrites: vec![],
         }
     }
 

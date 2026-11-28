@@ -139,7 +139,7 @@ pub async fn user_audience(db: &SqlitePool, user: Id) -> R<Vec<Id>> {
 macro_rules! channel_select {
     ($tail:literal) => {
         concat!(
-            "SELECT id, space_id, kind, name, topic, position, parent_id, read_only, last_message_id, ",
+            "SELECT id, space_id, kind, name, topic, position, parent_id, read_only, channel_type, slow_mode, bot_trap, last_message_id, ",
             "starter_id, owner_id, archived, ",
             "CASE WHEN kind = 'thread' THEN (SELECT COUNT(*) FROM messages m WHERE m.channel_id = channels.id) ELSE 0 END ",
             "AS message_count FROM channels ",
@@ -159,6 +159,9 @@ pub struct ChannelRow {
     pub position: i32,
     pub parent_id: Option<Id>,
     pub read_only: bool,
+    pub channel_type: String,
+    pub slow_mode: i64,
+    pub bot_trap: bool,
     pub last_message_id: Option<Id>,
     pub starter_id: Option<Id>,
     pub owner_id: Option<Id>,
@@ -177,6 +180,9 @@ impl ChannelRow {
             position: self.position,
             parent_id: self.parent_id,
             read_only: self.read_only,
+            channel_type: from_s(&self.channel_type),
+            slow_mode: self.slow_mode as u32,
+            bot_trap: self.bot_trap,
             last_message_id: self.last_message_id,
             recipients,
             thread: (self.kind == "thread").then(|| ThreadInfo {

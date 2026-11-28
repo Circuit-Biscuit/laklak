@@ -6,7 +6,7 @@ use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use laklak_proto::{
-    Ban, BanReq, Channel, ChannelKind, CreateChannel, CreateDm, CreateInvite, CreateRole, CreateSpace,
+    Ban, BanReq, Channel, ChannelKind, ChannelType, CreateChannel, CreateDm, CreateInvite, CreateRole, CreateSpace,
     CreateThread, EPOCH_MS, Event, Id, Invite, InvitePreview, MAX_NAME_LEN, MAX_TOPIC_LEN,
     MessageKind, Overwrite, OverwriteKind, Presence, ReorderRoles, RoleDef, SetOverwrite, Space, Status,
     UpdateChannel, UpdateMember, UpdateRole, UpdateSpace, channel_slug, perm,
@@ -1088,6 +1088,40 @@ async fn check_parent(st: &St, space: Id, parent: Id) -> R<()> {
     Ok(())
 }
 
+/// Rules are read-only; announcements deny Send messages to @everyone (roles get it back in Permissions); text undoes both.
+async fn apply_type(st: &St, id: Id, space: Id, from: ChannelType, to: ChannelType) -> R<()> {
+    let send = perm::SEND_MESSAGES as i64;
+    sqlx::query("UPDATE channels SET channel_type = ?, read_only = ? WHERE id = ?")
+        .bind(db::to_s(to))
+        .bind(to == ChannelType::Rules)
+        .bind(id)
+        .execute(&st.db)
+        .await?;
+    if to == ChannelType::Announcement {
+        sqlx::query(
+            "INSERT INTO channel_overwrites (channel_id, target_id, kind, allow, deny) VALUES (?1, ?2, 'role', 0, ?3)              ON CONFLICT (channel_id, target_id) DO UPDATE SET deny = deny | ?3, allow = allow & ~?3",
+        )
+        .bind(id)
+        .bind(space)
+        .bind(send)
+        .execute(&st.db)
+        .await?;
+    } else if from == ChannelType::Announcement {
+        sqlx::query("UPDATE channel_overwrites SET deny = deny & ~? WHERE channel_id = ? AND target_id = ?")
+            .bind(send)
+            .bind(id)
+            .bind(space)
+            .execute(&st.db)
+            .await?;
+        sqlx::query("DELETE FROM channel_overwrites WHERE channel_id = ? AND target_id = ? AND allow = 0 AND deny = 0")
+            .bind(id)
+            .bind(space)
+            .execute(&st.db)
+            .await?;
+    }
+    Ok(())
+}
+
 pub async fn create_channel(
     State(st): State<St>,
     auth: Auth,
@@ -1099,6 +1133,9 @@ pub async fn create_channel(
     let mut overwrites = vec![];
     for o in &req.overwrites {
         overwrites.push(check_overwrite(&full, o.id, Some(o.kind), o.allow, o.deny, None, mine)?);
+    }
+    if req.channel_type != ChannelType::Text && req.kind != ChannelKind::Text {
+        return Err(bad("only text channels have a type"));
     }
     if req.kind == ChannelKind::Thread {
         return Err(bad("start threads with POST /api/channels/{id}/threads"));
@@ -1152,6 +1189,9 @@ pub async fn create_channel(
             .execute(&st.db)
             .await?;
     }
+    if req.channel_type != ChannelType::Text {
+        apply_type(&st, id, space, ChannelType::Text, req.channel_type).await?;
+    }
     let ch = db::channel(&st.db, id).await?;
     st.hub.send(&db::audience(&st.db, &ch).await?, &Event::ChannelCreate(ch.clone()));
     Ok(Json(ch))
@@ -1169,6 +1209,9 @@ pub async fn update_channel(
         (Some(sp), Some(_)) => Some((sp, sight_now(&st, sp).await?)),
         _ => None,
     };
+    if req.channel_type.is_some() && !(ch.kind == ChannelKind::Text && ch.space_id.is_some()) {
+        return Err(bad("only text channels in a space have a type, slow mode or bot trap"));
+    }
     match ch.kind {
         ChannelKind::Dm => return Err(bad("direct messages can't be edited")),
         ChannelKind::GroupDm => {
@@ -1250,6 +1293,9 @@ pub async fn update_channel(
             .bind(id)
             .execute(&st.db)
             .await?;
+    }
+    if let Some(t) = req.channel_type.filter(|&t| t != ch.channel_type) {
+        apply_type(&st, id, ch.space_id.unwrap_or_default(), ch.channel_type, t).await?;
     }
     let updated = db::channel(&st.db, id).await?;
     st.hub.send(

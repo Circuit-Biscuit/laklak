@@ -363,7 +363,7 @@ fn CreateChannel(space: Id, kind: ChannelKind, parent: Option<Id>) -> impl IntoV
                 overwrites.push(Overwrite { id: s.me_id(), kind: OverwriteKind::Member, allow: perm::VIEW_CHANNEL, deny: 0 });
             }
         }
-        let body = CreateChannel { name: name.get_untracked(), kind: kind_sig.get_untracked(), parent_id: parent, topic: String::new(), overwrites };
+        let body = CreateChannel { name: name.get_untracked(), kind: kind_sig.get_untracked(), parent_id: parent, topic: String::new(), overwrites, channel_type: ChannelType::Text };
         let then_permissions = private.get_untracked();
         let ro = read_only.get_untracked();
         spawn_local(async move {
@@ -450,6 +450,7 @@ fn EditChannel(id: Id) -> impl IntoView {
             parent_id: (!category).then(|| parent.get_untracked()),
             position: None,
             archived: None,
+            ..Default::default()
         };
         spawn_local(async move {
             match api::call::<_, Channel>("PATCH", &format!("/api/channels/{id}"), &body).await {

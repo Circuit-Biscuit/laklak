@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### For people who run or build Laklak
+
+- **Database migration 0014** runs on start: channels get a type (`text`, `announcement`, `rules`), slow mode and a bot trap switch; link previews can be removed. Channels that were read-only become announcement channels and keep who can post in them. `CreateChannel` takes `channel_type`; `UpdateChannel` takes `channel_type`, `slow_mode` (0–21600 seconds) and `bot_trap`.
+
 ## [0.13.3] — 2026-11-28
 
 ### Added
