@@ -738,7 +738,7 @@ fn NotificationsTab() -> impl IntoView {
         {desktop::is_desktop().then(|| switch("Flash the taskbar", "When a notification arrives while Laklak isn't in front.",
             move || st.with(|x| x.flash), move |on| s.update_settings(|x| x.flash = on)))}
         <h3>"Sounds"</h3>
-        {switch("Sounds", "New messages, people joining and leaving calls, mute and unmute.",
+        {switch("Sounds", "New messages, people joining and leaving calls, screen shares starting and stopping, mute and unmute.",
             move || st.with(|x| x.sounds), move |on| s.update_settings(|x| x.sounds = on))}
         <div class="tile-row">
             {sound::MESSAGE_SOUNDS.into_iter().map(|(id, label)| view! {

@@ -586,6 +586,8 @@ const SOUNDS = {
   connect: () => tone([523, 659, 784], 0.14, 0.08),
   disconnect: () => tone([784, 659, 523], 0.14, 0.08),
   preset: () => tone([659, 988], 0.1, 0.07, 0.07),
+  "stream-start": () => tone([587, 880, 1175], 0.1, 0.06, 0.07),
+  "stream-stop": () => tone([1175, 880, 587], 0.1, 0.06, 0.07),
 };
 
 export function playSound(name) {

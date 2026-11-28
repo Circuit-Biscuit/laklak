@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **Hear when someone goes live.** In your call, a short rising sound plays when someone starts sharing their screen
+  and a falling one when they stop. Settings › Notifications › Sounds turns them off with the others.
+
 ## [0.13.3] — 2026-11-28
 
 ### Added
