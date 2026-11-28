@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Share sound on and off while live.** In Stream settings, Share audio now mutes or unmutes the screen's sound at
+  once, without picking the window again. If the share started without sound, "Share again with sound" asks for the
+  window once more.
+
 ## [0.13.3] — 2026-11-28
 
 ### Added
