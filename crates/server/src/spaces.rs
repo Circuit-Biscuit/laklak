@@ -1551,6 +1551,11 @@ pub async fn create_dm(
             return Ok(Json(db::channel(&st.db, id).await?));
         }
     }
+    for &o in &others {
+        if let Some(line) = crate::moderation::refusal(&st, me, o, false, false).await? {
+            return Err(crate::moderation::closed("dm_closed", line));
+        }
+    }
     let id = st.id();
     let kind = if key.is_some() {
         ChannelKind::Dm

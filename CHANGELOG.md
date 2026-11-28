@@ -6,6 +6,8 @@
 
 ### For people who run or build Laklak
 
+- **Privacy is enforced by the server:** the synced settings `dm_from`, `calls_from` and `dm_blocked_spaces` are checked when a DM is opened, on its first message and on rings; refusals are 403 with `code` `dm_closed` or `call_closed`. Without them (older apps) nothing changes.
+
 ## [0.13.3] — 2026-11-28
 
 ### Added

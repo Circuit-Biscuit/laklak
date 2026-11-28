@@ -298,8 +298,13 @@ pub async fn ring(State(st): State<St>, auth: Auth, Path(ch): Path<Id>) -> R<Sta
     // Nobody who blocked the caller (or was blocked by them) gets rung.
     let mut ring = vec![];
     for &r in &acc.ch.recipients {
-        if r != auth.user && !crate::moderation::between(&st, auth.user, r).await? {
-            ring.push(r);
+        if r == auth.user || crate::moderation::between(&st, auth.user, r).await? {
+            continue;
+        }
+        match crate::moderation::refusal(&st, auth.user, r, true, acc.ch.last_message_id.is_some()).await? {
+            None => ring.push(r),
+            Some(line) if acc.ch.kind == laklak_proto::ChannelKind::Dm => return Err(crate::moderation::closed("call_closed", line)),
+            Some(_) => {}
         }
     }
     st.hub.send(

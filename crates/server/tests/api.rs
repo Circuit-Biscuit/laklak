@@ -1339,3 +1339,67 @@ async fn track_c_helpers() {
     assert!(upload_png(&app, &ta).await > 0);
     let _ = std::fs::remove_dir_all(data);
 }
+
+#[tokio::test]
+async fn privacy() {
+    let (app, _st, data) = open_server().await;
+    let (ta, alice) = signup(&app, "alice", "Alice").await;
+    let (tb, bob) = signup(&app, "bob", "Bob").await;
+    let (tc, _) = signup(&app, "carol", "Carol").await;
+    let put = |t: &str, v: Value| {
+        let (app, t) = (app.clone(), t.to_string());
+        async move { call(&app, "PUT", "/api/me/settings", Some(&t), Some(v)).await }
+    };
+    let dm = |t: &str, ids: Value| {
+        let (app, t) = (app.clone(), t.to_string());
+        async move { call(&app, "POST", "/api/dms", Some(&t), Some(json!({"recipients": ids}))).await }
+    };
+    let send = |t: &str, ch: Id, text: &str| {
+        let (app, t, text) = (app.clone(), t.to_string(), text.to_string());
+        async move { call(&app, "POST", &format!("/api/channels/{ch}/messages"), Some(&t), Some(json!({"content": text}))).await }
+    };
+    // A space of alice's; `who` joins through an invite.
+    let space = |name: &'static str, who: Vec<String>| {
+        let (app, ta) = (&app, &ta);
+        async move {
+            let (_, sp) = call(app, "POST", "/api/spaces", Some(ta), Some(json!({"name": name}))).await;
+            let sid = sp["id"].as_i64().unwrap();
+            let (_, inv) = call(app, "POST", &format!("/api/spaces/{sid}/invites"), Some(ta), Some(json!({}))).await;
+            for t in who {
+                let (s, _) = call(app, "POST", &format!("/api/invites/{}", inv["code"].as_str().unwrap()), Some(&t), None).await;
+                assert_eq!(s, StatusCode::OK);
+            }
+            sid
+        }
+    };
+    let s1 = space("s1", vec![tb.clone(), tc.clone()]).await;
+
+    let (s, d) = dm(&tb, json!([alice])).await;
+    assert_eq!(s, StatusCode::OK);
+    let d_ab = d["id"].as_i64().unwrap();
+    put(&ta, json!({"dm_from": "nobody"})).await;
+    let (s, e) = send(&tb, d_ab, "hi").await;
+    assert_eq!((s, e["code"].as_str()), (StatusCode::FORBIDDEN, Some("dm_closed")));
+    assert_eq!(e["error"], "Alice isn't taking messages.");
+    assert_eq!(dm(&tc, json!([alice])).await.0, StatusCode::FORBIDDEN);
+    assert_eq!(dm(&tc, json!([alice, bob])).await.0, StatusCode::FORBIDDEN, "group DMs too");
+    assert_eq!(send(&ta, d_ab, "hey bob").await.0, StatusCode::OK, "she can still write");
+    assert_eq!(send(&tb, d_ab, "hi").await.0, StatusCode::OK, "chats you already have stay open");
+
+    put(&ta, json!({"dm_blocked_spaces": [s1]})).await;
+    let (s, e) = dm(&tc, json!([alice])).await;
+    assert_eq!(
+        (s, e["error"].as_str()),
+        (StatusCode::FORBIDDEN, Some("Alice only accepts messages from people in their spaces."))
+    );
+    space("s2", vec![tc.clone()]).await;
+    assert_eq!(dm(&tc, json!([alice])).await.0, StatusCode::OK, "unless you share another space");
+
+    put(&ta, json!({"calls_from": "nobody"})).await;
+    let ring = format!("/api/channels/{d_ab}/ring");
+    let (s, e) = call(&app, "POST", &ring, Some(&tb), None).await;
+    assert_eq!((s, e["code"].as_str()), (StatusCode::FORBIDDEN, Some("call_closed")));
+    put(&ta, json!({})).await;
+    assert_eq!(call(&app, "POST", &ring, Some(&tb), None).await.0, StatusCode::NO_CONTENT, "{{}} = today's rules");
+    let _ = std::fs::remove_dir_all(data);
+}
