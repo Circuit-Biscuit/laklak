@@ -1052,6 +1052,8 @@ pub struct UpdateChannel {
     /// Threads only.
     #[serde(default)]
     pub archived: Option<bool>,
+    #[serde(default)]
+    pub bot_trap: Option<bool>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

@@ -691,6 +691,13 @@ pub async fn ban(
         return Err(forbidden("you can't ban them"));
     }
     let reason: String = req.reason.trim().chars().take(512).collect();
+    ban_member(&st, space, target, &reason, req.delete_message_secs.min(7 * 86_400)).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Ban row + removal + purge of their recent messages. Callers do the permission checks.
+pub async fn ban_member(st: &St, space: Id, target: Id, reason: &str, delete_secs: u64) -> R<()> {
+    let them = db::perms(&st.db, space, target).await?;
     sqlx::query(
         "INSERT INTO bans (space_id, user_id, reason, created_at) VALUES (?, ?, ?, ?)
          ON CONFLICT (space_id, user_id) DO UPDATE SET reason = excluded.reason",
@@ -702,9 +709,9 @@ pub async fn ban(
     .execute(&st.db)
     .await?;
     if them.is_some() {
-        remove_from_space(&st, space, target).await?;
+        remove_from_space(st, space, target).await?;
     }
-    let secs = req.delete_message_secs.min(7 * 86_400) as i64;
+    let secs = delete_secs as i64;
     if secs > 0 {
         let since: Id = (now_ms() - secs * 1000 - EPOCH_MS).max(0) << 10;
         let rows: Vec<(Id, Id)> = sqlx::query_as(
@@ -725,10 +732,10 @@ pub async fn ban(
         }
         for (ch, ids) in by_channel {
             let ch = db::channel(&st.db, ch).await?;
-            messages::purge(&st, &ch, &ids).await?;
+            messages::purge(st, &ch, &ids).await?;
         }
     }
-    Ok(StatusCode::NO_CONTENT)
+    Ok(())
 }
 
 pub async fn unban(
@@ -1209,7 +1216,7 @@ pub async fn update_channel(
         (Some(sp), Some(_)) => Some((sp, sight_now(&st, sp).await?)),
         _ => None,
     };
-    if req.channel_type.is_some() && !(ch.kind == ChannelKind::Text && ch.space_id.is_some()) {
+    if (req.channel_type.is_some() || req.bot_trap.is_some()) && !(ch.kind == ChannelKind::Text && ch.space_id.is_some()) {
         return Err(bad("only text channels in a space have a type, slow mode or bot trap"));
     }
     match ch.kind {
@@ -1290,6 +1297,13 @@ pub async fn update_channel(
     if let Some(ro) = req.read_only {
         sqlx::query("UPDATE channels SET read_only = ? WHERE id = ?")
             .bind(ro)
+            .bind(id)
+            .execute(&st.db)
+            .await?;
+    }
+    if let Some(b) = req.bot_trap {
+        sqlx::query("UPDATE channels SET bot_trap = ? WHERE id = ?")
+            .bind(b)
             .bind(id)
             .execute(&st.db)
             .await?;

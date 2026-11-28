@@ -1372,3 +1372,45 @@ async fn channel_types() {
     assert_eq!((same["read_only"].as_bool(), same["overwrites"].as_array().map(Vec::len)), (Some(true), Some(0)));
     let _ = std::fs::remove_dir_all(&t.data);
 }
+
+#[tokio::test]
+async fn bot_trap() {
+    let t = two_members().await;
+    let req = async |m: &str, p: String, tok: &str, b: Option<Value>| call(&t.app, m, &p, Some(tok), b).await;
+    let post = async |tok: &str, ch: Id| req("POST", format!("/api/channels/{ch}/messages"), tok, Some(json!({"content": "hello"}))).await;
+    let bans = async || req("GET", format!("/api/spaces/{}/bans", t.sid), &t.owner, None).await.1;
+    let (_, trap) = req("POST", format!("/api/spaces/{}/channels", t.sid), &t.owner, Some(json!({"name": "dont-post-here", "kind": "text"}))).await;
+    let trap = trap["id"].as_i64().unwrap();
+    let patch = json!({"bot_trap": true});
+    assert_eq!(req("PATCH", format!("/api/channels/{trap}"), &t.bob, Some(patch.clone())).await.0, StatusCode::FORBIDDEN);
+    let (s, c) = req("PATCH", format!("/api/channels/{trap}"), &t.owner, Some(patch.clone())).await;
+    assert_eq!((s, c["bot_trap"].as_bool()), (StatusCode::OK, Some(true)));
+    assert_eq!(req("PATCH", format!("/api/channels/{}", t.voice), &t.owner, Some(patch)).await.0, StatusCode::BAD_REQUEST);
+    let (s, hello) = post(&t.bob, t.general).await;
+    assert_eq!(s, StatusCode::OK);
+    let hello_id = hello["id"].as_i64().unwrap();
+    // Someone who can't post gets the normal 403, no ban.
+    let ow = format!("/api/channels/{trap}/permissions/{}", t.bob_id);
+    let deny = json!({"kind": "member", "allow": 0, "deny": perm::SEND_MESSAGES});
+    req("PUT", ow.clone(), &t.owner, Some(deny)).await;
+    assert_eq!(post(&t.bob, trap).await.0, StatusCode::FORBIDDEN);
+    assert_eq!(bans().await, json!([]));
+    req("DELETE", ow, &t.owner, None).await;
+    // Manage messages is safe.
+    let (_, role) = req("POST", format!("/api/spaces/{}/roles", t.sid), &t.owner, Some(json!({"name": "Mods", "permissions": perm::MANAGE_MESSAGES | perm::SEND_MESSAGES}))).await;
+    let rp = format!("/api/spaces/{}/members/{}/roles/{}", t.sid, t.bob_id, role["id"].as_i64().unwrap());
+    req("PUT", rp.clone(), &t.owner, None).await;
+    assert_eq!(post(&t.bob, trap).await.0, StatusCode::OK);
+    assert_eq!(bans().await, json!([]));
+    req("DELETE", rp, &t.owner, None).await;
+    assert_eq!(post(&t.owner, trap).await.0, StatusCode::OK);
+    // Anyone else is banned and swept.
+    assert_eq!(post(&t.bob, trap).await.0, StatusCode::FORBIDDEN);
+    let b = bans().await;
+    assert_eq!(b.as_array().unwrap().len(), 1, "{b}");
+    assert_eq!((b[0]["user_id"].as_i64(), b[0]["reason"].as_str()), (Some(t.bob_id), Some("Bot trap: posted in #dont-post-here")));
+    let (_, msgs) = req("GET", format!("/api/channels/{}/messages", t.general), &t.owner, None).await;
+    assert!(msgs.as_array().unwrap().iter().all(|m| m["id"].as_i64() != Some(hello_id)));
+    assert_eq!(req("GET", format!("/api/channels/{}/messages", t.general), &t.bob, None).await.0, StatusCode::NOT_FOUND);
+    let _ = std::fs::remove_dir_all(&t.data);
+}
