@@ -655,7 +655,7 @@ fn MessageInner(m: Message, head: bool, space: Option<Id>) -> impl IntoView {
                 {
                     let embeds = m.embeds.clone();
                     move || s.settings.with(|st| st.embeds).then(|| embeds.clone().into_iter()
-                        .filter(|e| util::channel_link(&e.url).is_none())
+                        .filter(|e| util::channel_link(&e.url).is_none() && util::message_link(&e.url).is_none())
                         .map(|e| view! { <super::embed::EmbedView e=e/> }).collect_view())
                 }
                 {channel_links.into_iter().map(|c| view! { <super::embed::ChannelCard channel=c/> }).collect_view()}

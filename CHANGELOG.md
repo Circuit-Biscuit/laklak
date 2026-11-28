@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- **Copy a link to a message.** Right-click a message › Copy Message Link. Clicking the link in a chat, or opening it in a browser, goes straight to the message.
+
 ### For people who run or build Laklak
 
 - **Database migration 0014** runs on start: channels get a type (`text`, `announcement`, `rules`), slow mode and a bot trap switch; link previews can be removed. Channels that were read-only become announcement channels and keep who can post in them. `CreateChannel` takes `channel_type`; `UpdateChannel` takes `channel_type`, `slow_mode` (0–21600 seconds) and `bot_trap`.

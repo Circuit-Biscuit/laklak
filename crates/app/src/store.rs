@@ -1554,8 +1554,11 @@ fn apply_ready(r: Ready) {
         let last_space = util::storage_get("laklak.space").and_then(|v| v.parse::<Id>().ok());
         let space = last_space.filter(|id| s.spaces.with_untracked(|v| v.iter().any(|x| x.id == *id)));
         open_space(space.or_else(|| s.spaces.with_untracked(|v| v.first().map(|x| x.id))));
-        if let Some(ch) = util::take_channel_path().filter(|&ch| s.channel(ch).is_some()) {
-            open_channel(ch);
+        if let Some((ch, m)) = util::take_channel_path().filter(|&(ch, _)| s.channel(ch).is_some()) {
+            match m {
+                Some(m) => jump_to(ch, m),
+                None => open_channel(ch),
+            }
         }
     } else if let Some(c) = open {
         if s.channel(c).is_some() {

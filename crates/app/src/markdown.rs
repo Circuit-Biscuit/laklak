@@ -466,6 +466,7 @@ fn one(i: Inline, space: Option<Id>) -> AnyView {
             if label.is_none() && let Some(ch) = crate::util::channel_link(&url).filter(|&ch| s.channel(ch).is_some()) {
                 return one(Inline::Channel(ch), space);
             }
+            let jump = label.is_none().then(|| crate::util::message_link(&url).filter(|&(ch, _)| s.channel(ch).is_some())).flatten();
             let href = url.clone();
             let title = url.clone();
             let body = match label {
@@ -475,7 +476,10 @@ fn one(i: Inline, space: Option<Id>) -> AnyView {
             view! {
                 <a class="link" href=href.clone() title=title on:click=move |e| {
                     e.prevent_default();
-                    crate::desktop::open_url(&href);
+                    match jump {
+                        Some((ch, m)) => crate::store::jump_to(ch, m),
+                        None => crate::desktop::open_url(&href),
+                    }
                 }>{body}</a>
             }
             .into_any()
