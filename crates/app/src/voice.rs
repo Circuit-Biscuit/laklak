@@ -4,6 +4,8 @@ use leptos::prelude::*;
 use leptos::task::spawn_local;
 use laklak_proto::{Id, VoiceUpdate};
 use serde::Deserialize;
+use std::cell::Cell;
+use std::collections::HashMap;
 use wasm_bindgen::prelude::*;
 
 use crate::sound::{self, Sound};
@@ -50,6 +52,8 @@ extern "C" {
     async fn js_set_camera_quality(json: &str);
     #[wasm_bindgen(js_name = voiceStats)]
     async fn js_stats(key: &str) -> JsValue;
+    #[wasm_bindgen(js_name = voiceConn)]
+    async fn js_conn() -> JsValue;
     #[wasm_bindgen(js_name = voiceSetLayer)]
     fn js_set_layer(key: &str, want: &str);
 }
@@ -82,6 +86,62 @@ pub struct Stats {
 /// `local:screen`, `local:cam`, `<user>:screen`, `<user>:cam`.
 pub async fn stats(key: &str) -> Option<Stats> {
     serde_json::from_str(&js_stats(key).await.as_string()?).ok()
+}
+
+/// Your connection to the call server, measured every 2 s (see `voiceConn` in glue.js).
+#[derive(Deserialize, Clone, PartialEq, Default)]
+pub struct Conn {
+    pub rtt_ms: f64,
+    pub loss_pct: f64,
+    pub jitter_ms: f64,
+    pub voice_kbps: u32,
+    pub send_kbps: u32,
+    pub recv_kbps: u32,
+    pub recv_streams: u32,
+    /// Packet loss of each other user's mic as you receive it.
+    pub mic_loss: HashMap<Id, f64>,
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Quality {
+    Good,
+    Fair,
+    Poor,
+}
+
+pub fn quality(rtt_ms: f64, loss_pct: f64) -> Quality {
+    if rtt_ms < 100.0 && loss_pct < 1.0 {
+        Quality::Good
+    } else if rtt_ms < 250.0 && loss_pct < 5.0 {
+        Quality::Fair
+    } else {
+        Quality::Poor
+    }
+}
+
+/// `None` outside a call.
+pub fn conn() -> RwSignal<Option<Conn>> {
+    thread_local! { static C: RwSignal<Option<Conn>> = RwSignal::new(None); }
+    C.with(|c| *c)
+}
+
+thread_local! { static POLL: Cell<Option<IntervalHandle>> = const { Cell::new(None) }; }
+
+fn poll_stop() {
+    if let Some(h) = POLL.take() {
+        h.clear();
+    }
+}
+
+fn poll_start() {
+    poll_stop();
+    let tick = || {
+        spawn_local(async {
+            let c = js_conn().await.as_string().and_then(|j| serde_json::from_str(&j).ok());
+            conn().try_set(c);
+        });
+    };
+    POLL.set(set_interval_with_handle(tick, std::time::Duration::from_secs(2)).ok());
 }
 
 /// Hand the saved stream settings to the media code: a share in progress changes at once (no need to pick the
@@ -202,6 +262,7 @@ pub fn join(channel: Id) {
 }
 
 fn connect(channel: Id, announce: bool) {
+    poll_start();
     let s = store();
     let me = s.me_id();
     spawn_local(async move {
@@ -267,6 +328,8 @@ pub fn leave() {
 /// Drop the media without telling the server (it already knows, or we're signing out).
 pub fn hang_up_local() {
     js_leave();
+    poll_stop();
+    conn().set(None);
     let s = store();
     let me = s.me_id();
     s.call.update(|c| {
@@ -402,4 +465,19 @@ pub fn call_dm(channel: Id) {
     spawn_local(async move {
         let _ = api::act("POST", &format!("/api/channels/{channel}/ring")).await;
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn quality_bands() {
+        assert_eq!(quality(99.0, 0.9), Quality::Good);
+        assert_eq!(quality(100.0, 0.0), Quality::Fair);
+        assert_eq!(quality(50.0, 1.0), Quality::Fair);
+        assert_eq!(quality(249.0, 4.9), Quality::Fair);
+        assert_eq!(quality(250.0, 0.0), Quality::Poor);
+        assert_eq!(quality(20.0, 5.0), Quality::Poor);
+    }
 }

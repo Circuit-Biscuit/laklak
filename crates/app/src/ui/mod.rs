@@ -12,6 +12,7 @@ mod members;
 mod menu;
 mod modals;
 mod presets;
+mod quality;
 mod rail;
 mod settings;
 mod sidebar;

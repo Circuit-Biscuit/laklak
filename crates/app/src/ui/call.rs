@@ -199,6 +199,7 @@ fn TileView(t: Tile, big: bool) -> impl IntoView {
             <div class="tile-name">
                 {t.muted.then(|| view! { <Icon name="mic-off" size=14/> })}
                 <span>{move || s.name(user, s.nav.get().space)}</span>
+                {(user != me).then(|| view! { <super::quality::TileBadge user=user/> })}
                 {(kind == "screen").then(|| view! { <span class="live">"LIVE"</span> })}
             </div>
         </div>
