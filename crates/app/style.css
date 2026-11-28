@@ -141,6 +141,7 @@ a:hover { text-decoration: underline; }
 }
 .category:hover { color: var(--text); }
 .category.static { cursor: default; padding-left: 8px; }
+.category.favorites { color: #f0b232; gap: 6px; }
 .category .icon-btn { margin-left: auto; width: 20px; height: 20px; }
 .chev { display: inline-flex; transition: transform .15s; }
 .chev.closed { transform: rotate(-90deg); }

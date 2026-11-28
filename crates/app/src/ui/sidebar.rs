@@ -216,7 +216,11 @@ fn SpaceChannels(space: Id) -> impl IntoView {
     let s = store();
     let name = move || s.space(space).map(|sp| sp.name).unwrap_or_default();
     let is_mod = move || s.can(Some(space), perm::MANAGE_CHANNELS);
-    let rows = move || ordered_channels(&s.space(space).map(|sp| sp.channels).unwrap_or_default());
+    let all = move || ordered_channels(&s.space(space).map(|sp| sp.channels).unwrap_or_default());
+    let is_fav = move |c: &Channel| !matches!(c.kind, ChannelKind::Category | ChannelKind::Thread) && s.settings.with(|st| st.favorites.contains(&c.id));
+    // ponytail: no drag-to-sort for favorites; add if people ask.
+    let favs = move || all().into_iter().filter(|c| is_fav(c)).collect::<Vec<_>>();
+    let rows = move || all().into_iter().filter(|c| !is_fav(c)).collect::<Vec<_>>();
     let collapsed = move |cat: Id| s.settings.with(|st| st.collapsed.contains(&cat));
     let dnd = Dnd { dragging: RwSignal::new(None), over: RwSignal::new(None) };
     let draggable = move || if is_mod() { "true" } else { "false" };
@@ -235,6 +239,12 @@ fn SpaceChannels(space: Id) -> impl IntoView {
             // Not over a place it can go: no drop line.
             if !e.default_prevented() && dnd.over.get_untracked().is_some() { dnd.over.set(None); }
         }>
+            <Show when=move || !favs().is_empty()>
+                <div class="category static favorites"><Icon name="star" size=12/><span>"FAVORITES"</span></div>
+            </Show>
+            <For each=favs key=|c| (c.id, c.name.clone(), c.kind, c.parent_id, c.position, c.read_only, c.last_message_id) let:c>
+                <ChannelRow channel=c dnd=dnd draggable=draggable/>
+            </For>
             <For each=rows key=|c| (c.id, c.name.clone(), c.kind, c.parent_id, c.position, c.read_only, c.last_message_id) let:c>
                 {
                     let id = c.id;
