@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Bigger status badges.** The dot on avatars is larger, so its shape (dot, moon, bar, ring) reads at a glance,
+  not only its colour.
+
 ## [0.13.3] — 2026-11-28
 
 ### Added
