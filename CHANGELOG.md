@@ -7,6 +7,7 @@
 ### For people who run or build Laklak
 
 - **Search API filters:** `/api/search` also takes `has` (image, file, link, video), `mentions` (a user id), `pinned=true`, and `since` / `until` (unix ms); `q` understands "quoted phrases" and -word. `before` is still the paging cursor.
+- **Migration 0015** adds `members.avatar_id` and `members.about` (profile per space). `Member` and `PATCH /api/spaces/{id}/members/{user}` gain `avatar` and `about`.
 
 ## [0.13.3] — 2026-11-28
 
