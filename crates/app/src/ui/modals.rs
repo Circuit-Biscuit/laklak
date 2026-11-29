@@ -8,7 +8,7 @@ use laklak_proto::*;
 use super::icons::Icon;
 use super::{Avatar, chat, settings};
 use crate::store::{Modal, open_channel, store};
-use crate::{api, util};
+use crate::{api, changelog, util};
 
 #[component]
 pub fn ModalHost() -> impl IntoView {
@@ -40,6 +40,7 @@ pub fn ModalHost() -> impl IntoView {
                 Modal::ResetPassword(u) => view! { <ResetPassword user=u/> }.into_any(),
                 Modal::Report { channel, message } => view! { <ReportDialog channel=channel message=message/> }.into_any(),
                 Modal::Confirm { title, body, ok, action } => view! { <Confirm title=title body=body ok=ok action=action/> }.into_any(),
+                Modal::WhatsNew(seen) => view! { <WhatsNew seen=seen/> }.into_any(),
             };
             view! {
                 <div class="modal-backdrop" class:image=image on:mousedown=move |_| s.modal.set(None)>
@@ -54,6 +55,66 @@ pub fn ModalHost() -> impl IntoView {
 
 fn close() {
     store().modal.set(None);
+}
+
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// Once signed in: What's new if this device last saw an older version, otherwise just note this one as seen
+/// (so a device's first run and "Don't show this after updates" stay silent).
+pub fn whats_new_on_start() {
+    let s = store();
+    let seen = util::storage_get(changelog::SEEN_KEY);
+    let on = s.settings.with_untracked(|x| x.whats_new);
+    match seen {
+        Some(seen) if changelog::should_show(Some(&seen), VERSION, on) && s.modal.get_untracked().is_none() => {
+            s.modal.set(Some(Modal::WhatsNew(seen)));
+        }
+        _ => util::storage_set(changelog::SEEN_KEY, VERSION),
+    }
+}
+
+/// What changed since `seen`: newest version open, older ones folded. Closing in any way marks this version seen.
+#[component]
+fn WhatsNew(seen: String) -> impl IntoView {
+    let s = store();
+    on_cleanup(|| util::storage_set(changelog::SEEN_KEY, VERSION));
+    let releases = changelog::since(changelog::parse(changelog::TEXT), &seen, VERSION);
+    let updates = match releases.len() {
+        1 => "One update".to_string(),
+        n => format!("{n} updates"),
+    };
+    view! {
+        <h2><Icon name="star"/>{format!("What's new in Laklak {VERSION}")}
+            <button class="icon-btn wn-x" title="Close (Esc)" on:click=|_| close()><Icon name="x"/></button></h2>
+        <p class="modal-text">{format!("You were on {seen}. {updates} since then.")}</p>
+        {releases.into_iter().enumerate().map(|(i, r)| {
+            let count = r.sections.iter().map(|x| x.entries.len()).sum::<usize>();
+            view! {
+                <details class="wn-release" open=i == 0>
+                    <summary>
+                        <b class="wn-ver">{r.version}</b>
+                        <span class="muted small">{format!("{} · {count} changes", changelog::date(&r.date))}</span>
+                        {(i == 0).then(|| view! { <span class="wn-new">"New"</span> })}
+                        <Icon name="chevron" size=16/>
+                    </summary>
+                    {r.sections.into_iter().map(|x| view! {
+                        {(!x.heading.is_empty()).then(|| view! { <div class="wn-sec">{x.heading}</div> })}
+                        <ul class="wn-list">
+                            {x.entries.into_iter().map(|e| view! { <li>{crate::markdown::render(&e, None)}</li> }).collect_view()}
+                        </ul>
+                    }).collect_view()}
+                </details>
+            }
+        }).collect_view()}
+        <div class="modal-foot">
+            <label class="check wn-off">
+                <input type="checkbox" prop:checked=move || !s.settings.with(|x| x.whats_new)
+                    on:change=move |e| { let off = event_target_checked(&e); s.update_settings(|x| x.whats_new = !off) }/>
+                "Don't show this after updates"
+            </label>
+            <button class="btn primary" autofocus=true on:click=|_| close()>"Got it"</button>
+        </div>
+    }
 }
 
 /// Your nickname and status in one space; blank keeps your usual ones.

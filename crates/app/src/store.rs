@@ -64,6 +64,8 @@ pub struct Settings {
     /// Settings saved before Splash became the default lack this; `migrate` moves them to Splash once.
     #[serde(default)]
     pub splash_default: bool,
+    /// Show what's new after an update.
+    pub whats_new: bool,
 }
 
 impl Settings {
@@ -123,6 +125,7 @@ impl Default for Settings {
             recent_emoji: vec!["👍".into(), "❤️".into(), "😂".into(), "🎉".into(), "👀".into()],
             fav_gifs: vec![],
             emoticons: true,
+            whats_new: true,
         }
     }
 }
@@ -288,6 +291,8 @@ pub enum Modal {
     /// Report a message to the server's admins.
     Report { channel: Id, message: Id },
     Confirm { title: String, body: String, ok: String, action: Action },
+    /// What's new after an update; holds the version seen before this start.
+    WhatsNew(String),
 }
 
 #[derive(Clone)]
@@ -1716,4 +1721,16 @@ pub fn set_blocked(user: Id, on: bool) {
             Err(e) => store().toast(e.message, true),
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn whats_new_on_by_default_for_old_settings() {
+        let old: Settings = serde_json::from_str(r#"{"theme":"dark","sounds":false}"#).unwrap();
+        assert!(old.whats_new);
+        assert!(Settings::default().whats_new);
+    }
 }

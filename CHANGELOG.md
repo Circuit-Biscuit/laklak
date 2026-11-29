@@ -6,6 +6,13 @@
 
 ## Unreleased
 
+### New
+
+- **What's new after an update.** When Laklak updates, a window shows what changed since the version you used
+  last. Tick "Don't show this after updates" to stop it. Settings › What's new turns it back on and lists every
+  version, one line per change: click a line for the details, or the version number at the bottom of the settings
+  to get there.
+
 ## [0.13.3] — 2026-11-28
 
 ### Added

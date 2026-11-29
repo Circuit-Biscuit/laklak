@@ -91,6 +91,17 @@ pub fn should_show(seen: Option<&str>, current: &str, enabled: bool) -> bool {
     seen.is_some_and(|s| enabled && newer(current, s))
 }
 
+/// "2026-11-28" → "28 Nov 2026", as on the board; anything else as it is.
+pub fn date(iso: &str) -> String {
+    const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    let mut p = iso.splitn(3, '-');
+    let (y, m, d) = (p.next(), p.next().and_then(|m| m.parse::<usize>().ok()), p.next());
+    match (y, m.and_then(|m| MONTHS.get(m.wrapping_sub(1))), d) {
+        (Some(y), Some(m), Some(d)) => format!("{} {m} {y}", d.trim_start_matches('0')),
+        _ => iso.into(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -118,6 +129,8 @@ mod tests {
         assert_eq!(lead("**Sign-in tokens stay out of URLs.** The app"), "Sign-in tokens stay out of URLs");
         assert_eq!(lead("Plain entry. More text."), "Plain entry");
         assert_eq!(lead("No full stop"), "No full stop");
+        assert_eq!(date("2026-11-05"), "5 Nov 2026");
+        assert_eq!(date("2026-13-05"), "2026-13-05");
     }
 
     #[test]
