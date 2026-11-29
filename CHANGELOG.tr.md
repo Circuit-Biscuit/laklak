@@ -7,7 +7,7 @@
 
 ## Unreleased
 
-### New
+### Yeni
 
 - **Laklak artık Türkçe ve Almanca konuşuyor.** Ayarlar › Dil (ya da giriş sayfasındaki küre) uygulamayı İngilizce,
   Türkçe ve Deutsch arasında değiştirir; Almanca hâlâ beta. Yenilikler de çevrildi, eski sürümler İngilizce kalır.
@@ -70,7 +70,7 @@
   after: / on: ve pinned:. Her biri bir çipe dönüşür, yazarken kişi ve kanal önerilir. Tam ifade için kelimeleri
   "tırnak" içine al, -kelime bir kelimeyi dışarıda bırakır, aradığın kelimeler sonuçlarda vurgulanır.
 
-### Changed
+### Değişenler
 
 - **Yanan ekran düğmesi paylaşım menüsünü açar.** Paylaşırken ona tıklamak, paylaşımı durdurmak yerine paylaşım
   penceresini açar. Paylaşımı durdur onun son satırıdır ve Yayın ayarlarında kalır. Yerleşik hazırlar artık Metin ve
@@ -87,7 +87,7 @@
 - **GIF'ler hareketsiz kalır**, sen üzerine gelene ya da açana kadar. Ayarlar › Görünüm › GIF'leri otomatik oynat eski
   usulü geri getirir.
 
-### Fixed
+### Düzeltilenler
 
 - **Uygulama sesleri seçtiğin hoparlörlerde çalar.** Mesaj, katılma, sessize alma ve diğer Laklak sesleri, Ayarlar ›
   Ses ve görüntü başka bir çıkış seçse bile sistemin varsayılan çıkışını kullanıyordu; artık seçileni izliyor (bunu

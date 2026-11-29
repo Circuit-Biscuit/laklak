@@ -183,6 +183,10 @@ mod tests {
         };
         assert_eq!(shape(TEXT_TR), shape(TEXT));
         assert_eq!(shape(TEXT_DE), shape(TEXT));
+        for (t, l) in [(TEXT_TR, "tr"), (TEXT_DE, "de")] {
+            let h: Vec<_> = t.lines().filter(|x| x.starts_with("### ")).collect();
+            assert!(h.iter().all(|x| !["### New", "### Changed", "### Fixed", "### Added", "### Security", "### Removed"].contains(x)), "{l}: untranslated heading in {h:?}");
+        }
         assert!(TEXT_TR.contains("
 ### Laklak'ı kuranlar") && TEXT_DE.contains("
 ### Für alle, die Laklak"));

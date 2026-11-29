@@ -237,7 +237,8 @@ powershell -ExecutionPolicy Bypass -File scripts\bump.ps1 0.2.0
 ```
 
 (or edit `version` under `[workspace.package]` in `Cargo.toml` and push to `main`). First add a `## [0.2.0]` section to
-[CHANGELOG.md](CHANGELOG.md) (and its tr and de twins, see Languages): it becomes the release notes. The **Release** workflow notices the new version, builds
+[CHANGELOG.md](CHANGELOG.md) (and its tr and de twins, see Languages): it becomes the release notes.
+The **Release** workflow notices the new version, builds
 the Windows installer, the macOS universal `.dmg`, the Linux AppImage and `.deb`, and the Linux server bundle, and
 publishes them as release `v0.2.0`. Pushes that don't change the version are built and tested by **CI**.
 

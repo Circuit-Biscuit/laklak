@@ -8,7 +8,7 @@
 
 ## Unreleased
 
-### New
+### Neu
 
 - **Laklak spricht jetzt Türkisch und Deutsch.** Einstellungen › Sprache (oder der Globus auf der Anmeldeseite)
   schaltet die ganze App zwischen English, Türkçe und Deutsch um; Deutsch ist noch Beta. Auch die Neuigkeiten sind
@@ -79,7 +79,7 @@
   und pinned:. Jeder wird zu einem Chip, mit Vorschlägen für Leute und Kanäle beim Tippen. Wörter in "Anführungszeichen"
   ergeben eine exakte Wortgruppe, -Wort lässt ein Wort aus, und die gesuchten Wörter sind in den Ergebnissen markiert.
 
-### Changed
+### Geändert
 
 - **Der leuchtende Bildschirm-Button öffnet das Teilen-Menü.** Während du teilst, öffnet ein Klick darauf das
   Teilen-Popover, statt die Übertragung zu beenden. Teilen beenden ist seine letzte Zeile und bleibt in den
@@ -98,7 +98,7 @@
 - **GIFs bleiben still** im Chat, bis du darauf zeigst oder sie öffnest. Einstellungen › Darstellung › GIFs
   automatisch abspielen bringt die alte Weise zurück.
 
-### Fixed
+### Behoben
 
 - **App-Töne spielen auf deinen gewählten Lautsprechern.** Nachrichten-, Beitritts-, Stummschalt- und andere
   Laklak-Töne nutzten den Standardausgang des Systems, auch wenn Einstellungen › Sprache & Video einen anderen wählte;
