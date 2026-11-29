@@ -1111,7 +1111,13 @@
       "nextcloud_name": "Comes from Nextcloud and is refreshed each time you sign in.",
       "custom_status": "Custom status",
       "status_example": "In a meeting until 3",
-      "about": "About me"
+      "about": "About me",
+      "photos": "Photos",
+      "photos_count": "{{ n }} of {{ max }}",
+      "add_photo": "Add photo",
+      "remove_photo": "Remove photo {{ n }}",
+      "photos_hint": "JPG, PNG, WebP or GIF, up to {{ size }} each. The small squares are cut from the middle; the big view shows the whole photo.",
+      "reset": "Reset"
     },
     "appearance": {
       "theme": "Theme",

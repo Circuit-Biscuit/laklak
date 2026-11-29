@@ -12,6 +12,7 @@ mod login;
 mod members;
 mod menu;
 mod modals;
+mod photos;
 mod presets;
 mod quality;
 mod rail;

@@ -616,12 +616,26 @@ fn ProfileTab() -> impl IntoView {
     let display = RwSignal::new(me.display_name.clone());
     let about = RwSignal::new(me.about.clone());
     let custom = RwSignal::new(me.custom_status.clone().unwrap_or_default());
+    let photos = RwSignal::new(Vec::<Photo>::new());
+    let saved_photos = RwSignal::new(Vec::<Photo>::new());
+    let uploading = RwSignal::new(0u32);
+    let me_id = me.id;
+    if super::photos::photos_on() {
+        spawn_local(async move {
+            let p = super::photos::load(me_id).await;
+            photos.set(p.clone());
+            saved_photos.set(p);
+        });
+    }
     let saved = RwSignal::new(false);
     let nc = s.nextcloud_session.get_untracked();
     let save = move |body: UpdateMe| {
         spawn_local(async move {
             match api::call::<_, User>("PATCH", "/api/me", &body).await {
                 Ok(u) => {
+                    if body.photos.is_some() {
+                        saved_photos.set(photos.get_untracked());
+                    }
                     store().me.set(Some(u.clone()));
                     store().users.update(|m| { m.insert(u.id, u); });
                     saved.set(true);
@@ -656,6 +670,7 @@ fn ProfileTab() -> impl IntoView {
                     display_name: Some(display.get_untracked()),
                     about: Some(about.get_untracked()),
                     custom_status: Some(custom.get_untracked()),
+                    photos: super::photos::photos_on().then(|| photos.get_untracked().iter().map(|p| p.id).collect()),
                     ..Default::default()
                 });
             }>
@@ -663,8 +678,17 @@ fn ProfileTab() -> impl IntoView {
                 {nc.then(|| view! { <div class="muted small">{move || tx("settings.profile.nextcloud_name")}</div> })}
                 <label>{move || tx("settings.profile.custom_status")}<input maxlength="128" placeholder=move || tx("settings.profile.status_example") prop:value=move || custom.get() on:input=move |e| custom.set(event_target_value(&e))/></label>
                 <label>{move || tx("settings.profile.about")}<textarea rows="4" maxlength="190" prop:value=move || about.get() on:input=move |e| about.set(event_target_value(&e))></textarea></label>
+                <Show when=super::photos::photos_on><super::photos::PhotoSlots photos uploading/></Show>
                 <div class="row gap">
-                    <button class="btn primary" type="submit">{move || tx("settings.common.save")}</button>
+                    <button class="btn" type="button" on:click=move |_| {
+                        if let Some(m) = store().me.get_untracked() {
+                            display.set(m.display_name);
+                            custom.set(m.custom_status.unwrap_or_default());
+                            about.set(m.about);
+                        }
+                        photos.set(saved_photos.get_untracked());
+                    }>{move || tx("settings.profile.reset")}</button>
+                    <button class="btn primary" type="submit" disabled=move || uploading.get() > 0>{move || tx("settings.common.save")}</button>
                     <Show when=move || saved.get()><span class="form-ok">{move || tx("settings.common.saved")}</span></Show>
                 </div>
             </form>

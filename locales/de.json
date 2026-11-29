@@ -1111,7 +1111,13 @@
       "nextcloud_name": "Kommt von Nextcloud und wird bei jeder Anmeldung aktualisiert.",
       "custom_status": "Eigener Status",
       "status_example": "Bis 15 Uhr im Meeting",
-      "about": "Über mich"
+      "about": "Über mich",
+      "photos": "Fotos",
+      "photos_count": "{{ n }} von {{ max }}",
+      "add_photo": "Foto hinzufügen",
+      "remove_photo": "Foto {{ n }} entfernen",
+      "photos_hint": "JPG, PNG, WebP oder GIF, je bis zu {{ size }}. Die kleinen Quadrate sind aus der Mitte geschnitten; die große Ansicht zeigt das ganze Foto.",
+      "reset": "Zurücksetzen"
     },
     "appearance": {
       "theme": "Design",

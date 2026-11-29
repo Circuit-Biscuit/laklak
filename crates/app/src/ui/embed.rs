@@ -24,7 +24,8 @@ pub fn is_animated(url: &str) -> bool {
     path.ends_with(".gif") || (path.ends_with(".webp") && (host == "klipy.com" || host.ends_with(".klipy.com")))
 }
 
-/// An image that, if animated and autoplay is off, shows its first frame until hovered. Click opens the viewer.
+/// An image that, if animated and autoplay is off, shows its first frame until hovered. Click opens the viewer,
+/// or runs `on_open` instead.
 #[component]
 pub fn StillImage(
     src: String,
@@ -32,12 +33,16 @@ pub fn StillImage(
     #[prop(optional)] width: Option<u32>,
     #[prop(optional)] height: Option<u32>,
     #[prop(optional, into)] alt: String,
+    #[prop(optional)] on_open: Option<Callback<()>>,
 ) -> impl IntoView {
     use wasm_bindgen::{JsCast, closure::Closure};
     let s = store();
     let open_full = {
         let full = src.clone();
-        move |_| s.modal.set(Some(Modal::Image(full.clone())))
+        move |_| match on_open {
+            Some(f) => f.run(()),
+            None => s.modal.set(Some(Modal::Image(full.clone()))),
+        }
     };
     let img = {
         let src = src.clone();

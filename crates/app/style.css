@@ -1427,3 +1427,14 @@ html.pip .call-focus .tile > :not(video) { display: none; }
 .lang-mi:hover { background: var(--hover); }
 .lang-mi.on { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .lang-mi .icon { color: var(--accent); }
+
+/* Profile photos (#31): Settings › Profile slots */
+.photos-head { display: flex; align-items: center; gap: 6px; }
+.photos-head .muted { margin-left: auto; font-weight: 500; text-transform: none; }
+.photo-slots { display: flex; flex-wrap: wrap; gap: 10px; }
+.photo-slot { position: relative; width: 96px; height: 120px; border-radius: 10px; overflow: hidden; flex: none; cursor: grab; }
+.photo-slot :is(img, canvas), .photo-slot .gif-still { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-slot.dragging { transform: rotate(-3deg) translateY(-6px); box-shadow: 0 10px 24px rgba(0,0,0,.5), 0 0 0 2px var(--accent); }
+.photo-slot .photo-x { position: absolute; right: 6px; top: 6px; width: 24px; height: 24px; border-radius: 50%; background: rgba(12,12,34,.8); color: #fff; display: grid; place-items: center; border: 0; padding: 0; }
+.photo-n { position: absolute; left: 6px; bottom: 6px; font-size: 11px; font-weight: 700; background: rgba(12,12,34,.75); color: #fff; border-radius: 4px; padding: 0 6px; }
+.photo-add { border: 2px dashed var(--border-soft); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--muted); font-size: 13px; cursor: pointer; }
