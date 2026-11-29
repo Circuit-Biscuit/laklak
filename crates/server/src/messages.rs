@@ -657,7 +657,7 @@ fn fts_query(q: &str) -> Option<String> {
         out += " NOT ";
         out += &form(t);
     }
-    Some(out)
+    Some(out.replace('ı', "i")) // the index folds ı→i (migration 0016)
 }
 
 macro_rules! search_where {

@@ -1822,3 +1822,24 @@ async fn new_space_uses_creator_language() {
     assert_eq!(sp["roles"][0]["name"], json!("Yönetici"));
     let _ = std::fs::remove_dir_all(data);
 }
+
+#[tokio::test]
+async fn search_folds_turkish_i() {
+    let (app, _st, data) = open_server().await;
+    let (ta, _) = signup(&app, "alice", "Alice").await;
+    let (_, space) = call(&app, "POST", "/api/spaces", Some(&ta), Some(json!({"name": "Tr"}))).await;
+    let ch = space["channels"].as_array().unwrap().iter().find(|c| c["name"] == "general").unwrap()["id"].as_i64().unwrap();
+    let mut ids = vec![];
+    for c in ["kırmızı araba", "İstanbul", "plain english"] {
+        let (s, m) = call(&app, "POST", &format!("/api/channels/{ch}/messages"), Some(&ta), Some(json!({"content": c}))).await;
+        assert_eq!(s, StatusCode::OK, "{m}");
+        ids.push(m["id"].as_i64().unwrap());
+    }
+    for (q, want) in [("kirmizi", 0), ("KIRMIZI", 0), ("kırmızı", 0), ("istanbul", 1), ("İstanbul", 1), ("ISTANBUL", 1), ("english", 2)] {
+        let (s, r) = call(&app, "GET", &format!("/api/search?q={q}"), Some(&ta), None).await;
+        assert_eq!(s, StatusCode::OK, "{q}: {r}");
+        let got: Vec<i64> = r["messages"].as_array().unwrap().iter().map(|m| m["id"].as_i64().unwrap()).collect();
+        assert_eq!(got, [ids[want]], "query {q}");
+    }
+    let _ = std::fs::remove_dir_all(data);
+}
