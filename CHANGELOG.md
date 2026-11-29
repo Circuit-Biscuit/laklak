@@ -12,6 +12,8 @@
   last. Tick "Don't show this after updates" to stop it. Settings › What's new turns it back on and lists every
   version, one line per change: click a line for the details, or the version number at the bottom of the settings
   to get there.
+- **Duplicate a channel.** Right-click a channel › Duplicate Channel makes an empty copy with the same name, topic,
+  category and permissions (read-only too, if the original is).
 
 ### Changed
 
