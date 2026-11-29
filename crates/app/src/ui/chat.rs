@@ -553,7 +553,7 @@ pub fn ChatPane(channel: Id) -> impl IntoView {
                     {match row {
                         Row::Start => view! { <ChannelStart channel=channel/> }.into_any(),
                         Row::Loading => view! { <div class="loading-more"><div class="spinner"></div></div> }.into_any(),
-                        Row::Day(t) => view! { <div class="day-divider"><span>{util::day_label(t)}</span></div> }.into_any(),
+                        Row::Day(t) => view! { <div class="day-divider"><span>{move || util::day_label(t)}</span></div> }.into_any(),
                         Row::New => view! { <div class="new-divider"><span>"NEW"</span></div> }.into_any(),
                         Row::Msg { m, head } => view! { <MessageItem m=m head=head space=space/> }.into_any(),
                     }}
@@ -770,7 +770,7 @@ fn MessageInner(m: Message, head: bool, space: Option<Id>) -> impl IntoView {
                 {if head {
                     view! { <div class="msg-avatar" on:click=move |e| s.open_profile(&e, author)><Avatar user=author size=40 space=space/></div> }.into_any()
                 } else {
-                    view! { <span class="msg-time-hover" title=util::long_time(created)>{util::short_time(created)}</span> }.into_any()
+                    view! { <span class="msg-time-hover" title=move || util::long_time(created)>{util::short_time(created)}</span> }.into_any()
                 }}
             </div>
             <div class="msg-body">
@@ -778,7 +778,7 @@ fn MessageInner(m: Message, head: bool, space: Option<Id>) -> impl IntoView {
                     <div class="msg-head">
                         <span class="author" style:color=author_color on:click=move |e| s.open_profile(&e, author)>{author_name}</span>
                         {move || s.user(author).is_some_and(|u| u.bot).then(|| view! { <span class="tag">"BOT"</span> })}
-                        <span class="msg-time" title=util::long_time(created)>{util::timestamp(created)}</span>
+                        <span class="msg-time" title=move || util::long_time(created)>{move || util::timestamp(created)}</span>
                     </div>
                 })}
                 {move || if editing() {
@@ -788,7 +788,7 @@ fn MessageInner(m: Message, head: bool, space: Option<Id>) -> impl IntoView {
                     view! {
                         <div class="msg-content" class:jumbo=jumbo>
                             {(!content.is_empty() && !bare_link && !(bare_media && s.settings.with(|st| st.embeds))).then(|| markdown::render(&content, space))}
-                            {edited_at.map(|t| view! { <span class="edited" title=util::long_time(t)>"(edited)"</span> })}
+                            {edited_at.map(|t| view! { <span class="edited" title=move || util::long_time(t)>"(edited)"</span> })}
                         </div>
                     }.into_any()
                 }}
@@ -867,7 +867,7 @@ fn SystemMessage(m: Message, space: Option<Id>) -> impl IntoView {
             s.open_menu(&e, vec![Some(crate::store::MenuItem::new("Delete Note", move || crate::store::delete_with_confirm(channel, id)).danger())]);
         }>
             <div class="msg-gutter"><span class="sys-icon"><Icon name=icon size=18/></span></div>
-            <div class="msg-body">{text}<span class="msg-time" title=util::long_time(created)>{util::timestamp(created)}</span></div>
+            <div class="msg-body">{text}<span class="msg-time" title=move || util::long_time(created)>{move || util::timestamp(created)}</span></div>
             {deletable.then(|| view! {
                 <div class="toolbar" on:click=|e| e.stop_propagation()>
                     <button title="Delete note" aria-label="Delete note" on:click=move |_| crate::store::delete_with_confirm(channel, id)><Icon name="trash" size=18/></button>
@@ -968,7 +968,7 @@ fn AttachmentView(a: Attachment) -> impl IntoView {
                 <a href=dl.clone() class="ellipsis" download=a.filename.clone() on:click=move |e| {
                     if desktop_link(&dl) { e.prevent_default(); }
                 }>{a.filename.clone()}</a>
-                <span class="sub">{util::file_size(a.size)}
+                <span class="sub">{let size = a.size; move || util::file_size(size)}
                     {a.link.clone().map(|l| view! {
                         " · " <a href=l.clone() on:click=move |e| { e.prevent_default(); crate::desktop::open_url(&l); }>"Open in Nextcloud"</a>
                     })}

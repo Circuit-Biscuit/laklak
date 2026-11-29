@@ -379,7 +379,7 @@ fn ReportsTab() -> impl IntoView {
                     let author = r.author_id;
                     view! {
                         <div class="report-card">
-                            <div class="muted small">{format!("{} reported {} · {}", name(r.reporter_id), name(author), util::long_time(r.created_at))}</div>
+                            <div class="muted small">{move || format!("{} reported {} · {}", name(r.reporter_id), name(author), util::long_time(r.created_at))}</div>
                             <blockquote class="report-content">{r.content.clone()}</blockquote>
                             <div><b>"Reason: "</b>{r.reason.clone()}</div>
                             <div class="row">
@@ -410,7 +410,7 @@ fn ReportsTab() -> impl IntoView {
                     <h3>"Resolved"</h3>
                     {done.into_iter().map(|r| view! {
                         <div class="report-done muted small">
-                            {format!("{} · {}: \"{}\" ({})", util::long_time(r.resolved_at.unwrap_or_default()), r.resolution.clone().unwrap_or_default(), r.content.chars().take(80).collect::<String>(), name(r.author_id))}
+                            {let r = r.clone(); move || format!("{} · {}: \"{}\" ({})", util::long_time(r.resolved_at.unwrap_or_default()), r.resolution.clone().unwrap_or_default(), r.content.chars().take(80).collect::<String>(), name(r.author_id))}
                         </div>
                     }).collect_view()}
                 })}
@@ -1199,7 +1199,7 @@ fn DevicesTab() -> impl IntoView {
                     <Icon name=if d.device.contains("Desktop") { "screen" } else { "link" }/>
                     <div class="grow">
                         <div>{d.device.clone()} {d.current.then(|| view! { <span class="tag">"THIS DEVICE"</span> })}</div>
-                        <div class="muted small">{format!("Last active {} · signed in {}", util::timestamp(d.last_seen), util::day_label(d.created_at))}</div>
+                        <div class="muted small">{move || format!("Last active {} · signed in {}", util::timestamp(d.last_seen), util::day_label(d.created_at))}</div>
                     </div>
                     {(!d.current).then(|| view! {
                         <button class="btn small danger" on:click=move |_| spawn_local(async move {
@@ -1334,7 +1334,7 @@ fn SpaceMembers(space: Id) -> impl IntoView {
                             <Avatar user=u size=32 status=true space=Some(space)/>
                             <div class="grow">
                                 <div>{move || s.name(u, Some(space))}</div>
-                                <div class="muted small">{move || s.user(u).map(|x| x.username).unwrap_or_default()}{format!(" · joined {}", util::day_label(m.joined_at))}</div>
+                                <div class="muted small">{move || s.user(u).map(|x| x.username).unwrap_or_default()}{let at = m.joined_at; move || format!(" · joined {}", util::day_label(at))}</div>
                             </div>
                             {move || (s.space(space).map(|sp| sp.owner_id) == Some(u)).then(|| view! { <span class="role-chip owner-chip">"👑 Owner"</span> })}
                             <super::members::RoleChips space=space user=u/>
@@ -1372,7 +1372,7 @@ fn SpaceInvites(space: Id) -> impl IntoView {
                         <div class="grow">
                             <div class="mono">{i.code.clone()}</div>
                             <div class="muted small">
-                                {format!("by {} · used {}{} · {}", s.name(i.creator_id, Some(space)), i.uses,
+                                {let i = i.clone(); move || format!("by {} · used {}{} · {}", s.name(i.creator_id, Some(space)), i.uses,
                                     i.max_uses.map(|m| format!("/{m}")).unwrap_or_default(),
                                     i.expires_at.map(|e| format!("expires {}", util::timestamp(e))).unwrap_or_else(|| "never expires".into()))}
                             </div>
@@ -1416,7 +1416,7 @@ fn SpaceBans(space: Id) -> impl IntoView {
                         <Avatar user=u size=32/>
                         <div class="grow">
                             <div>{s.name(u, None)}</div>
-                            <div class="muted small">{format!("{} · {}", if b.reason.is_empty() { "No reason given".to_string() } else { b.reason.clone() }, util::day_label(b.created_at))}</div>
+                            <div class="muted small">{move || format!("{} · {}", if b.reason.is_empty() { "No reason given".to_string() } else { b.reason.clone() }, util::day_label(b.created_at))}</div>
                         </div>
                         <button class="btn small" on:click=move |_| spawn_local(async move {
                             match api::act("DELETE", &format!("/api/spaces/{space}/bans/{u}")).await {

@@ -159,7 +159,7 @@ fn Profile(user: Id, x: i32, y: i32) -> impl IntoView {
                     <div class="profile-label">"Member since"</div>
                     <div class="muted">
                         {move || u().map(|u| util::day_label(u.created_at)).unwrap_or_default()}
-                        {member.as_ref().map(|m| format!(" · joined this space {}", util::day_label(m.joined_at)))}
+                        {member.as_ref().map(|m| { let at = m.joined_at; move || format!(" · joined this space {}", util::day_label(at)) })}
                     </div>
                 </div>
                 {space.filter(|_| member.is_some()).map(|sp| view! {

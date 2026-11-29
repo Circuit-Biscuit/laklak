@@ -110,7 +110,13 @@ pub fn follow(settings_lang: &str) {
 
 /// Another device changed the settings: follow its choice. Doesn't write `ui_lang` back, or two devices would echo each other forever.
 pub fn follow_remote(settings_lang: &str) {
-    adopt(settings_lang);
+    if settings_lang.is_empty() {
+        // Back to "follow this device": forget the stored choice and use the browser's language.
+        util::storage_remove(KEY);
+        show(device_lang());
+    } else {
+        adopt(settings_lang);
+    }
 }
 
 /// Text with `{{ name }}` values filled in, in the language shown now (reactive). For strings leptos_i18n can't interpolate into plain text.

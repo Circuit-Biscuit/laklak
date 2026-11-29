@@ -88,6 +88,7 @@ pub fn timestamp(ms: Millis) -> String {
     }
 }
 
+/// `month` is 1-based (unlike `month0` in `fmt_long`/`fmt_day`).
 pub fn fmt_short(lang: &str, day: u32, month: u32, year: u32, time: &str) -> String {
     tx(lang, "date.short", &[("dd", &format!("{day:02}")), ("mm", &format!("{month:02}")), ("yyyy", &year.to_string()), ("time", time)])
 }
@@ -354,6 +355,7 @@ fn pop_style(left: f64, top: f64, bottom: f64, width: f64, vw: f64, vh: f64) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
     #[test]
     fn dates_sizes_plurals_per_language() {
         assert_eq!(fmt_day("tr", 20, 10, 2026), "20 Kasım 2026");
@@ -371,7 +373,6 @@ mod tests {
         assert_eq!(plural("de", "plural.results", 2, &[("query", "x")]), "2 Ergebnisse für „x“");
         assert_eq!(plural("tr", "plural.new_messages", 3, &[]), "3 yeni mesaj");
     }
-
 
     #[test]
     fn emoticons_and_links() {
