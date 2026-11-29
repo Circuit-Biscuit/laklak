@@ -203,6 +203,11 @@ pub async fn send(
             "you don't have permission to send messages here"
         }));
     }
+    if let Some(space) = acc.ch.space_id.filter(|_| acc.ch.bot_trap && !acc.has(perm::MANAGE_MESSAGES)) {
+        let why = format!("Bot trap: posted in #{}", acc.ch.name);
+        crate::spaces::ban_member(&st, space, me, &why, 3600).await?;
+        return Err(forbidden("you were banned from this space"));
+    }
     if !req.attachments.is_empty() && !acc.has(perm::ATTACH_FILES) {
         return Err(forbidden("you don't have permission to attach files here"));
     }
