@@ -10,9 +10,9 @@
 ### Yeni
 
 - **Oyundan çıkmadan kimin konuştuğunu gör.** Masaüstü uygulaması aramanı, DM'lerini ve @bahsetmelerini oyunun
-  üstünde gösterebilir; Ayarlar › Oyun içi arayüz'den aç. Tıklamalar oyuna geçer. Kilidi açmak için Shift + ` tuşuna
-  bas: sustur, sağırlaştır ya da ayrıl, kutuları sürükle veya bir mesaja git. Oyun kenarlıksız ya da pencereli modda
-  çalışırken görünür (Windows, macOS, X11'de Linux).
+  üstünde gösterebilir; Ayarlar › Oyun içi arayüz'den aç. Tıklamalar oyuna geçer. Kilidi açmak için Ctrl + Shift + O
+  tuşlarına bas: sustur, sağırlaştır ya da ayrıl, kutuları sürükle veya bir mesaja git. Oyun kenarlıksız ya da
+  pencereli modda çalışırken görünür (Windows, macOS, X11'de Linux).
 
 ## [0.14.0] — 2026-11-29
 

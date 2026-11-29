@@ -19,6 +19,9 @@ extern "C" {
     pub(crate) async fn invoke(cmd: &str, args: &str) -> JsValue;
     #[wasm_bindgen(js_name = tauriListen)]
     pub(crate) fn listen(event: &str, cb: &Closure<dyn FnMut(String)>);
+    /// `listen`, done once the shell knows about the listener.
+    #[wasm_bindgen(js_name = tauriListen)]
+    pub(crate) async fn listen_ready(event: &str, cb: &Closure<dyn FnMut(String)>) -> JsValue;
     /// The Tauri window this page runs in ("main", "overlay"); empty outside the desktop app.
     #[wasm_bindgen(js_name = windowLabel)]
     fn window_label() -> String;
@@ -43,12 +46,19 @@ pub fn is_overlay() -> bool {
     is_tauri() && window_label() == "overlay"
 }
 
-/// The overlay's unlock key on this device: a Keybinds row "Overlay: unlock", else Shift + `. Reactive.
+/// The overlay's unlock key on this device. Reactive.
 pub fn overlay_key() -> String {
-    store()
-        .prefs
-        .with(|p| p.keybinds.iter().rev().find(|b| b.action == "overlay_unlock" && !b.keys.is_empty()).map(|b| b.keys.clone()))
-        .unwrap_or_else(|| "Shift+Backquote".into())
+    store().prefs.with(|p| unlock_key(&p.keybinds))
+}
+
+/// The last Keybinds row "Overlay: unlock", else Ctrl + Shift + O: the same key on every keyboard layout (the key
+/// left of 1 is a letter on German, Spanish and Turkish keyboards).
+fn unlock_key(binds: &[crate::store::Keybind]) -> String {
+    binds
+        .iter()
+        .rev()
+        .find(|b| b.action == "overlay_unlock" && !b.keys.is_empty())
+        .map_or_else(|| "Ctrl+Shift+KeyO".into(), |b| b.keys.clone())
 }
 
 fn call(cmd: &'static str, args: serde_json::Value) {
@@ -329,6 +339,16 @@ mod tests {
         assert!(super::newer("1.0.0", "0.99.99"));
         assert!(!super::newer("0.6.1", "0.6.1"));
         assert!(!super::newer("0.6.0", "0.6.1"));
+    }
+
+    #[test]
+    fn unlock_key_default_and_rebind() {
+        use crate::store::Keybind;
+        let row = |action: &str, keys: &str| Keybind { action: action.into(), keys: keys.into() };
+        assert_eq!(super::unlock_key(&[]), "Ctrl+Shift+KeyO");
+        assert_eq!(super::unlock_key(&[row("overlay_unlock", "")]), "Ctrl+Shift+KeyO", "a row still being recorded");
+        assert_eq!(super::unlock_key(&[row("toggle_mute", "F9"), row("overlay_unlock", "Ctrl+F9")]), "Ctrl+F9");
+        assert_eq!(super::combo_label("Ctrl+Shift+KeyO"), "Ctrl + Shift + O");
     }
 
     #[test]

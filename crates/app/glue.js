@@ -761,7 +761,7 @@ export function windowLabel() {
 }
 
 export function tauriListen(event, cb) {
-  if (isTauri()) window.__TAURI__.event.listen(event, (e) => cb(JSON.stringify(e.payload)));
+  return isTauri() ? window.__TAURI__.event.listen(event, (e) => cb(JSON.stringify(e.payload))) : Promise.resolve();
 }
 
 // Our own title bar (the window has no native frame): "min", "max" (toggle) or "close" (tray rules apply).

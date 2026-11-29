@@ -92,28 +92,25 @@ pub fn OverlayApp() -> impl IntoView {
         }
         state.set(st);
     };
-    let cb = Closure::<dyn FnMut(String)>::new(move |p: String| {
+    let on_state = Closure::<dyn FnMut(String)>::new(move |p: String| {
         if let Ok(st) = serde_json::from_str(&p) {
             set_state(st);
         }
     });
-    desktop::listen("overlay_state", &cb);
-    cb.forget();
-    let cb = Closure::<dyn FnMut(String)>::new(move |p: String| {
+    let on_unlocked = Closure::<dyn FnMut(String)>::new(move |p: String| {
         let on = p == "true";
         unlocked.set(on);
         if !on {
             moved.iter().for_each(|m| m.set(None));
         }
     });
-    desktop::listen("overlay_unlocked", &cb);
-    cb.forget();
+    // Listening first, then "ready": the shell answers with the last state as an event.
     wasm_bindgen_futures::spawn_local(async move {
-        let r = desktop::invoke("overlay_ready", "{}").await;
-        let json = js_sys::JSON::stringify(&r).ok().and_then(|s| s.as_string()).unwrap_or_default();
-        if let Ok(st) = serde_json::from_str(&json) {
-            set_state(st);
-        }
+        desktop::listen_ready("overlay_state", &on_state).await;
+        desktop::listen_ready("overlay_unlocked", &on_unlocked).await;
+        on_state.forget();
+        on_unlocked.forget();
+        desktop::invoke("overlay_ready", "{}").await;
     });
     let _ = window_event_listener(ev::keydown, move |e| {
         if e.key() == "Escape" && unlocked.get_untracked() {
