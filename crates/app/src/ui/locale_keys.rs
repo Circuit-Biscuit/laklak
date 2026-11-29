@@ -91,6 +91,7 @@ fn every_runtime_key_exists() {
     let mut add = |prefix: &str, ids: &[&str], suffix: &str| built.extend(ids.iter().map(|i| format!("{prefix}{i}{suffix}")));
     add("settings.keys.", &crate::desktop::KEYBIND_ACTIONS, "");
     add("settings.sound.", &crate::sound::MESSAGE_SOUNDS, "");
+    add("sounds.starter.", &laklak_proto::STARTER_SOUNDS, "");
     add("settings.base.", &super::settings::BASE_THEMES, "");
     add("settings.grad.", &super::settings::GRADIENTS.iter().map(|g| g.id).collect::<Vec<_>>(), "");
     add("settings.accent.", &super::settings::ACCENTS.map(|a| a.1), "");

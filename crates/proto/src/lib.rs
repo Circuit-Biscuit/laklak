@@ -144,10 +144,18 @@ pub mod perm {
     pub const VIEW_CHANNEL: u64 = 1 << 16;
     pub const MUTE_MEMBERS: u64 = 1 << 17;
     pub const MOVE_MEMBERS: u64 = 1 << 18;
-    pub const ALL: u64 = (1 << 19) - 1;
+    pub const USE_SOUNDBOARD: u64 = 1 << 19;
+    pub const MANAGE_SOUNDS: u64 = 1 << 20;
+    pub const ALL: u64 = (1 << 21) - 1;
     /// What `@everyone` may do in a new space.
-    pub const EVERYONE_DEFAULT: u64 =
-        VIEW_CHANNEL | CREATE_INVITES | SEND_MESSAGES | ATTACH_FILES | ADD_REACTIONS | CREATE_THREADS | CONNECT;
+    pub const EVERYONE_DEFAULT: u64 = VIEW_CHANNEL
+        | CREATE_INVITES
+        | SEND_MESSAGES
+        | ATTACH_FILES
+        | ADD_REACTIONS
+        | CREATE_THREADS
+        | CONNECT
+        | USE_SOUNDBOARD;
     /// What a channel's permission overrides may change.
     pub const CHANNEL: u64 = VIEW_CHANNEL
         | MANAGE_CHANNELS
@@ -162,7 +170,8 @@ pub mod perm {
         | MANAGE_THREADS
         | CONNECT
         | MUTE_MEMBERS
-        | MOVE_MEMBERS;
+        | MOVE_MEMBERS
+        | USE_SOUNDBOARD;
 
     /// Locale key (`perm.<this>`) of the flag's name, for sentences that mention a permission.
     pub fn key(flag: u64) -> &'static str {
@@ -186,12 +195,14 @@ pub mod perm {
             CONNECT => "connect",
             MUTE_MEMBERS => "mute_members",
             MOVE_MEMBERS => "move_members",
+            USE_SOUNDBOARD => "use_soundboard",
+            MANAGE_SOUNDS => "manage_sounds",
             _ => "unknown",
         }
     }
 
     /// For settings screens: (flag, name, what it allows, group).
-    pub const LIST: [(u64, &str, &str, &str); 19] = [
+    pub const LIST: [(u64, &str, &str, &str); 21] = [
         (ADMINISTRATOR, "Administrator", "Every permission, and every channel. Hand it out with care.", "Advanced"),
         (VIEW_CHANNEL, "View channels", "See channels and read their messages. Turn it off in a channel to make it private.", "General"),
         (MANAGE_SPACE, "Manage space", "Rename the space, change its icon, see and revoke everyone's invites.", "General"),
@@ -211,6 +222,8 @@ pub mod perm {
         (CONNECT, "Connect", "Join voice channels.", "Voice"),
         (MUTE_MEMBERS, "Mute members", "Mute someone's microphone in calls for everyone, until a moderator unmutes them.", "Voice"),
         (MOVE_MEMBERS, "Move members", "Disconnect people from calls.", "Voice"),
+        (USE_SOUNDBOARD, "Use soundboard", "Play sounds from the Space's soundboard in calls.", "Voice"),
+        (MANAGE_SOUNDS, "Manage sounds", "Add, rename, set the level of and delete the Space's sounds.", "Voice"),
     ];
 
     /// What a member may do: everyone's permissions plus their roles'; owners and administrators may do it all.
@@ -288,6 +301,35 @@ pub struct Space {
     /// Where Daily Word results and the daily summary are posted (none: not posted).
     #[serde(default)]
     pub game_channel_id: Option<Id>,
+    /// Its soundboard, in the order added.
+    #[serde(default)]
+    pub sounds: Vec<SoundDef>,
+}
+
+/// Soundboard limits (the server refuses anything over them; the app checks first).
+pub const MAX_SOUND_MS: u32 = 5000;
+pub const MAX_SOUND_BYTES: u64 = 1 << 20;
+pub const MAX_SOUNDS: usize = 24;
+pub const MAX_SOUND_NAME: usize = 32;
+/// After a sound ends, how long before that person may play the next one.
+pub const SOUND_COOLDOWN_MS: u32 = 3000;
+/// Every Space's starter sounds (clips bundled in the server, names in `sounds.starter.<key>`).
+pub const STARTER_SOUNDS: [&str; 6] = ["applause", "crickets", "drumroll", "sad_trombone", "victory", "rimshot"];
+
+/// A sound on a Space's soundboard.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SoundDef {
+    pub id: Id,
+    /// Empty for an unrenamed starter: show `sounds.starter.<starter>` in the reader's language.
+    pub name: String,
+    #[serde(default)]
+    pub starter: Option<String>,
+    pub url: String,
+    pub duration_ms: u32,
+    /// Its level for everyone, 0-100.
+    pub volume: u8,
+    /// None for starters.
+    pub added_by: Option<Id>,
 }
 
 impl Space {
@@ -782,6 +824,17 @@ pub enum Event {
     SettingsUpdate(serde_json::Value),
     /// To server admins: someone reported a message, or a report was resolved; `open` reports are waiting.
     ReportsChanged { open: u32 },
+    /// A Space's sounds changed (the whole list).
+    SoundsUpdate {
+        space_id: Id,
+        sounds: Vec<SoundDef>,
+    },
+    /// Someone in a call played a sound; sent to everyone who sees the channel, only the people in the call play it.
+    SoundPlay {
+        channel_id: Id,
+        user_id: Id,
+        sound: SoundDef,
+    },
     /// The token was revoked or the account deleted: sign out.
     InvalidSession,
     HeartbeatAck,
@@ -1091,6 +1144,24 @@ pub struct UpdateSpace {
     /// The channel for Daily Word results; `Some(0)` turns posting off (needs Manage space).
     #[serde(default)]
     pub game_channel_id: Option<Id>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CreateSound {
+    pub upload_id: Id,
+    pub name: String,
+    pub duration_ms: u32,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct UpdateSound {
+    pub name: Option<String>,
+    pub volume: Option<u8>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PlaySound {
+    pub sound_id: Id,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -1416,6 +1487,17 @@ mod tests {
     fn every_permission_is_listed() {
         assert_eq!(perm::LIST.iter().fold(0, |a, (f, ..)| a | f), perm::ALL);
         assert_eq!(perm::CHANNEL & (perm::MUTE_MEMBERS | perm::MOVE_MEMBERS), perm::MUTE_MEMBERS | perm::MOVE_MEMBERS);
+        assert_eq!(perm::ALL, (1 << 21) - 1);
+        assert_ne!(perm::EVERYONE_DEFAULT & perm::USE_SOUNDBOARD, 0, "on for @everyone");
+        assert_ne!(perm::CHANNEL & perm::USE_SOUNDBOARD, 0, "can be denied per channel");
+        assert_eq!(perm::CHANNEL & perm::MANAGE_SOUNDS, 0, "space-wide only");
+        assert!(perm::LIST.iter().all(|(f, ..)| perm::key(*f) != "unknown"));
+    }
+
+    #[test]
+    fn space_without_sounds_still_parses() {
+        let s: Space = serde_json::from_value(serde_json::json!({"id": 1, "name": "x", "icon": null, "owner_id": 1, "channels": [], "members": []})).unwrap();
+        assert!(s.sounds.is_empty());
     }
 
     #[test]
@@ -1428,7 +1510,7 @@ mod tests {
             id: 1, name: "s".into(), icon: None, owner_id: 10, channels: vec![], users: vec![],
             members: vec![member(10, vec![]), member(11, vec![100]), member(12, vec![101, 102]), member(13, vec![])],
             roles: vec![role(100, 3, perm::ADMINISTRATOR, ""), role(101, 2, perm::KICK_MEMBERS, ""), role(102, 1, 0, "#23a55a")],
-            everyone_permissions: perm::SEND_MESSAGES, game_channel_id: None,
+            everyone_permissions: perm::SEND_MESSAGES, game_channel_id: None, sounds: vec![],
         };
         assert_eq!(space.permissions(10), perm::ALL, "owner");
         assert_eq!(space.permissions(11), perm::ALL, "administrator");
@@ -1457,7 +1539,7 @@ mod tests {
                 RoleDef { id: 100, name: "staff".into(), color: String::new(), emoji: String::new(), position: 2, permissions: 0, hoist: false },
                 RoleDef { id: 101, name: "admin".into(), color: String::new(), emoji: String::new(), position: 1, permissions: perm::ADMINISTRATOR, hoist: false },
             ],
-            everyone_permissions: perm::EVERYONE_DEFAULT, game_channel_id: None,
+            everyone_permissions: perm::EVERYONE_DEFAULT, game_channel_id: None, sounds: vec![],
             channels: vec![
                 ch(2, ChannelKind::Category, None, vec![hide.clone(), ow(100, OverwriteKind::Role, perm::VIEW_CHANNEL, 0)]),
                 ch(3, ChannelKind::Text, Some(2), vec![]),

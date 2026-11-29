@@ -1403,7 +1403,9 @@
       "manage_threads_hint": "Herkesin alt başlıklarını yeniden adlandır, arşivle ve sil.",
       "connect_hint": "Ses kanallarına katıl.",
       "mute_members_hint": "Aramalarda birinin mikrofonunu herkes için sustur; bir moderatör açana kadar.",
-      "move_members_hint": "İnsanların aramayla bağlantısını kes."
+      "move_members_hint": "İnsanların aramayla bağlantısını kes.",
+      "use_soundboard_hint": "Aramalarda alanın ses tahtasından ses çal.",
+      "manage_sounds_hint": "Alanın seslerini ekle, yeniden adlandır, seviyelerini ayarla ve sil."
     }
   },
   "error": {
@@ -1615,7 +1617,9 @@
     "manage_threads": "Alt başlıkları yönet",
     "connect": "Bağlan",
     "mute_members": "Üyeleri sustur",
-    "move_members": "Üyeleri taşı"
+    "move_members": "Üyeleri taşı",
+    "use_soundboard": "Ses tahtasını kullan",
+    "manage_sounds": "Sesleri yönet"
   },
   "email": {
     "code_subject": "Laklak kodun: {{ code }}",
@@ -1634,5 +1638,15 @@
     "share": "Daily Word {{ flag }} #{{ day }} · {{ tries }}/6{{ hard }}",
     "hard": " · zor",
     "recap": "**Daily Word #{{ day }}** — dünün sonuçları\n{{ lines }}\nBugünün bulmacaları hazır. Bol şans!"
+  },
+  "sounds": {
+    "starter": {
+      "applause": "Alkış",
+      "crickets": "Cırcır böcekleri",
+      "drumroll": "Trampet",
+      "sad_trombone": "Hüzünlü trombon",
+      "victory": "Zafer",
+      "rimshot": "Ba-dum-tss"
+    }
   }
 }

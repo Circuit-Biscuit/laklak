@@ -425,6 +425,7 @@ pub async fn space(db: &SqlitePool, id: Id) -> R<Space> {
         roles,
         everyone_permissions: everyone as u64,
         game_channel_id,
+        sounds: vec![],
     };
     // The old three-level role, for apps from before roles.
     let legacy: Vec<Role> = space

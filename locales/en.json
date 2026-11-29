@@ -1403,7 +1403,9 @@
       "manage_threads_hint": "Rename, archive and delete anyone's threads.",
       "connect_hint": "Join voice channels.",
       "mute_members_hint": "Mute someone's microphone in calls for everyone, until a moderator unmutes them.",
-      "move_members_hint": "Disconnect people from calls."
+      "move_members_hint": "Disconnect people from calls.",
+      "use_soundboard_hint": "Play sounds from the Space's soundboard in calls.",
+      "manage_sounds_hint": "Add, rename, set the level of and delete the Space's sounds."
     }
   },
   "error": {
@@ -1615,7 +1617,9 @@
     "manage_threads": "Manage threads",
     "connect": "Connect",
     "mute_members": "Mute members",
-    "move_members": "Move members"
+    "move_members": "Move members",
+    "use_soundboard": "Use soundboard",
+    "manage_sounds": "Manage sounds"
   },
   "email": {
     "code_subject": "Your Laklak code: {{ code }}",
@@ -1634,5 +1638,15 @@
     "share": "Daily Word {{ flag }} #{{ day }} · {{ tries }}/6{{ hard }}",
     "hard": " · hard",
     "recap": "**Daily Word #{{ day }}** — yesterday's results\n{{ lines }}\nToday's puzzles are up. Good luck!"
+  },
+  "sounds": {
+    "starter": {
+      "applause": "Applause",
+      "crickets": "Crickets",
+      "drumroll": "Drumroll",
+      "sad_trombone": "Sad trombone",
+      "victory": "Victory",
+      "rimshot": "Ba-dum-tss"
+    }
   }
 }

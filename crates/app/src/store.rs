@@ -1687,6 +1687,7 @@ pub fn apply(ev: Event) {
                 crate::desktop::notify(&crate::i18n::text("notify.calling", &[("name", &name)]), &crate::i18n::text("notify.answer", &[]), Some(channel_id));
             }
         }
+        Event::SoundsUpdate { .. } | Event::SoundPlay { .. } => {}
         Event::ReportsChanged { open } => {
             if open > s.open_reports.get_untracked() {
                 s.toast(crate::i18n::text("store.reported", &[]), false);

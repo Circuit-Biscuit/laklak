@@ -1403,7 +1403,9 @@
       "manage_threads_hint": "Threads aller umbenennen, archivieren und löschen.",
       "connect_hint": "Sprachkanälen beitreten.",
       "mute_members_hint": "Das Mikrofon von jemandem in Anrufen für alle stummschalten, bis ein Moderator es aufhebt.",
-      "move_members_hint": "Leute aus Anrufen trennen."
+      "move_members_hint": "Leute aus Anrufen trennen.",
+      "use_soundboard_hint": "In Anrufen Sounds vom Soundboard des Space abspielen.",
+      "manage_sounds_hint": "Sounds des Space hinzufügen, umbenennen, ihre Lautstärke einstellen und löschen."
     }
   },
   "error": {
@@ -1615,7 +1617,9 @@
     "manage_threads": "Threads verwalten",
     "connect": "Verbinden",
     "mute_members": "Mitglieder stummschalten",
-    "move_members": "Mitglieder verschieben"
+    "move_members": "Mitglieder verschieben",
+    "use_soundboard": "Soundboard benutzen",
+    "manage_sounds": "Sounds verwalten"
   },
   "email": {
     "code_subject": "Dein Laklak-Code: {{ code }}",
@@ -1634,5 +1638,15 @@
     "share": "Daily Word {{ flag }} #{{ day }} · {{ tries }}/6{{ hard }}",
     "hard": " · schwer",
     "recap": "**Daily Word #{{ day }}** — die Ergebnisse von gestern\n{{ lines }}\nDie heutigen Rätsel sind online. Viel Glück!"
+  },
+  "sounds": {
+    "starter": {
+      "applause": "Applaus",
+      "crickets": "Grillen",
+      "drumroll": "Trommelwirbel",
+      "sad_trombone": "Traurige Posaune",
+      "victory": "Sieg",
+      "rimshot": "Ba-dum-tss"
+    }
   }
 }
