@@ -32,7 +32,7 @@ class MainActivity : TauriActivity() {
       // Devices without PiP (some TVs, low-RAM) throw here.
       try {
         enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build())
-      } catch (_: Exception) {}
+      } catch (e: Exception) {}
     }
   }
 
