@@ -1,4 +1,4 @@
-Laklak ist ein Team-Chat, der sich sofort anfühlt: Spaces mit Text- und Sprachkanälen, Threads, Direktnachrichten und Anrufe, auf einem Server, den du selbst kontrollierst. Der Name ist Programm: "Laklak" heißt auf Türkisch Geplauder.
+Laklak ist ein Team-Chat, der sich sofort anfühlt: Spaces mit Text- und Sprachkanälen, Threads, Direktnachrichten und Anrufe, auf einem Server, den du selbst kontrollierst. Der Name ist Programm: „Laklak“ heißt auf Türkisch Geplauder.
 
 Nachrichten erscheinen in dem Moment, in dem du auf Senden drückst, und werden auch bei wackeliger Verbindung nie doppelt gepostet. Anrufe laufen über Laklaks eigenen Medienserver und bleiben deshalb auch mit mehr als ein paar Leuten flüssig.
 

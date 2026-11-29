@@ -15,7 +15,7 @@ SES VE GÖRÜNTÜ
 • Bir ses kanalına atla ya da özel mesajdan istediğin kişiyi ara
 • Kamera, ekran paylaşımı, mikrofonu ve kulaklığı kapatma, konuşma göstergeleri
 • Her kamera ve ekran yayını için aldığın kaliteyi sen seç
-• Gürültü bastırma, yankı engelleme ve otomatik ses seviyesi
+• Gürültü bastırma, yankı engelleme ve otomatik ses seviyesi ayarı
 
 SUNUCU SENİN, VERİ SENİN
 • Laklak ücretsiz, açık kaynaklı bir yazılım (AGPL-3.0). Sunucu tek bir program ve tek bir veri klasöründen oluşur.
@@ -27,6 +27,6 @@ DAHASI DA VAR
 • Açık, koyu ve renkli temalar, vurgu renkleri, yazı boyutu ve kompakt mod
 • Roller ve izinler, özel kanallar, süresi dolan davetler
 
-Reklam yok. Takip yok. Mesajların seçtiğin sunucuda kalır.
+Reklam yok. İzleme yok. Mesajların seçtiğin sunucuda kalır.
 
 Laklak'ı kullanmak için bir Laklak sunucusunun adresi gerekir, örneğin takımından. Kendi sunucunu mu kurmak istiyorsun? İhtiyacın olan her şey github.com/Circuit-Biscuit/laklak adresinde.

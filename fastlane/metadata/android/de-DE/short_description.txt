@@ -1,1 +1,1 @@
-Schneller Chat mit Sprach- und Videoanrufen, auf deinem Server oder Nextcloud.
+Chat mit Sprach- und Videoanrufen, auf deinem Server oder mit Nextcloud.
