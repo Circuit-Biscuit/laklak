@@ -30,6 +30,9 @@
 - **Pop out a stream:** while you watch someone's screen, Pop out moves it into a small window that stays on top of
   your game, and a card in Laklak brings it back. On Android, leave the app while watching and the system's small
   window takes over.
+- **Screen share presets:** click the lit screen button while you share for Text & detail, Smooth gaming, Low
+  bandwidth and your own saved presets, the Share sound switch and the full settings. Presets you save follow you to
+  your other devices.
 
 ### Changed
 

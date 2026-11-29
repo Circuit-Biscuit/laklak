@@ -713,7 +713,7 @@ label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
 .modal label.kind input { display: none; }
 .modal label.kind .muted { font-size: 13px; }
 
-.menu { position: fixed; z-index: 70; min-width: 188px; max-width: 240px; background: var(--menu); border-radius: 6px; padding: 6px 8px; box-shadow: var(--shadow); animation: fade .08s; }
+.menu { position: fixed; z-index: 77; min-width: 188px; max-width: 240px; background: var(--menu); border-radius: 6px; padding: 6px 8px; box-shadow: var(--shadow); animation: fade .08s; }
 .menu-item { display: block; width: 100%; text-align: left; padding: 7px 8px; border-radius: 3px; font-size: 14px; color: var(--text); margin: 1px 0; font-weight: 500; }
 .menu-item:hover { background: var(--accent); color: #fff; }
 .menu-item.danger { color: var(--danger-text); }
@@ -1345,3 +1345,11 @@ html.pip body * { visibility: hidden; }
 html.pip .call-focus, html.pip .call-focus .tile, html.pip .call-focus video { visibility: visible; }
 html.pip .call-focus { position: fixed; inset: 0; z-index: 99999; background: #000; }
 html.pip .call-focus .tile > :not(video) { display: none; }
+/* share popover (ui/share.rs) */
+.share-menu .pm-item, .share-menu .pm-link { width: 100%; text-align: left; color: inherit; }
+.share-menu .pm-link { color: var(--muted); }
+.share-menu .pm-link.danger { color: var(--danger-text); }
+.share-menu .pm-link.danger:hover { background: var(--danger); color: #fff; }
+.share-head { display: flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; }
+.share-head b { color: var(--strong); font-size: 14px; }
+.pm-note { padding: 0 8px 6px; margin: 0; }

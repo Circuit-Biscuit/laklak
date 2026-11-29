@@ -457,7 +457,6 @@ fn MeCard() -> impl IntoView {
     let muted = move || s.call.with(|c| c.muted);
     let deaf = move || s.call.with(|c| c.deafened);
     let cam = move || s.call.with(|c| c.video);
-    let screen = move || s.call.with(|c| c.screen);
 
     // The call timer: a tick a second while you're in a call.
     let tick = RwSignal::new(crate::util::now());
@@ -551,8 +550,7 @@ fn MeCard() -> impl IntoView {
                             on:click=|_| voice::toggle_camera()><Icon name="video" size=18/></button>
                     </span>
                     <span style="--i:3">
-                        <button class="mc-btn soft" class:on=screen title=move || if screen() { "Stop sharing your screen" } else { "Share your screen" }
-                            on:click=|_| voice::screen_button()><Icon name="screen" size=18/></button>
+                        <super::share::ShareButton class="mc-btn soft" size=18/>
                     </span>
                     <span style="--i:4">
                         <button class="mc-btn leave" title="Leave the call" on:click=|_| voice::leave()><Icon name="hangup" size=18/></button>
