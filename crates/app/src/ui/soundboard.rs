@@ -1,15 +1,17 @@
-//! The soundboard in the voice card (button, popover, who-played-it chip). Logic and playback: `crate::soundboard`.
+//! The soundboard in the voice card (button, popover, who-played-it chip) and Space settings › Sounds.
+//! Logic and playback: `crate::soundboard`.
 
 use std::time::Duration;
 
-use laklak_proto::{Id, SoundDef, perm};
+use laklak_proto::{CreateSound, Id, MAX_SOUND_NAME, MAX_SOUNDS, SoundDef, UpdateSound, perm};
 use leptos::prelude::*;
+use leptos::task::spawn_local;
 
 use super::icons::Icon;
 use crate::i18n::{self, text};
 use crate::soundboard as sb;
 use crate::store::{MenuItem, store};
-use crate::util;
+use crate::{api, util};
 
 /// The voice card's soundboard button (only in a Space call where you may use it).
 #[component]
@@ -161,5 +163,139 @@ pub fn SoundChip(user: Id) -> impl IntoView {
             let title = name.clone();
             view! { <span class="sb-chip" title=title><Icon name="waveform" size=11/><span>{name}</span></span> }
         })
+    }
+}
+
+/// Space settings › Sounds (Manage sounds): upload, rename, set each one's level, delete.
+#[component]
+pub fn SpaceSounds(space: Id) -> impl IntoView {
+    let s = store();
+    let busy = RwSignal::new(false);
+    let sounds = move || s.spaces.with(|v| v.iter().find(|x| x.id == space).map(|x| x.sounds.clone()).unwrap_or_default());
+    let full = move || sounds().len() >= MAX_SOUNDS;
+    let pick = move |e: leptos::ev::Event| {
+        let input: web_sys::HtmlInputElement = event_target(&e);
+        let Some(f) = input.files().and_then(|l| l.get(0)) else { return };
+        // So picking the same file again fires `change`.
+        input.set_value("");
+        busy.set(true);
+        spawn_local(async move {
+            upload(space, f).await;
+            busy.set(false);
+        });
+    };
+    view! {
+        <h2>{move || text("settings.space.sounds", &[])}" "
+            <span class="muted small">{move || text("sounds.count", &[("n", &sounds().len().to_string()), ("max", &MAX_SOUNDS.to_string())])}</span></h2>
+        <label class="btn primary" class:disabled=move || busy.get() || full()>
+            {move || text(if busy.get() { "sounds.uploading" } else { "sounds.upload" }, &[])}
+            <input type="file" class="hidden" accept=".mp3,.ogg,.wav,audio/mpeg,audio/ogg,audio/wav"
+                disabled=move || busy.get() || full() on:change=pick/>
+        </label>
+        <p class="muted small">{move || text("sounds.rules", &[])}</p>
+        <Show when=move || !sounds().is_empty() fallback=|| view! { <p class="muted">{move || text("sounds.empty", &[])}</p> }>
+            <div class="sb-list">
+                <For each=sounds key=|x: &SoundDef| (x.id, x.name.clone(), x.volume) let:snd>
+                    <SoundRow space snd/>
+                </For>
+            </div>
+        </Show>
+    }
+}
+
+/// Checked here first (length, size, type), so a clip that would be refused is never uploaded.
+async fn upload(space: Id, f: web_sys::File) {
+    let s = store();
+    let file = f.name();
+    let ms = sb::clip_ms(&f).await;
+    let duration_ms = match sb::check_clip(&file, f.size() as u64, ms) {
+        Ok(ms) => ms,
+        Err(key) => {
+            let secs = format!("{:.1}", ms / 1000.0).replace('.', &text("num.decimal", &[]));
+            return s.toast(text(key, &[("name", &file), ("secs", &secs)]), true);
+        }
+    };
+    let stem = file.rsplit_once('.').map_or(file.as_str(), |(a, _)| a).trim();
+    let name: String = (if stem.is_empty() { file.as_str() } else { stem }).chars().take(MAX_SOUND_NAME).collect();
+    let up = match api::upload(&f, &file, None).await {
+        Ok(a) => a,
+        Err(e) => return s.error(e),
+    };
+    // The list refreshes from `SoundsUpdate`.
+    if let Err(e) = api::call::<_, SoundDef>("POST", &format!("/api/spaces/{space}/sounds"), &CreateSound { upload_id: up.id, name, duration_ms }).await {
+        s.error(e);
+    }
+}
+
+#[component]
+fn SoundRow(space: Id, snd: SoundDef) -> impl IntoView {
+    let s = store();
+    let id = snd.id;
+    let path = format!("/api/spaces/{space}/sounds/{id}");
+    let shown = sb::name(&snd, i18n::current());
+    let level = RwSignal::new(snd.volume);
+    let patch = {
+        let path = path.clone();
+        move |body: UpdateSound| {
+            let path = path.clone();
+            spawn_local(async move {
+                if let Err(e) = api::call::<_, ()>("PATCH", &path, &body).await {
+                    store().error(e);
+                }
+            })
+        }
+    };
+    let (patch_name, patch_level) = (patch.clone(), patch);
+    let was = shown.clone();
+    let rename = move |e: leptos::ev::FocusEvent| {
+        let input: web_sys::HtmlInputElement = event_target(&e);
+        let v = input.value().trim().to_string();
+        if v.is_empty() {
+            input.set_value(&was);
+        } else if v != was {
+            patch_name(UpdateSound { name: Some(v), ..Default::default() });
+        }
+    };
+    let who = match snd.added_by {
+        Some(u) => s.name(u, Some(space)),
+        None => text("sounds.starter_by", &[]),
+    };
+    let delete = {
+        let name = shown.clone();
+        move |_| {
+            let path = path.clone();
+            s.confirm(&text("menu.delete_title", &[("name", &name)]), &text("sounds.delete_body", &[]), &text("menu.delete_ok", &[]), move || {
+                let path = path.clone();
+                spawn_local(async move {
+                    if let Err(e) = api::act("DELETE", &path).await {
+                        store().error(e);
+                    }
+                });
+            });
+        }
+    };
+    let play_label = text("sounds.play", &[("name", &shown)]);
+    let line = format!("{} · {who}", sb::len_label(snd.duration_ms));
+    let delete_label = text("sounds.delete", &[("name", &shown)]);
+    view! {
+        <div class="sb-row">
+            <button class="sb-play" title=play_label.clone() aria-label=play_label on:click=move |_| sb::preview(&snd)><Icon name="play" size=14/></button>
+            <div class="grow sb-row-text">
+                <input class="sb-rename" maxlength=MAX_SOUND_NAME.to_string() value=shown aria-label=move || text("field.sound_name", &[])
+                    on:keydown=|e| if e.key() == "Enter" {
+                        let input: web_sys::HtmlInputElement = event_target(&e);
+                        let _ = input.blur();
+                    }
+                    on:blur=rename/>
+                <div class="muted small ellipsis">{line}</div>
+            </div>
+            <div class="slider-row sb-level">
+                <input type="range" min="0" max="100" step="1" aria-label=move || text("sounds.level", &[]) prop:value=move || level.get().to_string()
+                    on:input=move |e| level.set(event_target_value(&e).parse().unwrap_or(0))
+                    on:change=move |_| patch_level(UpdateSound { volume: Some(level.get_untracked()), ..Default::default() })/>
+                <span class="slider-value">{move || format!("{}%", level.get())}</span>
+            </div>
+            <button class="icon-btn danger" title=delete_label.clone() aria-label=delete_label on:click=delete><Icon name="trash" size=16/></button>
+        </div>
     }
 }

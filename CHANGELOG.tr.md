@@ -14,6 +14,10 @@
   yapmak için bir sese sağ tıkla. Aynı anda bir ses, sonra 3 saniye bekleme. Ses çalan kişinin kutucuğunda ve kanal
   listesinde sesin adı görünür. Ayarlar › Ses ve görüntü'de "Ses tahtası seslerini duy" ve ses tahtası ses seviyesi
   var; birini kendin için susturursan onun sesleri de susar.
+- **Alan ayarlarında Sesler.** Yeni Sesleri yönet iznine sahip olanlar MP3, OGG ya da WAV klipler yükler (en fazla 5
+  saniye ve 1 MB, alan başına 24), yeniden adlandırır, her birinin seviyesini herkes için ayarlar ve siler. Her alan
+  altı Laklak başlangıç sesiyle başlar. Ses tahtasını kullan (herkes için açık) Roller › Ses'te rol ya da kanal başına
+  kapatılabilir.
 
 ### Laklak'ı kuranlar ve geliştirenler için
 

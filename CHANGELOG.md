@@ -13,6 +13,10 @@
   Right-click a sound to make it a favorite. One sound at a time, then a 3 second wait. Whoever plays a sound shows
   its name on their tile and in the channel list. Settings › Voice & video has "Hear soundboard sounds" and the
   soundboard volume; muting someone for you silences their sounds too.
+- **Sounds in Space settings.** People with the new Manage sounds permission upload MP3, OGG or WAV clips (up to 5
+  seconds and 1 MB, 24 per Space), rename them, set each one's level for everyone and delete them. Every Space starts
+  with six Laklak starter sounds. Use soundboard (on for everyone) can be turned off per role or per channel in Roles
+  › Voice.
 
 ### For people who run or build Laklak
 

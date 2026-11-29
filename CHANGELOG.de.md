@@ -16,6 +16,10 @@
   Favoriten. Ein Sound nach dem anderen, danach 3 Sekunden Pause. Wer einen Sound abspielt, zeigt dessen Namen auf
   seiner Kachel und in der Kanalliste. Unter Einstellungen › Sprachchat & Video findest du „Soundboard-Sounds hören“
   und die Soundboard-Lautstärke; wenn du jemanden für dich stummschaltest, verstummen auch seine Sounds.
+- **Sounds in den Space-Einstellungen.** Wer die neue Berechtigung Sounds verwalten hat, lädt MP3-, OGG- oder
+  WAV-Clips hoch (bis 5 Sekunden und 1 MB, 24 pro Space), benennt sie um, stellt die Lautstärke jedes Sounds für alle
+  ein und löscht sie. Jeder Space startet mit sechs Laklak-Startsounds. Soundboard benutzen (für alle an) lässt sich
+  unter Rollen › Sprachchat pro Rolle oder Kanal ausschalten.
 
 ### Für alle, die Laklak betreiben oder bauen
 
