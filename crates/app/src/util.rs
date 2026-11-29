@@ -253,18 +253,33 @@ pub fn link_base() -> String {
     if b.is_empty() { window().location().origin().unwrap_or_default() } else { b }
 }
 
-/// `<base>/channels/<space>/<channel>` → (base, channel).
-fn split_channel_link(url: &str) -> Option<(&str, Id)> {
+/// `<base>/channels/<space or @me>/<channel>[/<message>]` → (base, channel, message).
+fn split_channel_link(url: &str) -> Option<(&str, Id, Option<Id>)> {
     let (base, ids) = url.split_once("/channels/")?;
-    let (space, channel) = ids.trim_end_matches('/').split_once('/')?;
-    space.parse::<Id>().ok()?;
-    Some((base, channel.parse().ok()?))
+    let mut it = ids.trim_end_matches('/').split('/');
+    let space = it.next()?;
+    if space != "@me" {
+        space.parse::<Id>().ok()?;
+    }
+    let channel = it.next()?.parse().ok()?;
+    let message = match it.next() { Some(m) => Some(m.parse().ok()?), None => None };
+    it.next().is_none().then_some((base, channel, message))
 }
 
-/// The channel a "Copy Channel Link" link points to, if it's on this server.
+fn ours(base: &str, ch: Id) -> bool {
+    base == link_base() || crate::store::store().channel(ch).is_some()
+}
+
+/// The channel a "Copy Channel Link" link points to, if it's on this server (links to a message: no).
 pub fn channel_link(url: &str) -> Option<Id> {
-    let (base, ch) = split_channel_link(url)?;
-    (base == link_base() || crate::store::store().channel(ch).is_some()).then_some(ch)
+    let (base, ch, None) = split_channel_link(url)? else { return None };
+    ours(base, ch).then_some(ch)
+}
+
+/// The (channel, message) a "Copy Message Link" link points to, if it's on this server.
+pub fn message_link(url: &str) -> Option<(Id, Id)> {
+    let (base, ch, Some(m)) = split_channel_link(url)? else { return None };
+    ours(base, ch).then_some((ch, m))
 }
 
 /// The channels a message links to, once each.
@@ -278,14 +293,14 @@ pub fn channel_links(text: &str) -> Vec<Id> {
     v
 }
 
-/// Opened from a channel link (web: `/channels/<space>/<channel>`): that channel, and the address bar goes back
-/// to the app's own address.
-pub fn take_channel_path() -> Option<Id> {
+/// Opened from a channel or message link (web: `/channels/<space>/<channel>[/<message>]`): that channel (and
+/// message), and the address bar goes back to the app's own address.
+pub fn take_channel_path() -> Option<(Id, Option<Id>)> {
     let path = window().location().pathname().ok()?;
-    let (_, ch) = split_channel_link(&path)?;
+    let (_, ch, m) = split_channel_link(&path)?;
     let base = format!("{}/", crate::api::default_server());
     let _ = window().history().map(|h| h.replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&base)));
-    Some(ch)
+    Some((ch, m))
 }
 
 #[cfg(test)]
@@ -297,9 +312,12 @@ mod tests {
         assert_eq!(emoticons(":) hi :D\n<3"), "🙂 hi 😃\n❤️");
         assert_eq!(emoticons("https://x.org a:b (:) :)."), "https://x.org a:b (:) :).");
         assert_eq!(emoticons("`:)` ```\n:(\n``` ;)"), "`:)` ```\n:(\n``` 😉");
-        assert_eq!(split_channel_link("https://a.b/laklak/channels/1/22"), Some(("https://a.b/laklak", 22)));
-        assert_eq!(split_channel_link("/channels/1/22/"), Some(("", 22)));
+        assert_eq!(split_channel_link("https://a.b/laklak/channels/1/22"), Some(("https://a.b/laklak", 22, None)));
+        assert_eq!(split_channel_link("/channels/1/22/"), Some(("", 22, None)));
+        assert_eq!(split_channel_link("https://a.b/channels/1/22/333"), Some(("https://a.b", 22, Some(333))));
+        assert_eq!(split_channel_link("https://a.b/channels/@me/22/333"), Some(("https://a.b", 22, Some(333))));
         assert_eq!(split_channel_link("https://a.b/channels/x/22"), None);
+        assert_eq!(split_channel_link("https://a.b/channels/1/22/x"), None);
     }
 
     #[test]

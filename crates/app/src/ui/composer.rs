@@ -249,6 +249,23 @@ pub fn decode_mentions(text: &str) -> String {
     out
 }
 
+/// Posting in a bot trap bans you (unless you have Manage messages): ask first, with Cancel focused.
+fn trap_guard(channel: Id, f: impl Fn() + Send + Sync + 'static) {
+    let s = store();
+    match s.channel(channel).filter(|c| c.bot_trap && !s.can_in(c.id, perm::MANAGE_MESSAGES)) {
+        Some(c) => {
+            let space = c.space_id.and_then(|sp| s.space(sp)).map(|sp| sp.name).unwrap_or_default();
+            s.confirm_risky(
+                "Post anyway? You'll be banned.",
+                &format!("This channel catches spam bots. Posting bans you from {space} and deletes your messages from the last hour."),
+                "Post and get banned",
+                f,
+            );
+        }
+        None => f(),
+    }
+}
+
 #[component]
 pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
     let s = store();
@@ -265,6 +282,7 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
         s.can_in(c.id, perm::SEND_MESSAGES) && (!c.read_only || s.can_in(c.id, perm::MANAGE_MESSAGES))
     };
     let placeholder = move || match s.channel(channel) {
+        Some(c) if c.bot_trap => "Posting here bans you".to_string(),
         Some(c) if c.kind.is_dm() => format!("Message @{}", s.channel_title(&c)),
         Some(c) => format!("Message #{}", c.name),
         None => String::new(),
@@ -331,6 +349,32 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
         sugg.set(vec![]);
     };
 
+    // Slow mode: ms left before this person may post again (0 for Manage messages or no slow mode).
+    let now = RwSignal::new(util::now());
+    if let Ok(h) = set_interval_with_handle(move || {
+        if s.channel(channel).is_some_and(|c| c.slow_mode > 0) {
+            now.set(util::now());
+        }
+    }, std::time::Duration::from_secs(1)) {
+        on_cleanup(move || h.clear());
+    }
+    let slow_wait = move || {
+        let Some(c) = s.channel(channel).filter(|c| c.slow_mode > 0 && !s.can_in(c.id, perm::MANAGE_MESSAGES)) else { return 0 };
+        let me = s.me_id();
+        let last = s.logs.with(|l| l.get(&channel).and_then(|l| l.msgs.iter().rev().find(|m| m.author_id == me && m.id < crate::store::PENDING_BASE && m.kind == MessageKind::Default).map(|m| m.id)));
+        slow_mode_wait(c.slow_mode, last, now.get())
+    };
+    let slow_label = move || {
+        let c = s.channel(channel).filter(|c| c.slow_mode > 0)?;
+        let w = slow_wait();
+        Some(if w == 0 {
+            let l = super::modals::SLOW_MODES.iter().find(|m| m.0 == c.slow_mode).map_or_else(|| format!("{} seconds", c.slow_mode), |m| m.1.to_string());
+            format!("Slow mode: {l}")
+        } else {
+            format!("Slow mode: wait {}s", w.div_ceil(1000))
+        })
+    };
+
     let send = move || {
         let mut content = text.get_untracked();
         if uploads.0.with_untracked(|v| v.iter().any(|u| u.state == UpState::Uploading)) {
@@ -343,6 +387,11 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
         }
         if content.chars().count() > MAX_MESSAGE_LEN {
             s.toast(format!("Messages can be up to {MAX_MESSAGE_LEN} characters."), true);
+            return;
+        }
+        let wait = slow_wait();
+        if wait > 0 {
+            s.toast(format!("Slow mode: you can send again in {}s.", wait.div_ceil(1000)), false);
             return;
         }
         let mut silent = false;
@@ -389,7 +438,7 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
             // On phones Enter is a new line and the send button sends (as in Discord's app).
             "Enter" if !e.shift_key() && !s.mobile.get_untracked() => {
                 e.prevent_default();
-                send();
+                trap_guard(channel, send);
             }
             "Escape" => {
                 if open {
@@ -552,8 +601,15 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
                             // A GIF goes out as its own message; what's typed stays (as in Discord).
                             <button class="icon-btn gif-btn" title="GIFs" on:click=move |e| {
                                 gif::open_picker(&e, move |g| {
-                                    crate::store::send_message(channel, g.url, vec![], false, ping_reply.get_untracked());
-                                    ping_reply.set(true);
+                                    trap_guard(channel, move || {
+                                        let wait = slow_wait();
+                                        if wait > 0 {
+                                            s.toast(format!("Slow mode: you can send again in {}s.", wait.div_ceil(1000)), false);
+                                            return;
+                                        }
+                                        crate::store::send_message(channel, g.url.clone(), vec![], false, ping_reply.get_untracked());
+                                        ping_reply.set(true);
+                                    });
                                 });
                             }><span>"GIF"</span></button>
                         </Show>
@@ -570,7 +626,7 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
                             });
                         }><Icon name="smile" size=22/></button>
                         <Show when=move || s.mobile.get()>
-                            <button class="icon-btn send" title="Send" on:mousedown=|e| e.prevent_default() on:click=move |_| send()><Icon name="send" size=20/></button>
+                            <button class="icon-btn send" title="Send" on:mousedown=|e| e.prevent_default() on:click=move |_| trap_guard(channel, send)><Icon name="send" size=20/></button>
                         </Show>
                         <input type="file" multiple=true class="hidden" node_ref=file_input on:change=move |e| {
                             let input: web_sys::HtmlInputElement = event_target(&e);
@@ -580,13 +636,20 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
                     </div>
                 }.into_any()
             } else {
-                view! { <div class="composer locked"><Icon name="lock" size=18/>{move || if s.channel(channel).is_some_and(|c| c.read_only) { "Only members with Manage messages can post in this channel." } else { "You don't have permission to send messages here." }}</div> }.into_any()
+                view! { <div class="composer locked"><Icon name="lock" size=18/>{move || if s.channel(channel).is_some_and(|c| c.read_only) { "Only members with Manage messages can post in this channel." } else { "You don't have permission to send messages here." }}
+                    {move || {
+                        let c = s.channel(channel).filter(|c| c.channel_type == ChannelType::Rules)?;
+                        let chans = c.space_id.and_then(|sp| s.space(sp)).map(|sp| sp.channels).unwrap_or_default();
+                        let t = crate::store::first_text_channel(&chans, Some(ChannelType::Text))?;
+                        Some(view! { <button class="btn primary small" on:click=move |_| crate::store::open_channel(t)>"I've read it"</button> })
+                    }}</div> }.into_any()
             }}
             <div class="typing">
                 <Show when=move || !typing_line().is_empty()>
                     <span class="dots"><i></i><i></i><i></i></span>
                 </Show>
                 <span>{typing_line}</span>
+                <span class="slow-mode">{slow_label}</span>
             </div>
         </div>
     }

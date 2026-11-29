@@ -16,18 +16,85 @@ fn open(url: String) -> impl Fn(leptos::ev::MouseEvent) + Clone {
     }
 }
 
+/// GIFs, and WebPs from KLIPY (its GIF picker serves animated WebP; other .webp files are usually photos).
+pub fn is_animated(url: &str) -> bool {
+    let path = url.split(['?', '#']).next().unwrap_or("").to_ascii_lowercase();
+    let host = path.split("://").nth(1).and_then(|r| r.split('/').next()).unwrap_or("");
+    path.ends_with(".gif") || (path.ends_with(".webp") && (host == "klipy.com" || host.ends_with(".klipy.com")))
+}
+
+/// An image that, if animated and autoplay is off, shows its first frame until hovered. Click opens the viewer.
+#[component]
+pub fn StillImage(
+    src: String,
+    class: &'static str,
+    #[prop(optional)] width: Option<u32>,
+    #[prop(optional)] height: Option<u32>,
+    #[prop(optional, into)] alt: String,
+) -> impl IntoView {
+    use wasm_bindgen::{JsCast, closure::Closure};
+    let s = store();
+    let open_full = {
+        let full = src.clone();
+        move |_| s.modal.set(Some(Modal::Image(full.clone())))
+    };
+    let img = {
+        let src = src.clone();
+        let open_full = open_full.clone();
+        move || view! {
+            <img class=class src=src.clone() alt=alt.clone() loading="lazy" referrerpolicy="no-referrer" width=width height=height
+                on:click=open_full.clone()/>
+        }
+    };
+    if !is_animated(&src) {
+        return img().into_any();
+    }
+    let autoplay = move || s.settings.with(|x| x.gif_autoplay);
+    let playing = RwSignal::new(false);
+    let still_img = img.clone();
+    let still = move || {
+        let canvas = NodeRef::<leptos::html::Canvas>::new();
+        let still_src = src.clone();
+        // ponytail: stills load every GIF on the page eagerly; lazy-load them if long histories get slow.
+        canvas.on_load(move |c| {
+            let Ok(image) = web_sys::HtmlImageElement::new() else { return };
+            image.set_referrer_policy("no-referrer");
+            let (im, cv) = (image.clone(), c);
+            let onload = Closure::<dyn FnMut()>::new(move || {
+                cv.set_width(im.natural_width());
+                cv.set_height(im.natural_height());
+                if let Some(ctx) = cv.get_context("2d").ok().flatten().and_then(|c| c.dyn_into::<web_sys::CanvasRenderingContext2d>().ok()) {
+                    let _ = ctx.draw_image_with_html_image_element(&im, 0.0, 0.0);
+                }
+            });
+            image.set_onload(Some(onload.as_ref().unchecked_ref()));
+            onload.forget();
+            image.set_src(&still_src);
+        });
+        let open_full = open_full.clone();
+        let img = still_img.clone();
+        view! {
+            <span class="gif-still" class:playing=move || playing.get()
+                on:mouseenter=move |_| playing.set(true) on:mouseleave=move |_| playing.set(false)>
+                <canvas class=class node_ref=canvas
+                    style:width=width.map(|w| format!("{w}px")) style:height=height.map(|h| format!("{h}px"))
+                    on:click=open_full></canvas>
+                <span class="gif-badge">"GIF"</span>
+                {move || playing.get().then(|| img())}
+            </span>
+        }
+    };
+    // The canvas stays in layout while the <img> plays over it, so the box never collapses under the pointer.
+    (move || if autoplay() { img().into_any() } else { still().into_any() }).into_any()
+}
+
 #[component]
 pub fn EmbedView(e: Embed) -> impl IntoView {
     let s = store();
     match e.kind {
         EmbedKind::Image => {
             let src = e.image.clone().unwrap_or_else(|| e.url.clone());
-            let full = src.clone();
-            view! {
-                <img class="embed-image" src=src alt="" loading="lazy" referrerpolicy="no-referrer"
-                    on:click=move |_| s.modal.set(Some(Modal::Image(full.clone())))/>
-            }
-            .into_any()
+            view! { <StillImage src class="embed-image"/> }.into_any()
         }
         EmbedKind::Video => {
             let src = e.video.clone().unwrap_or_else(|| e.url.clone());
@@ -103,12 +170,16 @@ pub fn ChannelCard(channel: Id) -> impl IntoView {
             }
             .into_any();
         };
-        let (label, icon) = match (c.kind, c.read_only) {
-            (ChannelKind::Voice, _) => ("Voice channel", "speaker"),
-            (ChannelKind::Thread, _) => ("Thread", "thread"),
-            (_, true) => ("Announcement channel", "megaphone"),
-            _ => ("Text channel", "hash"),
+        let icon = super::icons::channel_icon(&c);
+        let label = match (c.kind, c.channel_type) {
+            (ChannelKind::Voice, _) => "Voice channel",
+            (ChannelKind::Thread, _) => "Thread",
+            (_, laklak_proto::ChannelType::Rules) => "Rules channel",
+            (_, laklak_proto::ChannelType::Announcement) => "Announcement channel",
+            _ if c.read_only => "Announcement channel",
+            _ => "Text channel",
         };
+        let icon = if c.kind == ChannelKind::Thread { "thread" } else { icon };
         let voice = c.kind == ChannelKind::Voice;
         let in_call = move || s.call.with(|call| call.channel == Some(channel));
         let space = c.space_id.and_then(|sp| s.space(sp)).map(|sp| sp.name).unwrap_or_default();
@@ -141,5 +212,17 @@ pub fn ChannelCard(channel: Id) -> impl IntoView {
             </div>
         }
         .into_any()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn animated() {
+        assert!(super::is_animated("https://static.klipy.com/ii/a/cat.webp"));
+        assert!(super::is_animated("/files/tok/Party.GIF?x=1"));
+        assert!(!super::is_animated("https://x.org/photo.webp"));
+        assert!(!super::is_animated("https://x.org/a.png"));
+        assert!(!super::is_animated("https://x.org/gif"));
     }
 }

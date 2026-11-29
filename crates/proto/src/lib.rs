@@ -22,6 +22,14 @@ pub fn id_time(id: Id) -> Millis {
     (id >> 10) + EPOCH_MS
 }
 
+/// Milliseconds `slow_mode_secs` still asks of someone whose last message was `last_own`; 0 means they may post.
+pub fn slow_mode_wait(slow_mode_secs: u32, last_own: Option<Id>, now: Millis) -> u64 {
+    let Some(last) = last_own.filter(|_| slow_mode_secs > 0) else { return 0 };
+    // Clamped: a client clock running behind must not ask for more than the configured wait.
+    let full = i64::from(slow_mode_secs) * 1000;
+    (full - (now - id_time(last))).clamp(0, full) as u64
+}
+
 pub const MAX_MESSAGE_LEN: usize = 4000;
 pub const MAX_NAME_LEN: usize = 100;
 pub const MAX_ABOUT_LEN: usize = 190;
@@ -328,6 +336,16 @@ impl ChannelKind {
     }
 }
 
+/// What a text channel is for. Rules are read-only; announcements deny @everyone Send messages.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ChannelType {
+    #[default]
+    Text,
+    Announcement,
+    Rules,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Channel {
     pub id: Id,
@@ -339,8 +357,15 @@ pub struct Channel {
     pub position: i32,
     /// Category this channel sits in.
     pub parent_id: Option<Id>,
-    /// Only owners and admins may post (announcements).
+    /// Only owners and admins may post: Rules channels, and channels from before migration 0014 (now tagged announcement).
     pub read_only: bool,
+    #[serde(default)]
+    pub channel_type: ChannelType,
+    /// Seconds between messages per member; 0 = off.
+    #[serde(default)]
+    pub slow_mode: u32,
+    #[serde(default)]
+    pub bot_trap: bool,
     pub last_message_id: Option<Id>,
     /// DM participants (including yourself); empty for space channels.
     pub recipients: Vec<Id>,
@@ -1031,6 +1056,8 @@ pub struct CreateChannel {
     /// Start with these permission overrides (e.g. a private channel).
     #[serde(default)]
     pub overwrites: Vec<Overwrite>,
+    #[serde(default)]
+    pub channel_type: ChannelType,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -1041,9 +1068,14 @@ pub struct UpdateChannel {
     /// `Some(0)` moves the channel out of its category.
     pub parent_id: Option<Id>,
     pub read_only: Option<bool>,
+    pub channel_type: Option<ChannelType>,
     /// Threads only.
     #[serde(default)]
     pub archived: Option<bool>,
+    #[serde(default)]
+    pub bot_trap: Option<bool>,
+    #[serde(default)]
+    pub slow_mode: Option<u32>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -1313,7 +1345,8 @@ mod tests {
     fn private_channels() {
         let ch = |id, kind, parent: Option<Id>, overwrites: Vec<Overwrite>| Channel {
             id, space_id: Some(1), kind, name: format!("c{id}"), topic: String::new(), position: 0, parent_id: parent,
-            read_only: false, last_message_id: None, recipients: vec![], thread: None, overwrites,
+            read_only: false, channel_type: ChannelType::Text, slow_mode: 0, bot_trap: false,
+            last_message_id: None, recipients: vec![], thread: None, overwrites,
         };
         let ow = |id, kind, allow, deny| Overwrite { id, kind, allow, deny };
         let hide = ow(1, OverwriteKind::Role, 0, perm::VIEW_CHANNEL);
@@ -1365,6 +1398,15 @@ mod tests {
         assert_eq!(channel_slug("  Release Notes!! 2 "), "release-notes-2");
         assert_eq!(channel_slug("--a  -  b--"), "a-b");
         assert_eq!(id_time(5 << 10), EPOCH_MS + 5);
+    }
+
+    #[test]
+    fn slow_mode_waits() {
+        let last = 7_000 << 10; // posted at EPOCH_MS + 7 s
+        assert_eq!(slow_mode_wait(30, Some(last), EPOCH_MS + 17_000), 20_000);
+        assert_eq!(slow_mode_wait(30, Some(last), EPOCH_MS + 40_000), 0);
+        assert_eq!(slow_mode_wait(30, Some(last), EPOCH_MS), 30_000);
+        assert_eq!((slow_mode_wait(0, Some(last), EPOCH_MS + 7_001), slow_mode_wait(30, None, EPOCH_MS)), (0, 0));
     }
 
     #[test]

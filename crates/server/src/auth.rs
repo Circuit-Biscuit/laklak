@@ -827,11 +827,15 @@ pub async fn put_settings(
     if text.len() > 64 * 1024 {
         return Err(bad("settings are larger than 64 KB"));
     }
-    sqlx::query("UPDATE users SET settings = ? WHERE id = ?")
-        .bind(text)
-        .bind(auth.user)
-        .execute(&st.db)
-        .await?;
+    // Merge, so an older client that doesn't know newer fields can't wipe them.
+    let merged: String = sqlx::query_scalar(
+        "UPDATE users SET settings = json_patch(COALESCE(NULLIF(settings, ''), '{}'), ?) WHERE id = ? RETURNING settings",
+    )
+    .bind(text)
+    .bind(auth.user)
+    .fetch_one(&st.db)
+    .await?;
+    let v = serde_json::from_str(&merged).unwrap_or(v);
     st.hub.send(&[auth.user], &Event::SettingsUpdate(v));
     Ok(StatusCode::NO_CONTENT)
 }

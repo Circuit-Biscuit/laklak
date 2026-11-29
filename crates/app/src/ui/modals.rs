@@ -39,7 +39,7 @@ pub fn ModalHost() -> impl IntoView {
                 Modal::GoLive => view! { <super::call::GoLive/> }.into_any(),
                 Modal::ResetPassword(u) => view! { <ResetPassword user=u/> }.into_any(),
                 Modal::Report { channel, message } => view! { <ReportDialog channel=channel message=message/> }.into_any(),
-                Modal::Confirm { title, body, ok, action } => view! { <Confirm title=title body=body ok=ok action=action/> }.into_any(),
+                Modal::Confirm { title, body, ok, action, focus_cancel } => view! { <Confirm title=title body=body ok=ok action=action focus_cancel=focus_cancel/> }.into_any(),
                 Modal::WhatsNew(seen) => view! { <WhatsNew seen=seen/> }.into_any(),
             };
             view! {
@@ -165,13 +165,20 @@ fn SpaceProfile(space: Id) -> impl IntoView {
 }
 
 #[component]
-fn Confirm(title: String, body: String, ok: String, action: crate::store::Action) -> impl IntoView {
+fn Confirm(title: String, body: String, ok: String, action: crate::store::Action, focus_cancel: bool) -> impl IntoView {
+    // The dialog is inserted after page load, so the HTML autofocus attribute does nothing: focus on mount.
+    let cancel = NodeRef::<leptos::html::Button>::new();
+    let okb = NodeRef::<leptos::html::Button>::new();
+    Effect::new(move |_| {
+        let b = if focus_cancel { cancel.get() } else { okb.get() };
+        if let Some(b) = b { let _ = b.focus(); }
+    });
     view! {
         <h2>{title}</h2>
         <p class="modal-text">{body}</p>
         <div class="modal-foot">
-            <button class="btn link" on:click=|_| close()>"Cancel"</button>
-            <button class="btn danger" autofocus=true on:click=move |_| { close(); action(); }>{ok}</button>
+            <button class="btn link" node_ref=cancel on:click=|_| close()>"Cancel"</button>
+            <button class="btn danger" node_ref=okb on:click=move |_| { close(); action(); }>{ok}</button>
         </div>
     }
 }
@@ -411,9 +418,8 @@ fn InviteDialog(space: Id) -> impl IntoView {
 #[component]
 fn CreateChannel(space: Id, kind: ChannelKind, parent: Option<Id>) -> impl IntoView {
     let s = store();
-    let kind_sig = RwSignal::new(kind);
+    let pick = RwSignal::new((kind, ChannelType::Text));
     let name = RwSignal::new(String::new());
-    let read_only = RwSignal::new(false);
     let private = RwSignal::new(false);
     let error = RwSignal::new(None::<String>);
     let category = kind == ChannelKind::Category;
@@ -427,24 +433,21 @@ fn CreateChannel(space: Id, kind: ChannelKind, parent: Option<Id>) -> impl IntoV
                 overwrites.push(Overwrite { id: s.me_id(), kind: OverwriteKind::Member, allow: perm::VIEW_CHANNEL, deny: 0 });
             }
         }
-        let body = CreateChannel { name: name.get_untracked(), kind: kind_sig.get_untracked(), parent_id: parent, topic: String::new(), overwrites };
+        let body = CreateChannel { name: name.get_untracked(), kind: pick.get_untracked().0, parent_id: parent, topic: String::new(), overwrites, channel_type: pick.get_untracked().1 };
         let then_permissions = private.get_untracked();
-        let ro = read_only.get_untracked();
+        let announcement = pick.get_untracked().1 == ChannelType::Announcement;
         spawn_local(async move {
             match api::call::<_, Channel>("POST", &format!("/api/spaces/{space}/channels"), &body).await {
                 Ok(c) => {
                     let id = c.id;
                     let k = c.kind;
                     crate::store::apply(Event::ChannelCreate(c));
-                    if ro {
-                        let _ = api::call::<_, Channel>("PATCH", &format!("/api/channels/{id}"), &UpdateChannel { read_only: Some(true), ..Default::default() }).await;
-                    }
                     close();
                     if k == ChannelKind::Text {
                         open_channel(id);
                     }
-                    // Straight on to choosing who may see it.
-                    if then_permissions {
+                    // Straight on to choosing who may see it (or, for an announcement channel, who may post).
+                    if then_permissions || announcement {
                         store().modal.set(Some(Modal::ChannelPermissions(id)));
                     }
                 }
@@ -454,34 +457,34 @@ fn CreateChannel(space: Id, kind: ChannelKind, parent: Option<Id>) -> impl IntoV
     };
     let shown = move || {
         let n = name.get();
-        if kind_sig.get() == ChannelKind::Text { channel_slug(&n) } else { n }
+        if pick.get().0 == ChannelKind::Text { channel_slug(&n) } else { n }
     };
     view! {
         <h2>{if category { "Create category" } else { "Create channel" }}</h2>
         {parent.and_then(|p| s.channel(p)).map(|p| view! { <p class="modal-text">{format!("in {}", p.name)}</p> })}
         <form class="form" on:submit=submit>
             {(!category).then(|| view! {
+                <div class="kind-label">"Channel type"</div>
                 <div class="kind-pick">
-                    <label class="kind" class:active=move || kind_sig.get() == ChannelKind::Text>
-                        <input type="radio" name="kind" checked=kind == ChannelKind::Text on:change=move |_| kind_sig.set(ChannelKind::Text)/>
-                        <Icon name="hash" size=24/><div><b>"Text"</b><div class="muted">"Messages, images, files, opinions and puns"</div></div>
-                    </label>
-                    <label class="kind" class:active=move || kind_sig.get() == ChannelKind::Voice>
-                        <input type="radio" name="kind" checked=kind == ChannelKind::Voice on:change=move |_| kind_sig.set(ChannelKind::Voice)/>
-                        <Icon name="speaker" size=24/><div><b>"Voice"</b><div class="muted">"Hang out with voice, video and screen sharing"</div></div>
-                    </label>
+                    {[
+                        (ChannelKind::Text, ChannelType::Text, "hash", "Text", "Messages, images, GIFs, links"),
+                        (ChannelKind::Voice, ChannelType::Text, "speaker", "Voice", "Talk, video, screen share"),
+                        (ChannelKind::Text, ChannelType::Announcement, "megaphone", "Announcement", "Only roles you pick can post. Others read and react."),
+                        (ChannelKind::Text, ChannelType::Rules, "book", "Rules", "Read-only. New members see it first and tap “I've read it”."),
+                    ].map(|(k, t, icon, title, sub)| view! {
+                        <label class="kind" class:active=move || pick.get() == (k, t)>
+                            <input type="radio" name="kind" checked=(kind, ChannelType::Text) == (k, t) on:change=move |_| pick.set((k, t))/>
+                            <Icon name=icon size=24/><div><b>{title}</b><div class="muted">{sub}</div></div>
+                        </label>
+                    })}
                 </div>
             })}
             <label>{if category { "Category name" } else { "Channel name" }}
                 <input required=true maxlength="100" autofocus=true placeholder=if category { "Projects" } else { "new-channel" }
                     prop:value=move || name.get() on:input=move |e| name.set(event_target_value(&e))/>
             </label>
-            <Show when=move || kind_sig.get() == ChannelKind::Text && !name.with(|n| n.is_empty())>
+            <Show when=move || pick.get().0 == ChannelKind::Text && !name.with(|n| n.is_empty())>
                 <div class="muted small">{move || format!("Will be shown as #{}", shown())}</div>
-            </Show>
-            <Show when=move || kind_sig.get() == ChannelKind::Text>
-                <label class="check"><input type="checkbox" prop:checked=move || read_only.get() on:change=move |e| read_only.set(event_target_checked(&e))/>
-                    "Announcement channel — only admins can post"</label>
             </Show>
             <label class="check"><input type="checkbox" prop:checked=move || private.get() on:change=move |e| private.set(event_target_checked(&e))/>
                 <Icon name="lock" size=16/>{if category { " Private category — only chosen roles and members see it and its channels" } else { " Private channel — only chosen roles and members see it" }}</label>
@@ -494,13 +497,17 @@ fn CreateChannel(space: Id, kind: ChannelKind, parent: Option<Id>) -> impl IntoV
     }
 }
 
+pub const SLOW_MODES: [(u32, &str); 8] = [(0, "Off"), (5, "5 seconds"), (10, "10 seconds"), (30, "30 seconds"), (60, "1 minute"), (300, "5 minutes"), (900, "15 minutes"), (3600, "1 hour")];
+
 #[component]
 fn EditChannel(id: Id) -> impl IntoView {
     let s = store();
     let Some(c) = s.channel(id) else { return view! { <p>"Channel not found."</p> }.into_any() };
     let name = RwSignal::new(c.name.clone());
     let topic = RwSignal::new(c.topic.clone());
-    let read_only = RwSignal::new(c.read_only);
+    let ctype = RwSignal::new(c.channel_type);
+    let slow = RwSignal::new(c.slow_mode);
+    let trap = RwSignal::new(c.bot_trap);
     let parent = RwSignal::new(c.parent_id.unwrap_or(0));
     let error = RwSignal::new(None::<String>);
     let category = c.kind == ChannelKind::Category;
@@ -510,10 +517,13 @@ fn EditChannel(id: Id) -> impl IntoView {
         let body = UpdateChannel {
             name: Some(name.get_untracked()),
             topic: Some(topic.get_untracked()),
-            read_only: Some(read_only.get_untracked()),
+            channel_type: Some(ctype.get_untracked()).filter(|t| *t != c.channel_type),
             parent_id: (!category).then(|| parent.get_untracked()),
             position: None,
             archived: None,
+            slow_mode: (slow.get_untracked() != c.slow_mode).then(|| slow.get_untracked()),
+            bot_trap: (trap.get_untracked() != c.bot_trap).then(|| trap.get_untracked()),
+            ..Default::default()
         };
         spawn_local(async move {
             match api::call::<_, Channel>("PATCH", &format!("/api/channels/{id}"), &body).await {
@@ -551,9 +561,33 @@ fn EditChannel(id: Id) -> impl IntoView {
                     </select>
                 </label>
             })}
-            {(c.kind == ChannelKind::Text).then(|| view! {
-                <label class="check"><input type="checkbox" prop:checked=move || read_only.get() on:change=move |e| read_only.set(event_target_checked(&e))/>
-                    "Announcement channel — only admins can post"</label>
+            {(c.kind == ChannelKind::Text && c.space_id.is_some()).then(|| view! {
+                <label>"Channel type"
+                    <select on:change=move |e| ctype.set(match event_target_value(&e).as_str() { "announcement" => ChannelType::Announcement, "rules" => ChannelType::Rules, _ => ChannelType::Text })>
+                        <option value="text" selected=c.channel_type == ChannelType::Text>"Text"</option>
+                        <option value="announcement" selected=c.channel_type == ChannelType::Announcement>"Announcement"</option>
+                        <option value="rules" selected=c.channel_type == ChannelType::Rules>"Rules"</option>
+                    </select>
+                </label>
+            })}
+            {(c.kind == ChannelKind::Text && c.space_id.is_some()).then(|| view! {
+                <label>"Slow mode"
+                    <select on:change=move |e| slow.set(event_target_value(&e).parse().unwrap_or(0))>
+                        {SLOW_MODES.iter().map(|&(n, l)| view! { <option value=n.to_string() selected=c.slow_mode == n>{l}</option> }).collect_view()}
+                    </select>
+                </label>
+            })}
+            // Arming needs Ban members (server rule); an armed trap can always be switched off.
+            {(c.kind == ChannelKind::Text && c.space_id.is_some() && (c.bot_trap || s.can_in(id, perm::BAN_MEMBERS))).then(|| view! {
+                {super::settings::switch("Bot trap", "Anyone who posts here is banned right away.", move || trap.get(), move |v| trap.set(v))}
+                <Show when=move || trap.get()>
+                    <div class="trap-info">
+                        <div class="muted small">"What happens"</div>
+                        <div>"Ban and delete their messages from the last hour."</div>
+                        <div class="muted small">"Who is safe"</div>
+                        <div>"People with the "<b>"“Manage messages”"</b>" permission are never caught."</div>
+                    </div>
+                </Show>
             })}
             {(c.space_id.is_some() && s.can_in(id, perm::MANAGE_ROLES)).then(|| view! {
                 <button type="button" class="btn" on:click=move |_| s.modal.set(Some(Modal::ChannelPermissions(id)))>

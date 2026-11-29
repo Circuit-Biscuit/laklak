@@ -78,6 +78,13 @@ pub struct Settings {
     pub stream_volumes: HashMap<Id, u16>,
     /// People muted for you only (voice and stream).
     pub local_mutes: Vec<Id>,
+    // channels
+    /// Favorite channels, newest last: pinned to the top of their space.
+    pub favorites: Vec<Id>,
+    /// Only DMs, @mentions and favorite channels ring; the rest stay quiet (unread counts still show).
+    pub only_favorites_notify: bool,
+    /// Play GIFs in chat right away; off = a still until pointed at or opened.
+    pub gif_autoplay: bool,
 }
 
 impl Settings {
@@ -145,6 +152,9 @@ impl Default for Settings {
             user_volumes: HashMap::new(),
             stream_volumes: HashMap::new(),
             local_mutes: vec![],
+            favorites: vec![],
+            only_favorites_notify: false,
+            gif_autoplay: false,
         }
     }
 }
@@ -312,7 +322,7 @@ pub enum Modal {
     ResetPassword(Id),
     /// Report a message to the server's admins.
     Report { channel: Id, message: Id },
-    Confirm { title: String, body: String, ok: String, action: Action },
+    Confirm { title: String, body: String, ok: String, action: Action, focus_cancel: bool },
     /// What's new after an update; holds the version seen before this start.
     WhatsNew(String),
 }
@@ -789,11 +799,21 @@ impl Store {
     }
 
     pub fn confirm(&self, title: &str, body: &str, ok: &str, f: impl Fn() + Send + Sync + 'static) {
+        self.confirm_with(title, body, ok, false, f);
+    }
+
+    /// Like `confirm`, with Cancel focused so a second Enter backs out.
+    pub fn confirm_risky(&self, title: &str, body: &str, ok: &str, f: impl Fn() + Send + Sync + 'static) {
+        self.confirm_with(title, body, ok, true, f);
+    }
+
+    fn confirm_with(&self, title: &str, body: &str, ok: &str, focus_cancel: bool, f: impl Fn() + Send + Sync + 'static) {
         self.modal.set(Some(Modal::Confirm {
             title: title.into(),
             body: body.into(),
             ok: ok.into(),
             action: Arc::new(f),
+            focus_cancel,
         }));
     }
 
@@ -859,7 +879,9 @@ pub fn open_space(space: Option<Id>) {
             let chans = s.space(sp).map(|s| s.channels).unwrap_or_default();
             remembered
                 .filter(|id| chans.iter().any(|c| c.id == *id && c.kind == ChannelKind::Text))
-                .or_else(|| first_text_channel(&chans))
+                // ponytail: "first visit" = nothing remembered on this device; an old member on a new device sees Rules once.
+                .or_else(|| first_text_channel(&chans, Some(ChannelType::Rules)))
+                .or_else(|| first_text_channel(&chans, None))
         }
         None => remembered.filter(|id| s.dms.with_untracked(|d| d.iter().any(|c| c.id == *id))),
     };
@@ -869,8 +891,9 @@ pub fn open_space(space: Option<Id>) {
     }
 }
 
-pub fn first_text_channel(chans: &[Channel]) -> Option<Id> {
-    let mut v: Vec<&Channel> = chans.iter().filter(|c| c.kind == ChannelKind::Text).collect();
+/// First text channel in list order (never a bot trap); `ty` limits it to one channel type.
+pub fn first_text_channel(chans: &[Channel], ty: Option<ChannelType>) -> Option<Id> {
+    let mut v: Vec<&Channel> = chans.iter().filter(|c| c.kind == ChannelKind::Text && !c.bot_trap && ty.is_none_or(|t| c.channel_type == t)).collect();
     v.sort_by_key(|c| (chans.iter().find(|p| Some(p.id) == c.parent_id).map(|p| p.position).unwrap_or(-1), c.position));
     v.first().map(|c| c.id)
 }
@@ -1598,8 +1621,11 @@ fn apply_ready(r: Ready) {
         let last_space = util::storage_get("laklak.space").and_then(|v| v.parse::<Id>().ok());
         let space = last_space.filter(|id| s.spaces.with_untracked(|v| v.iter().any(|x| x.id == *id)));
         open_space(space.or_else(|| s.spaces.with_untracked(|v| v.first().map(|x| x.id))));
-        if let Some(ch) = util::take_channel_path().filter(|&ch| s.channel(ch).is_some()) {
-            open_channel(ch);
+        if let Some((ch, m)) = util::take_channel_path().filter(|&(ch, _)| s.channel(ch).is_some()) {
+            match m {
+                Some(m) => jump_to(ch, m),
+                None => open_channel(ch),
+            }
         }
     } else if let Some(c) = open {
         if s.channel(c).is_some() {
@@ -1694,7 +1720,8 @@ fn on_message(m: Message, from_gateway: bool) {
     let muted = s.muted(channel) || in_space.is_some_and(|sp| s.muted(sp));
     let looking = viewing && s.focused.get_untracked();
     let st = s.settings.get_untracked();
-    if (is_dm || mentioned || st.notify_all) && !looking && !(muted && !mentioned) && s.my_status.get_untracked() != Status::Dnd {
+    let favorite = c.as_ref().is_some_and(|c| st.favorites.contains(&if c.kind == ChannelKind::Thread { c.parent_id.unwrap_or(channel) } else { channel }));
+    if rings(&st, is_dm, mentioned, muted, favorite) && !looking && s.my_status.get_untracked() != Status::Dnd {
         crate::sound::play(crate::sound::Sound::Message, st.sounds);
         if st.notifications {
             let author = s.name(m.author_id, in_space);
@@ -1762,6 +1789,11 @@ pub fn set_blocked(user: Id, on: bool) {
     });
 }
 
+/// Does this message make a sound / notification (before "looking at it" and Do Not Disturb)?
+pub fn rings(st: &Settings, is_dm: bool, mentioned: bool, muted: bool, favorite: bool) -> bool {
+    (is_dm || mentioned || (st.notify_all && (!st.only_favorites_notify || favorite))) && !(muted && !mentioned)
+}
+
 /// The sound a voice-state update from someone else in your call plays: joining (also moving in from another
 /// channel), or their screen share starting or stopping.
 pub fn call_sound(prev: Option<&VoiceState>, v: &VoiceState) -> Option<crate::sound::Sound> {
@@ -1775,6 +1807,29 @@ pub fn call_sound(prev: Option<&VoiceState>, v: &VoiceState) -> Option<crate::so
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn first_text_channel_skips_bot_traps() {
+        let ch = |id, position, bot_trap| Channel {
+            id, space_id: Some(1), kind: ChannelKind::Text, name: format!("c{id}"), topic: String::new(), position, parent_id: None,
+            read_only: false, channel_type: ChannelType::Text, slow_mode: 0, bot_trap,
+            last_message_id: None, recipients: vec![], thread: None, overwrites: vec![],
+        };
+        assert_eq!(first_text_channel(&[ch(1, 0, true), ch(2, 1, false)], None), Some(2));
+        assert_eq!(first_text_channel(&[ch(1, 0, true)], None), None);
+    }
+
+    #[test]
+    fn favorites_decide_who_rings() {
+        let mut st = Settings::default(); // notify_all = true
+        assert!(rings(&st, false, false, false, false));
+        st.only_favorites_notify = true;
+        assert!(!rings(&st, false, false, false, false), "not a favorite: quiet");
+        assert!(rings(&st, false, false, false, true));
+        assert!(rings(&st, true, false, false, false), "DMs always");
+        assert!(rings(&st, false, true, true, false), "mentions always, even muted");
+        assert!(!rings(&st, false, false, true, true), "muted favorite: quiet");
+    }
 
     #[test]
     fn whats_new_on_by_default_for_old_settings() {

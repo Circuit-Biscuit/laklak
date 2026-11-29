@@ -613,7 +613,7 @@ const APP_ICONS: [(&str, &str); 10] = [
 ];
 
 /// A settings row with a label, a hint and a switch on the right.
-fn switch(
+pub(super) fn switch(
     label: &'static str,
     hint: &'static str,
     get: impl Fn() -> bool + Send + Sync + 'static,
@@ -709,6 +709,8 @@ fn AppearanceTab() -> impl IntoView {
         </div>
         {switch("Show link previews", "YouTube videos, pages and pictures under the messages that link to them.",
             move || st.with(|x| x.embeds), move |on| s.update_settings(|x| x.embeds = on))}
+        {switch("Play GIFs automatically", "When off, GIFs in chat stay still until you point at them or open them.",
+            move || st.with(|x| x.gif_autoplay), move |on| s.update_settings(|x| x.gif_autoplay = on))}
         {switch("Convert emoticons", "Typing :) sends 🙂, :D sends 😃, <3 sends ❤️ and so on, as in Discord.",
             move || st.with(|x| x.emoticons), move |on| s.update_settings(|x| x.emoticons = on))}
         <h3>"Space between message groups"</h3>
@@ -765,6 +767,8 @@ fn NotificationsTab() -> impl IntoView {
             on:change=move |_| s.update_settings(|x| x.notify_all = true)/>"All messages"</label>
         <label class="check"><input type="radio" name="notify-level" prop:checked=move || !st.with(|x| x.notify_all)
             on:change=move |_| s.update_settings(|x| x.notify_all = false)/>"Only direct messages and @mentions"</label>
+        {switch("Only favorites notify", "Favorite channels notify you. Others show unread counts quietly; direct messages and @mentions always get through.",
+            move || st.with(|x| x.only_favorites_notify), move |on| s.update_settings(|x| x.only_favorites_notify = on))}
         <p class="muted small">"Muted channels and spaces stay quiet either way (right-click one to mute it). Do Not Disturb silences everything."</p>
         <h3>"Badges"</h3>
         {switch("Unread badge", "A red number on Laklak's icon for mentions and direct messages, a red dot for anything else unread.",

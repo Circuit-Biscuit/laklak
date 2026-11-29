@@ -10,7 +10,7 @@ use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::Response;
 use laklak_proto::{
     Ack, Attachment, Channel, EditMessage, Event, Id, MAX_ATTACHMENTS, MAX_MESSAGE_LEN, Message,
-    MessageKind, ReadState, SearchQuery, SearchResult, SendMessage, Status, parse_user_mentions, perm,
+    MessageKind, ReadState, SearchQuery, SearchResult, SendMessage, Status, parse_user_mentions, perm, slow_mode_wait,
 };
 use serde::Deserialize;
 use tower::ServiceExt;
@@ -203,6 +203,11 @@ pub async fn send(
             "you don't have permission to send messages here"
         }));
     }
+    if let Some(space) = acc.ch.space_id.filter(|_| acc.ch.bot_trap && !acc.has(perm::MANAGE_MESSAGES)) {
+        let why = format!("Bot trap: posted in #{}", acc.ch.name);
+        crate::spaces::ban_member(&st, space, me, &why, 3600).await?;
+        return Err(forbidden("you were banned from this space"));
+    }
     if !req.attachments.is_empty() && !acc.has(perm::ATTACH_FILES) {
         return Err(forbidden("you don't have permission to attach files here"));
     }
@@ -229,6 +234,25 @@ pub async fn send(
                 .await?;
         if let Some(row) = existing {
             return Ok(Json(db::hydrate(&st.db, vec![row]).await?.remove(0)));
+        }
+    }
+    if acc.ch.slow_mode > 0 && !acc.has(perm::MANAGE_MESSAGES) {
+        // ponytail: two sends racing in the same instant can both pass; a per-channel lock if anyone abuses it.
+        let last: Option<Id> = sqlx::query_scalar(
+            "SELECT MAX(id) FROM messages WHERE channel_id = ? AND author_id = ? AND kind = 'default'",
+        )
+        .bind(ch)
+        .bind(me)
+        .fetch_one(&st.db)
+        .await?;
+        let wait = slow_mode_wait(acc.ch.slow_mode, last, now_ms());
+        if wait > 0 {
+            return Err(ApiErr {
+                status: StatusCode::TOO_MANY_REQUESTS,
+                msg: format!("slow mode is on: wait {} s", wait.div_ceil(1000)),
+                retry_after_ms: Some(wait),
+                code: Some("slow_mode"),
+            });
         }
     }
     st.take_send_budget(me).map_err(|ms| ApiErr {
@@ -384,6 +408,26 @@ pub async fn edit(
     // New links get previews, removed ones lose them.
     tokio::spawn(crate::embeds::refresh(st.clone(), acc.ch.clone(), mid));
     Ok(Json(msg))
+}
+
+/// The author hides a message's link previews for good (edits can't bring them back).
+pub async fn suppress_embeds(
+    State(st): State<St>,
+    auth: Auth,
+    Path((ch, mid)): Path<(Id, Id)>,
+) -> R<StatusCode> {
+    let acc = messaging_access(&st, auth.user, ch).await?;
+    let msg = db::message(&st.db, ch, mid).await?;
+    if msg.author_id != auth.user {
+        return Err(forbidden("only the author can remove a link preview"));
+    }
+    sqlx::query("INSERT INTO message_embeds (message_id, data, suppressed) VALUES (?, '[]', 1) ON CONFLICT (message_id) DO UPDATE SET data = '[]', suppressed = 1")
+        .bind(mid)
+        .execute(&st.db)
+        .await?;
+    let msg = db::message(&st.db, ch, mid).await?;
+    st.hub.send(&db::audience(&st.db, &acc.ch).await?, &Event::MessageUpdate(msg));
+    Ok(StatusCode::NO_CONTENT)
 }
 
 pub async fn delete(

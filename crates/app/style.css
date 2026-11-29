@@ -141,6 +141,7 @@ a:hover { text-decoration: underline; }
 }
 .category:hover { color: var(--text); }
 .category.static { cursor: default; padding-left: 8px; }
+.category.favorites { color: #f0b232; gap: 6px; }
 .category .icon-btn { margin-left: auto; width: 20px; height: 20px; }
 .chev { display: inline-flex; transition: transform .15s; }
 .chev.closed { transform: rotate(-90deg); }
@@ -537,7 +538,8 @@ a:hover { text-decoration: underline; }
 .upload.failed .upload-state { color: var(--danger-text); }
 .upload .remove { position: absolute; top: -10px; right: -10px; background: var(--main); box-shadow: var(--shadow-s); color: var(--danger); }
 .typing { height: 24px; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; padding-left: 4px; }
-.typing span:last-child { font-weight: 500; }
+.typing span:not(.dots):not(.slow-mode) { font-weight: 500; }
+.typing .slow-mode { margin-left: auto; font-size: 12px; }
 .dots { display: inline-flex; gap: 3px; }
 .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--strong); animation: blink 1.2s infinite ease-in-out; }
 .dots i:nth-child(2) { animation-delay: .15s; } .dots i:nth-child(3) { animation-delay: .3s; }
@@ -707,6 +709,8 @@ label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
 .copy-row input { background: transparent !important; }
 .invite-preview { display: flex; gap: 12px; align-items: center; background: var(--side); border-radius: 8px; padding: 12px; }
 .space-initials.big { width: 48px; height: 48px; border-radius: 16px; background: var(--accent); color: #fff; display: grid; place-items: center; flex: none; }
+.kind-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; color: var(--muted); }
+.composer.locked .btn { margin-left: auto; white-space: nowrap; flex-shrink: 0; }
 .kind-pick { display: flex; flex-direction: column; gap: 8px; }
 .modal label.kind { flex-direction: row; align-items: center; gap: 12px; background: var(--side); padding: 10px 12px; border-radius: 6px; text-transform: none; font-size: 15px; color: var(--text); font-weight: 400; cursor: pointer; letter-spacing: 0; }
 .modal label.kind.active { background: var(--active); }
@@ -1175,6 +1179,8 @@ fieldset.plain:disabled { opacity: .7; }
 .emoji-pick { width: 36px; height: 36px; border-radius: 8px; font-size: 18px; }
 .emoji-pick:hover { background: var(--hover); }
 .emoji-pick.active { box-shadow: inset 0 0 0 2px var(--accent); }
+/* Inside a .form the generic label look (caps, column) must not leak into the switch row. */
+.form label.switch-row { flex-direction: row; gap: 16px; text-transform: none; letter-spacing: 0; font-size: inherit; font-weight: inherit; color: inherit; }
 label.switch-row.off-limits { opacity: .55; cursor: not-allowed; }
 .save-bar {
   position: sticky; bottom: 0; display: flex; align-items: center; gap: 12px; margin-top: 24px; padding: 10px 12px 10px 16px;
@@ -1358,3 +1364,16 @@ html.pip .call-focus .tile > :not(video) { display: none; }
 .menu .slider-value { width: 44px; }
 .vol-scale { display: flex; justify-content: space-between; padding: 0 8px; margin: -2px 0 4px; font-size: 11px; color: var(--muted); }
 .menu-item .icon { margin-right: 8px; vertical-align: -4px; }
+
+.gif-still { position: relative; display: inline-block; vertical-align: top; max-width: 100%; }
+.gif-still.playing canvas { visibility: hidden; }
+.gif-still.playing .gif-badge { display: none; }
+.gif-still.playing img { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; }
+.gif-still canvas { display: block; max-width: 100%; height: auto; cursor: zoom-in; }
+.gif-still .embed-image { max-height: 320px; width: auto; }
+.gif-badge { position: absolute; left: 6px; bottom: 6px; padding: 1px 6px; border-radius: 4px; background: rgb(0 0 0 / .6); color: #fff; font-size: 11px; font-weight: 700; pointer-events: none; }
+
+.ch-icon { position: relative; display: inline-flex; flex: none; }
+.trap-mark { position: absolute; right: -4px; bottom: -3px; width: 12px; height: 12px; border-radius: 50%; background: var(--danger, #e5484d); color: #fff; font: 700 9px/12px sans-serif; text-align: center; font-style: normal; }
+.trap-banner { display: flex; gap: 10px; align-items: center; padding: 10px 16px; background: color-mix(in srgb, var(--danger, #e5484d) 15%, transparent); border-bottom: 1px solid var(--danger, #e5484d); color: var(--strong); }
+.trap-info { display: grid; gap: 2px; padding: 0 0 4px; }

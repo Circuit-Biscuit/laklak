@@ -78,6 +78,10 @@ pub async fn refresh(st: St, ch: Channel, id: Id) {
 }
 
 async fn refresh_inner(st: &St, ch: &Channel, id: Id, announce: bool) -> crate::R<()> {
+    let suppressed: Option<i64> = sqlx::query_scalar("SELECT suppressed FROM message_embeds WHERE message_id = ?").bind(id).fetch_optional(&st.db).await?;
+    if suppressed == Some(1) {
+        return Ok(());
+    }
     let msg = db::message(&st.db, ch.id, id).await?;
     let skip = st.cfg.nextcloud_url.as_deref().and_then(|u| Url::parse(u).ok()).and_then(|u| u.host_str().map(str::to_string));
     let mut embeds = vec![];
@@ -89,7 +93,7 @@ async fn refresh_inner(st: &St, ch: &Channel, id: Id, announce: bool) -> crate::
     if embeds == msg.embeds && !embeds.is_empty() {
         return Ok(());
     }
-    sqlx::query("INSERT INTO message_embeds (message_id, data) VALUES (?, ?) ON CONFLICT (message_id) DO UPDATE SET data = excluded.data")
+    sqlx::query("INSERT INTO message_embeds (message_id, data) VALUES (?, ?) ON CONFLICT (message_id) DO UPDATE SET data = excluded.data WHERE message_embeds.suppressed = 0")
         .bind(id)
         .bind(serde_json::to_string(&embeds).unwrap_or_else(|_| "[]".into()))
         .execute(&st.db)

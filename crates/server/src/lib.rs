@@ -523,6 +523,7 @@ pub async fn build(cfg: Config) -> anyhow::Result<(Router, St)> {
             "/api/channels/{id}/messages/{mid}",
             patch(messages::edit).delete(messages::delete),
         )
+        .route("/api/channels/{id}/messages/{mid}/embeds", delete(messages::suppress_embeds))
         .route(
             "/api/channels/{id}/messages/{mid}/reactions/{emoji}",
             put(messages::react).delete(messages::unreact),

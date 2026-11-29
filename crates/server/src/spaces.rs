@@ -6,7 +6,7 @@ use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use laklak_proto::{
-    Ban, BanReq, Channel, ChannelKind, CreateChannel, CreateDm, CreateInvite, CreateRole, CreateSpace,
+    Ban, BanReq, Channel, ChannelKind, ChannelType, CreateChannel, CreateDm, CreateInvite, CreateRole, CreateSpace,
     CreateThread, EPOCH_MS, Event, Id, Invite, InvitePreview, MAX_NAME_LEN, MAX_TOPIC_LEN,
     MessageKind, Overwrite, OverwriteKind, Presence, ReorderRoles, RoleDef, SetOverwrite, Space, Status,
     UpdateChannel, UpdateMember, UpdateRole, UpdateSpace, channel_slug, perm,
@@ -691,6 +691,13 @@ pub async fn ban(
         return Err(forbidden("you can't ban them"));
     }
     let reason: String = req.reason.trim().chars().take(512).collect();
+    ban_member(&st, space, target, &reason, req.delete_message_secs.min(7 * 86_400)).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Ban row + removal + purge of their recent messages. Callers do the permission checks.
+pub async fn ban_member(st: &St, space: Id, target: Id, reason: &str, delete_secs: u64) -> R<()> {
+    let them = db::perms(&st.db, space, target).await?;
     sqlx::query(
         "INSERT INTO bans (space_id, user_id, reason, created_at) VALUES (?, ?, ?, ?)
          ON CONFLICT (space_id, user_id) DO UPDATE SET reason = excluded.reason",
@@ -702,9 +709,9 @@ pub async fn ban(
     .execute(&st.db)
     .await?;
     if them.is_some() {
-        remove_from_space(&st, space, target).await?;
+        remove_from_space(st, space, target).await?;
     }
-    let secs = req.delete_message_secs.min(7 * 86_400) as i64;
+    let secs = delete_secs as i64;
     if secs > 0 {
         let since: Id = (now_ms() - secs * 1000 - EPOCH_MS).max(0) << 10;
         let rows: Vec<(Id, Id)> = sqlx::query_as(
@@ -725,10 +732,10 @@ pub async fn ban(
         }
         for (ch, ids) in by_channel {
             let ch = db::channel(&st.db, ch).await?;
-            messages::purge(&st, &ch, &ids).await?;
+            messages::purge(st, &ch, &ids).await?;
         }
     }
-    Ok(StatusCode::NO_CONTENT)
+    Ok(())
 }
 
 pub async fn unban(
@@ -1088,6 +1095,41 @@ async fn check_parent(st: &St, space: Id, parent: Id) -> R<()> {
     Ok(())
 }
 
+/// Rules are read-only; announcements deny Send messages to @everyone (roles get it back in Permissions); text undoes both.
+async fn apply_type(st: &St, id: Id, space: Id, from: ChannelType, to: ChannelType) -> R<()> {
+    let send = perm::SEND_MESSAGES as i64;
+    sqlx::query("UPDATE channels SET channel_type = ?, read_only = ? WHERE id = ?")
+        .bind(db::to_s(to))
+        .bind(to == ChannelType::Rules)
+        .bind(id)
+        .execute(&st.db)
+        .await?;
+    if to == ChannelType::Announcement {
+        sqlx::query(
+            "INSERT INTO channel_overwrites (channel_id, target_id, kind, allow, deny) VALUES (?1, ?2, 'role', 0, ?3) \
+             ON CONFLICT (channel_id, target_id) DO UPDATE SET deny = deny | ?3, allow = allow & ~?3",
+        )
+        .bind(id)
+        .bind(space)
+        .bind(send)
+        .execute(&st.db)
+        .await?;
+    } else if from == ChannelType::Announcement {
+        sqlx::query("UPDATE channel_overwrites SET deny = deny & ~? WHERE channel_id = ? AND target_id = ?")
+            .bind(send)
+            .bind(id)
+            .bind(space)
+            .execute(&st.db)
+            .await?;
+        sqlx::query("DELETE FROM channel_overwrites WHERE channel_id = ? AND target_id = ? AND allow = 0 AND deny = 0")
+            .bind(id)
+            .bind(space)
+            .execute(&st.db)
+            .await?;
+    }
+    Ok(())
+}
+
 pub async fn create_channel(
     State(st): State<St>,
     auth: Auth,
@@ -1099,6 +1141,9 @@ pub async fn create_channel(
     let mut overwrites = vec![];
     for o in &req.overwrites {
         overwrites.push(check_overwrite(&full, o.id, Some(o.kind), o.allow, o.deny, None, mine)?);
+    }
+    if req.channel_type != ChannelType::Text && req.kind != ChannelKind::Text {
+        return Err(bad("only text channels have a type"));
     }
     if req.kind == ChannelKind::Thread {
         return Err(bad("start threads with POST /api/channels/{id}/threads"));
@@ -1152,6 +1197,9 @@ pub async fn create_channel(
             .execute(&st.db)
             .await?;
     }
+    if req.channel_type != ChannelType::Text {
+        apply_type(&st, id, space, ChannelType::Text, req.channel_type).await?;
+    }
     let ch = db::channel(&st.db, id).await?;
     st.hub.send(&db::audience(&st.db, &ch).await?, &Event::ChannelCreate(ch.clone()));
     Ok(Json(ch))
@@ -1169,6 +1217,15 @@ pub async fn update_channel(
         (Some(sp), Some(_)) => Some((sp, sight_now(&st, sp).await?)),
         _ => None,
     };
+    if (req.channel_type.is_some() || req.bot_trap.is_some() || req.slow_mode.is_some()) && !(ch.kind == ChannelKind::Text && ch.space_id.is_some()) {
+        return Err(bad("only text channels in a space have a type, slow mode or bot trap"));
+    }
+    if req.slow_mode.is_some_and(|n| n > 21_600) {
+        return Err(bad("slow mode is 0 to 21600 seconds"));
+    }
+    if req.bot_trap == Some(true) && !acc.has(perm::BAN_MEMBERS) {
+        return Err(forbidden("turning on the bot trap takes the Ban members permission"));
+    }
     match ch.kind {
         ChannelKind::Dm => return Err(bad("direct messages can't be edited")),
         ChannelKind::GroupDm => {
@@ -1250,6 +1307,23 @@ pub async fn update_channel(
             .bind(id)
             .execute(&st.db)
             .await?;
+    }
+    if let Some(n) = req.slow_mode {
+        sqlx::query("UPDATE channels SET slow_mode = ? WHERE id = ?")
+            .bind(n)
+            .bind(id)
+            .execute(&st.db)
+            .await?;
+    }
+    if let Some(b) = req.bot_trap {
+        sqlx::query("UPDATE channels SET bot_trap = ? WHERE id = ?")
+            .bind(b)
+            .bind(id)
+            .execute(&st.db)
+            .await?;
+    }
+    if let Some(t) = req.channel_type.filter(|&t| t != ch.channel_type) {
+        apply_type(&st, id, ch.space_id.unwrap_or_default(), ch.channel_type, t).await?;
     }
     let updated = db::channel(&st.db, id).await?;
     st.hub.send(

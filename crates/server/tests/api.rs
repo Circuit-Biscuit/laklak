@@ -1331,3 +1331,219 @@ async fn open_signup_confirms_email() {
 
     let _ = std::fs::remove_dir_all(data);
 }
+
+/// An invite-only server with an owner (alice) and a member (bob) in one space; later tests use more of it.
+#[allow(dead_code)]
+struct Two {
+    app: Router,
+    st: laklak_server::St,
+    data: std::path::PathBuf,
+    owner: String,
+    sid: Id,
+    general: Id,
+    voice: Id,
+    bob: String,
+    bob_id: Id,
+}
+
+async fn two_members() -> Two {
+    let data = std::env::temp_dir().join(format!("laklak-test-{}", rand::random::<u64>()));
+    let cfg = laklak_server::Config {
+        bind: "127.0.0.1:0".parse().unwrap(),
+        data: data.clone(),
+        name: "Test".into(),
+        registration: Registration::Invite,
+        max_upload: 1024 * 1024,
+        media_port: 0,
+        media_threads: 1,
+        signups_per_ip_hour: 20,
+        turn_urls: vec![],
+        turn_secret: None,
+        camera_kbps: 1000,
+        game_utc_offset_min: 60,
+        public_ip: Some("127.0.0.1".parse().unwrap()),
+        web_dir: None,
+        nextcloud_url: None,
+        nextcloud_group: None,
+        nextcloud_folder: "Laklak".into(),
+        autojoin_space: None,
+        klipy_key: None,
+        smtp_url: None,
+        smtp_from: None,
+    };
+    let (app, st) = laklak_server::build(cfg).await.unwrap();
+    let (s, a) = call(&app, "POST", "/api/auth/register", None, Some(json!({"username": "alice", "password": "hunter2hunter2"}))).await;
+    assert_eq!(s, StatusCode::OK, "{a}");
+    let owner = a["token"].as_str().unwrap().to_string();
+    let (_, space) = call(&app, "POST", "/api/spaces", Some(&owner), Some(json!({"name": "Circuit Biscuit"}))).await;
+    let sid = space["id"].as_i64().unwrap();
+    let find = |f: &dyn Fn(&Value) -> bool| space["channels"].as_array().unwrap().iter().find(|c| f(c)).unwrap()["id"].as_i64().unwrap();
+    let general = find(&|c| c["name"] == "general");
+    let voice = find(&|c| c["kind"] == "voice");
+    let (_, inv) = call(&app, "POST", &format!("/api/spaces/{sid}/invites"), Some(&owner), Some(json!({}))).await;
+    let code = inv["code"].as_str().unwrap();
+    let (s, b) = call(&app, "POST", "/api/auth/register", None, Some(json!({"username": "bob", "password": "hunter2hunter2", "invite": code}))).await;
+    assert_eq!(s, StatusCode::OK, "{b}");
+    Two { app, st, data, owner, sid, general, voice, bob: b["token"].as_str().unwrap().to_string(), bob_id: b["user"]["id"].as_i64().unwrap() }
+}
+
+#[tokio::test]
+async fn channel_types() {
+    let t = two_members().await;
+    let post = async |tok: &str, ch: Id| call(&t.app, "POST", &format!("/api/channels/{ch}/messages"), Some(tok), Some(json!({"content": "hi"}))).await;
+    let create = async |body: Value| call(&t.app, "POST", &format!("/api/spaces/{}/channels", t.sid), Some(&t.owner), Some(body)).await;
+    // Rules: read-only.
+    let (s, rules) = create(json!({"name": "rules", "kind": "text", "channel_type": "rules"})).await;
+    assert_eq!(s, StatusCode::OK, "{rules}");
+    assert_eq!((rules["channel_type"].as_str(), rules["read_only"].as_bool()), (Some("rules"), Some(true)));
+    let rules_id = rules["id"].as_i64().unwrap();
+    assert_eq!(post(&t.bob, rules_id).await.0, StatusCode::FORBIDDEN);
+    // Announcement: @everyone may not send, the owner may.
+    let (_, news) = create(json!({"name": "news", "kind": "text", "channel_type": "announcement"})).await;
+    let news_id = news["id"].as_i64().unwrap();
+    assert_eq!(news["read_only"], json!(false));
+    let everyone = news["overwrites"].as_array().unwrap().iter().find(|o| o["id"].as_i64() == Some(t.sid)).expect("@everyone overwrite");
+    assert_ne!(everyone["deny"].as_u64().unwrap() & perm::SEND_MESSAGES, 0);
+    assert_eq!(post(&t.bob, news_id).await.0, StatusCode::FORBIDDEN);
+    assert_eq!(post(&t.owner, news_id).await.0, StatusCode::OK);
+    // Back to text: bob posts again.
+    let (s, _) = call(&t.app, "PATCH", &format!("/api/channels/{news_id}"), Some(&t.owner), Some(json!({"channel_type": "text"}))).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(post(&t.bob, news_id).await.0, StatusCode::OK);
+    // Rules → Announcement drops read-only (else roles allowed in Permissions still couldn't post).
+    let (_, ann) = call(&t.app, "PATCH", &format!("/api/channels/{rules_id}"), Some(&t.owner), Some(json!({"channel_type": "announcement"}))).await;
+    assert_eq!((ann["channel_type"].as_str(), ann["read_only"].as_bool()), (Some("announcement"), Some(false)));
+    assert_eq!(post(&t.bob, rules_id).await.0, StatusCode::FORBIDDEN);
+    // Only text channels have a type.
+    assert_eq!(create(json!({"name": "Hall", "kind": "voice", "channel_type": "rules"})).await.0, StatusCode::BAD_REQUEST);
+    let (s, _) = call(&t.app, "PATCH", &format!("/api/channels/{}", t.voice), Some(&t.owner), Some(json!({"channel_type": "rules"}))).await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
+    // Review focus 3: a migrated announcement (read_only=1, type set by 0014) saved with the same type keeps its rules.
+    let (_, old) = create(json!({"name": "old-news", "kind": "text"})).await;
+    let old_id = old["id"].as_i64().unwrap();
+    call(&t.app, "PATCH", &format!("/api/channels/{old_id}"), Some(&t.owner), Some(json!({"read_only": true}))).await;
+    sqlx::query("UPDATE channels SET channel_type = 'announcement' WHERE id = ?").bind(old_id).execute(&t.st.db).await.unwrap();
+    let (_, same) = call(&t.app, "PATCH", &format!("/api/channels/{old_id}"), Some(&t.owner), Some(json!({"name": "old-news", "channel_type": "announcement"}))).await;
+    assert_eq!((same["read_only"].as_bool(), same["overwrites"].as_array().map(Vec::len)), (Some(true), Some(0)));
+    let _ = std::fs::remove_dir_all(&t.data);
+}
+
+#[tokio::test]
+async fn slow_mode() {
+    let t = two_members().await;
+    let req = async |m: &str, p: String, tok: &str, b: Option<Value>| call(&t.app, m, &p, Some(tok), b).await;
+    let patch = async |tok: &str, ch: Id, n: u32| req("PATCH", format!("/api/channels/{ch}"), tok, Some(json!({"slow_mode": n}))).await;
+    let post = async |tok: &str, body: Value| req("POST", format!("/api/channels/{}/messages", t.general), tok, Some(body)).await;
+    assert_eq!(patch(&t.bob, t.general, 60).await.0, StatusCode::FORBIDDEN);
+    let (s, c) = patch(&t.owner, t.general, 60).await;
+    assert_eq!((s, c["slow_mode"].as_u64()), (StatusCode::OK, Some(60)));
+    assert_eq!(patch(&t.owner, t.general, 21601).await.0, StatusCode::BAD_REQUEST);
+    assert_eq!(patch(&t.owner, t.voice, 5).await.0, StatusCode::BAD_REQUEST);
+    let (s, one) = post(&t.bob, json!({"content": "one", "nonce": "s1"})).await;
+    assert_eq!(s, StatusCode::OK, "{one}");
+    let (s, e) = post(&t.bob, json!({"content": "two"})).await;
+    assert_eq!((s, e["code"].as_str()), (StatusCode::TOO_MANY_REQUESTS, Some("slow_mode")), "{e}");
+    let ms = e["retry_after_ms"].as_u64().unwrap();
+    assert!(ms > 0 && ms <= 60_000, "{e}");
+    let (s, again) = post(&t.bob, json!({"content": "one", "nonce": "s1"})).await;
+    assert_eq!((s, &again["id"]), (StatusCode::OK, &one["id"]));
+    assert_eq!(post(&t.owner, json!({"content": "a"})).await.0, StatusCode::OK);
+    assert_eq!(post(&t.owner, json!({"content": "b"})).await.0, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn settings_merge() {
+    let t = two_members().await;
+    let put = async |b: Value| call(&t.app, "PUT", "/api/me/settings", Some(&t.bob), Some(b)).await.0;
+    assert_eq!(put(json!({"favorites": [1, 2], "theme": "dark"})).await, StatusCode::NO_CONTENT);
+    // An older client saves without the newer fields.
+    assert_eq!(put(json!({"theme": "light"})).await, StatusCode::NO_CONTENT);
+    let s: String = sqlx::query_scalar("SELECT settings FROM users WHERE id = ?").bind(t.bob_id).fetch_one(&t.st.db).await.unwrap();
+    let s: Value = serde_json::from_str(&s).unwrap();
+    assert_eq!((&s["theme"], &s["favorites"]), (&json!("light"), &json!([1, 2])), "{s}");
+}
+
+#[tokio::test]
+async fn bot_trap() {
+    let t = two_members().await;
+    let req = async |m: &str, p: String, tok: &str, b: Option<Value>| call(&t.app, m, &p, Some(tok), b).await;
+    let post = async |tok: &str, ch: Id| req("POST", format!("/api/channels/{ch}/messages"), tok, Some(json!({"content": "hello"}))).await;
+    let bans = async || req("GET", format!("/api/spaces/{}/bans", t.sid), &t.owner, None).await.1;
+    let (_, trap) = req("POST", format!("/api/spaces/{}/channels", t.sid), &t.owner, Some(json!({"name": "dont-post-here", "kind": "text"}))).await;
+    let trap = trap["id"].as_i64().unwrap();
+    let patch = json!({"bot_trap": true});
+    assert_eq!(req("PATCH", format!("/api/channels/{trap}"), &t.bob, Some(patch.clone())).await.0, StatusCode::FORBIDDEN);
+    let (s, c) = req("PATCH", format!("/api/channels/{trap}"), &t.owner, Some(patch.clone())).await;
+    assert_eq!((s, c["bot_trap"].as_bool()), (StatusCode::OK, Some(true)));
+    assert_eq!(req("PATCH", format!("/api/channels/{}", t.voice), &t.owner, Some(patch)).await.0, StatusCode::BAD_REQUEST);
+    let (s, hello) = post(&t.bob, t.general).await;
+    assert_eq!(s, StatusCode::OK);
+    let hello_id = hello["id"].as_i64().unwrap();
+    // Someone who can't post gets the normal 403, no ban.
+    let ow = format!("/api/channels/{trap}/permissions/{}", t.bob_id);
+    let deny = json!({"kind": "member", "allow": 0, "deny": perm::SEND_MESSAGES});
+    req("PUT", ow.clone(), &t.owner, Some(deny)).await;
+    assert_eq!(post(&t.bob, trap).await.0, StatusCode::FORBIDDEN);
+    assert_eq!(bans().await, json!([]));
+    req("DELETE", ow, &t.owner, None).await;
+    // Manage channels alone can't arm a trap (it bans people).
+    let (_, mc) = req("POST", format!("/api/spaces/{}/roles", t.sid), &t.owner, Some(json!({"name": "Chan", "permissions": perm::MANAGE_CHANNELS | perm::SEND_MESSAGES}))).await;
+    let mcp = format!("/api/spaces/{}/members/{}/roles/{}", t.sid, t.bob_id, mc["id"].as_i64().unwrap());
+    req("PUT", mcp.clone(), &t.owner, None).await;
+    assert_eq!(req("PATCH", format!("/api/channels/{}", t.general), &t.bob, Some(json!({"bot_trap": true}))).await.0, StatusCode::FORBIDDEN);
+    req("DELETE", mcp, &t.owner, None).await;
+    // Manage messages is safe.
+    let (_, role) = req("POST", format!("/api/spaces/{}/roles", t.sid), &t.owner, Some(json!({"name": "Mods", "permissions": perm::MANAGE_MESSAGES | perm::SEND_MESSAGES}))).await;
+    let rp = format!("/api/spaces/{}/members/{}/roles/{}", t.sid, t.bob_id, role["id"].as_i64().unwrap());
+    req("PUT", rp.clone(), &t.owner, None).await;
+    assert_eq!(post(&t.bob, trap).await.0, StatusCode::OK);
+    assert_eq!(bans().await, json!([]));
+    req("DELETE", rp, &t.owner, None).await;
+    assert_eq!(post(&t.owner, trap).await.0, StatusCode::OK);
+    // Anyone else is banned and swept.
+    assert_eq!(post(&t.bob, trap).await.0, StatusCode::FORBIDDEN);
+    let b = bans().await;
+    assert_eq!(b.as_array().unwrap().len(), 1, "{b}");
+    assert_eq!((b[0]["user_id"].as_i64(), b[0]["reason"].as_str()), (Some(t.bob_id), Some("Bot trap: posted in #dont-post-here")));
+    let (_, msgs) = req("GET", format!("/api/channels/{}/messages", t.general), &t.owner, None).await;
+    assert!(msgs.as_array().unwrap().iter().all(|m| m["id"].as_i64() != Some(hello_id)));
+    let (_, tm) = req("GET", format!("/api/channels/{trap}/messages"), &t.owner, None).await;
+    let authors: Vec<_> = tm.as_array().unwrap().iter().map(|m| m["author_id"].as_i64()).collect();
+    assert!(!authors.contains(&Some(t.bob_id)) && !authors.is_empty(), "{tm}");
+    assert_eq!(req("GET", format!("/api/channels/{}/messages", t.general), &t.bob, None).await.0, StatusCode::NOT_FOUND);
+    let _ = std::fs::remove_dir_all(&t.data);
+}
+
+#[tokio::test]
+async fn suppress_embeds() {
+    let t = two_members().await;
+    let url = "https://static.klipy.com/ii/x/cat.gif";
+    let (s, m) = call(&t.app, "POST", &format!("/api/channels/{}/messages", t.general), Some(&t.bob), Some(json!({"content": url}))).await;
+    assert_eq!(s, StatusCode::OK, "{m}");
+    let mid = m["id"].as_i64().unwrap();
+    let list = async || {
+        let (_, l) = call(&t.app, "GET", &format!("/api/channels/{}/messages", t.general), Some(&t.bob), None).await;
+        l.as_array().unwrap().iter().find(|x| x["id"].as_i64() == Some(mid)).unwrap()["embeds"].clone()
+    };
+    let mut n = 0;
+    for _ in 0..50 {
+        n = list().await.as_array().unwrap().len();
+        if n == 1 {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    assert_eq!(n, 1, "the link previews");
+    let path = format!("/api/channels/{}/messages/{mid}/embeds", t.general);
+    assert_eq!(call(&t.app, "DELETE", &path, Some(&t.owner), None).await.0, StatusCode::FORBIDDEN);
+    assert_eq!(call(&t.app, "DELETE", &format!("/api/channels/{}/messages/{mid}/embeds", t.voice), Some(&t.bob), None).await.0, StatusCode::NOT_FOUND);
+    assert_eq!(call(&t.app, "DELETE", &path, Some(&t.bob), None).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(list().await, json!([]));
+    let flag: i64 = sqlx::query_scalar("SELECT suppressed FROM message_embeds WHERE message_id = ?").bind(mid).fetch_one(&t.st.db).await.unwrap();
+    assert_eq!(flag, 1);
+    // Editing the message does not bring the preview back.
+    let (s, _) = call(&t.app, "PATCH", &format!("/api/channels/{}/messages/{mid}", t.general), Some(&t.bob), Some(json!({"content": format!("{url} again")}))).await;
+    assert_eq!(s, StatusCode::OK);
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    assert_eq!(list().await, json!([]));
+}

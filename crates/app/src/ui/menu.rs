@@ -80,7 +80,21 @@ pub fn message_menu(m: &Message) -> Vec<Option<MenuItem>> {
     }
     v.push(None);
     v.push(Some(MenuItem::new("Copy Text", move || util::copy_text(&text))));
+    if mine && !m.embeds.is_empty() {
+        v.push(Some(MenuItem::new("Remove Link Preview", move || {
+            spawn_local(async move {
+                if let Err(e) = crate::api::act("DELETE", &format!("/api/channels/{channel}/messages/{id}/embeds")).await {
+                    s.error(e);
+                }
+            });
+        })));
+    }
     v.push(Some(MenuItem::new("Mark Unread", move || crate::store::mark_unread(channel, id))));
+    v.push(Some(MenuItem::new("Copy Message Link", move || {
+        let sp = space.map_or("@me".into(), |s| s.to_string());
+        util::copy_text(&format!("{}/channels/{sp}/{channel}/{id}", util::link_base()));
+        store().toast("Message link copied", false);
+    })));
     v.push(Some(MenuItem::new("Copy Message ID", move || util::copy_text(&id.to_string()))));
     let moderation = s.info.with_untracked(|i| i.as_ref().is_some_and(|i| i.moderation));
     if moderation && !mine && s.user(author).is_some_and(|u| !u.bot) {
@@ -103,6 +117,12 @@ pub fn channel_menu(id: Id) -> Vec<Option<MenuItem>> {
     let can_mod = c.space_id.is_some() && (s.can_in(id, need) || thread_owner);
     let can_permissions = c.space_id.is_some() && c.kind != ChannelKind::Thread && s.can_in(id, perm::MANAGE_ROLES);
     let mut v = Vec::new();
+    if c.space_id.is_some() && !matches!(c.kind, ChannelKind::Category | ChannelKind::Thread) {
+        let fav = s.settings.with_untracked(|st| st.favorites.contains(&id));
+        v.push(Some(MenuItem::new(if fav { "Remove from Favorites" } else { "Add to Favorites" }, move || {
+            s.update_settings(|st| if fav { st.favorites.retain(|&x| x != id) } else { st.favorites.push(id) })
+        })));
+    }
     if c.kind == ChannelKind::Text && c.space_id.is_some() {
         v.push(Some(MenuItem::new("Create Thread", move || s.modal.set(Some(Modal::CreateThread { channel: id, message: None })))));
         v.push(Some(MenuItem::new("Browse Threads", move || s.modal.set(Some(Modal::Threads(id))))));
@@ -135,7 +155,7 @@ pub fn channel_menu(id: Id) -> Vec<Option<MenuItem>> {
         }
         if c.kind != ChannelKind::Thread && c.kind != ChannelKind::Category {
             // An empty copy: no messages. The server refuses overwrites beyond your own permissions, before inserting.
-            let body = CreateChannel { name: c.name.clone(), kind: c.kind, parent_id: c.parent_id, topic: c.topic.clone(), overwrites: c.overwrites.clone() };
+            let body = CreateChannel { name: c.name.clone(), kind: c.kind, parent_id: c.parent_id, topic: c.topic.clone(), overwrites: c.overwrites.clone(), channel_type: c.channel_type };
             let ro = c.read_only;
             v.push(Some(MenuItem::new("Duplicate Channel", move || {
                 let body = body.clone();
