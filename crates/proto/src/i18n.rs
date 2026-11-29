@@ -29,17 +29,33 @@ fn lookup(lang: &str, key: &str) -> Option<&'static str> {
 
 /// Replace each `{{ name }}` (spaces optional) with its value from `args`.
 fn fill(pattern: &str, args: &[(&str, &str)]) -> String {
-    let mut out = pattern.to_string();
-    for (name, value) in args {
-        for form in [format!("{{{{ {name} }}}}"), format!("{{{{{name}}}}}")] {
-            out = out.replace(&form, value);
+    let mut out = String::with_capacity(pattern.len());
+    let mut rest = pattern;
+    while let Some(start) = rest.find("{{") {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + 2..];
+        match after.find("}}") {
+            Some(end) => {
+                let name = after[..end].trim();
+                match args.iter().find(|(n, _)| *n == name) {
+                    Some((_, v)) => out.push_str(v),
+                    None => out.push_str(&rest[start..start + 2 + end + 2]),
+                }
+                rest = &after[end + 2..];
+            }
+            None => {
+                out.push_str(&rest[start..]);
+                rest = "";
+            }
         }
     }
+    out.push_str(rest);
     out
 }
 
 /// Text for a dotted key. Unknown lang or missing key falls back to English;
 /// `None` only when English lacks the key too.
+/// `lang` must be a normalized code (`tr`/`en`/`de`); call `normalize` first.
 pub fn text(lang: &str, key: &str, args: &[(&str, &str)]) -> Option<String> {
     let pattern = lookup(lang, key).or_else(|| lookup("en", key))?;
     Some(fill(pattern, args))
@@ -96,6 +112,12 @@ mod tests {
     fn text_args() {
         assert_eq!(fill("{{ n }} yeni mesaj", &[("n", "3")]), "3 yeni mesaj");
         assert_eq!(fill("{{n}} x", &[("n", "3")]), "3 x");
+    }
+
+    #[test]
+    fn fill_does_not_rescan_values() {
+        assert_eq!(fill("{{ a }} {{ b }}", &[("a", "{{ b }}"), ("b", "x")]), "{{ b }} x");
+        assert_eq!(fill("{{ z }} {{ a", &[]), "{{ z }} {{ a");
     }
 
     #[test]
