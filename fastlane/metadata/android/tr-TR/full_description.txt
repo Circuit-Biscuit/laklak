@@ -1,0 +1,32 @@
+Laklak, anında hissettiren bir sohbet uygulaması: metin ve ses kanallı alanlar, iş parçacıkları, özel mesajlar ve aramalar, hepsi senin kontrol ettiğin bir sunucuda. Adı da boşuna Laklak değil: takımınla gönlünce laklak yapmak için.
+
+Mesajlar gönder tuşuna bastığın anda görünür ve bağlantı zayıf olsa bile asla iki kez gönderilmez. Aramalar Laklak'ın kendi medya sunucusundan geçer, bu yüzden kalabalıkta bile akıcı kalır.
+
+SOHBET
+• Katlanabilir kategorilerde metin, ses ve duyuru kanalları olan alanlar
+• Aramaların da yerleşik olduğu özel ve grup mesajları
+• Yan sohbetler için iş parçacıkları, istediğin mesajdan başlat
+• Yanıtlar, tepkiler, düzenleme ve sabitleme
+• @bahsetmeler, #kanal bağlantıları, Markdown, spoiler ve kod blokları
+• Tüm cihazlarında senkron kalan okunmamış işaretleri ve bahsetme sayaçları
+• Tam metin arama, dosyalar ve resimler, bağlantı önizlemeleri ve GIF seçici
+
+SES VE GÖRÜNTÜ
+• Bir ses kanalına atla ya da özel mesajdan istediğin kişiyi ara
+• Kamera, ekran paylaşımı, mikrofonu ve kulaklığı kapatma, konuşma göstergeleri
+• Her kamera ve ekran yayını için aldığın kaliteyi sen seç
+• Gürültü bastırma, yankı engelleme ve otomatik ses seviyesi
+
+SUNUCU SENİN, VERİ SENİN
+• Laklak ücretsiz, açık kaynaklı bir yazılım (AGPL-3.0). Sunucu tek bir program ve tek bir veri klasöründen oluşur.
+• Nextcloud ile çalışır: Nextcloud hesabınla giriş yap, dosyaların kendi bulutunda kalsın.
+• Nextcloud yok mu? Laklak'ın kendi hesapları var: takımın sana bir davet bağlantısı gönderir.
+
+DAHASI DA VAR
+• Günün Kelimesi: İngilizce veya Türkçe beş harfli kelime oyunu, takım sıralamasıyla
+• Açık, koyu ve renkli temalar, vurgu renkleri, yazı boyutu ve kompakt mod
+• Roller ve izinler, özel kanallar, süresi dolan davetler
+
+Reklam yok. Takip yok. Mesajların seçtiğin sunucuda kalır.
+
+Laklak'ı kullanmak için bir Laklak sunucusunun adresi gerekir, örneğin takımından. Kendi sunucunu mu kurmak istiyorsun? İhtiyacın olan her şey github.com/Circuit-Biscuit/laklak adresinde.
