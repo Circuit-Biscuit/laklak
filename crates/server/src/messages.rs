@@ -618,7 +618,7 @@ macro_rules! search_where {
            AND (?8 IS NULL OR (?8 = 'file' AND EXISTS(SELECT 1 FROM uploads u WHERE u.message_id = m.id))
                 OR (?8 IN ('image', 'video') AND EXISTS(SELECT 1 FROM uploads u WHERE u.message_id = m.id AND u.content_type LIKE ?8 || '/%'))
                 OR (?8 = 'link' AND (m.content LIKE '%http://%' OR m.content LIKE '%https://%')))
-           AND (?9 IS NULL OR EXISTS(SELECT 1 FROM pings p WHERE p.message_id = m.id AND p.user_id = ?9))
+           AND (?9 IS NULL OR EXISTS(SELECT 1 FROM pings p WHERE p.message_id = m.id AND p.user_id = ?9)) -- ponytail: mentions = pings
            AND (?10 IS NULL OR ?10 = 0 OR m.pinned_at IS NOT NULL)
            AND (?11 IS NULL OR m.id >= ?11)
            AND (?12 IS NULL OR m.id < ?12) "
@@ -633,6 +633,10 @@ pub async fn search(
     let fts = fts_query(&q.q);
     if q.has.as_deref().is_some_and(|h| !["image", "file", "link", "video"].contains(&h)) {
         return Err(bad("has: is image, file, link or video"));
+    }
+    // Text that is only left-out words or quotes must not quietly match everything.
+    if fts.is_none() && !q.q.trim().is_empty() {
+        return Err(bad("type something to search for"));
     }
     if fts.is_none()
         && q.author_id.is_none()
