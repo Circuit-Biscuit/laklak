@@ -14,6 +14,8 @@
   to get there.
 - **Duplicate a channel.** Right-click a channel › Duplicate Channel makes an empty copy with the same name, topic,
   category and permissions (read-only too, if the original is).
+- **Hear when someone goes live.** In your call, a short rising sound plays when someone starts sharing their screen
+  and a falling one when they stop. Settings › Notifications › Sounds turns them off with the others.
 
 ### Changed
 
