@@ -10,6 +10,15 @@ use super::settings::own_name;
 use crate::i18n::{self, t, t_string, use_i18n};
 use crate::{api, desktop, gateway, util};
 
+/// An error held in a signal: "i18n:key" is one of ours, translated when drawn so a language switch re-renders it;
+/// anything else is server text and shown as is.
+fn shown(e: &str) -> String {
+    match e.strip_prefix("i18n:") {
+        Some(key) => i18n::text(key, &[]),
+        None => e.to_string(),
+    }
+}
+
 fn device_name() -> String {
     let ua = util::window().navigator().user_agent().unwrap_or_default();
     let os = if ua.contains("Android") {
@@ -169,7 +178,7 @@ pub fn Login(on_done: Callback<()>) -> impl IntoView {
                     editing_server.set(false);
                 }
                 Err(e) => {
-                    info_error.set(Some(if e.status == 0 { i18n::text("login.err_no_server", &[]) } else { e.message }));
+                    info_error.set(Some(if e.status == 0 { "i18n:login.err_no_server".to_string() } else { e.message }));
                     editing_server.set(true);
                 }
             }
@@ -304,7 +313,7 @@ pub fn Login(on_done: Callback<()>) -> impl IntoView {
                         }
                     }
                     nc_waiting.set(None);
-                    error.set(Some(i18n::text("login.err_nc_expired", &[])));
+                    error.set(Some("i18n:login.err_nc_expired".into()));
                 }
                 Err(e) => {
                     busy.set(false);
@@ -358,7 +367,7 @@ pub fn Login(on_done: Callback<()>) -> impl IntoView {
                                 prop:value=move || server.get()
                                 on:input=move |e| server.set(event_target_value(&e))/>
                         </label>
-                        {move || info_error.get().map(|e| view! { <div class="form-error">{e}</div> })}
+                        {move || info_error.get().map(|e| view! { <div class="form-error">{move || shown(&e)}</div> })}
                         <button class="btn primary wide" type="submit">{t!(i18n, login.next)}</button>
                     </form>
                 </Show>
@@ -421,7 +430,7 @@ pub fn Login(on_done: Callback<()>) -> impl IntoView {
                                             </div>
                                         </label>
                                         {totp_field}
-                                        {move || error.get().map(|e| view! { <div class="form-error">{e}</div> })}
+                                        {move || error.get().map(|e| view! { <div class="form-error">{move || shown(&e)}</div> })}
                                         <button class="btn primary wide" type="submit" disabled=move || busy.get()>{t!(i18n, login.set_password)}</button>
                                         <a href="#" class="small" on:click=move |e| { e.prevent_default(); error.set(None); forgot.set(1); }>{t!(i18n, login.new_code)}</a>
                                     }>
@@ -430,7 +439,7 @@ pub fn Login(on_done: Callback<()>) -> impl IntoView {
                                             <input required=true autocomplete="username" autocapitalize="none" spellcheck="false"
                                                 prop:value=move || username.get() on:input=move |e| username.set(event_target_value(&e))/>
                                         </label>
-                                        {move || error.get().map(|e| view! { <div class="form-error">{e}</div> })}
+                                        {move || error.get().map(|e| view! { <div class="form-error">{move || shown(&e)}</div> })}
                                         <button class="btn primary wide" type="submit" disabled=move || busy.get()>{t!(i18n, login.mail_me)}</button>
                                     </Show>
                                 </Show>
@@ -495,13 +504,13 @@ pub fn Login(on_done: Callback<()>) -> impl IntoView {
                                 <Show when=move || mode_register.get() && info.get().is_some_and(|i| i.first_run)>
                                     <div class="login-hint">{t!(i18n, login.first_run)}</div>
                                 </Show>
-                                {move || error.get().map(|e| view! { <div class="form-error">{e}</div> })}
+                                {move || error.get().map(|e| view! { <div class="form-error">{move || shown(&e)}</div> })}
                                 <button class="btn primary wide" type="submit" disabled=move || busy.get()>
                                     {move || if busy.get() { t_string!(i18n, login.busy) } else if mode_register.get() { t_string!(i18n, login.create_account) } else { t_string!(i18n, login.sign_in) }}
                                 </button>
                             </form>
                         </Show>
-                        {move || (!show_local.get() && info.get().is_some_and(|i| i.nextcloud.is_some())).then(|| error.get().map(|e| view! { <div class="form-error">{e}</div> }))}
+                        {move || (!show_local.get() && info.get().is_some_and(|i| i.nextcloud.is_some())).then(|| error.get().map(|e| view! { <div class="form-error">{move || shown(&e)}</div> }))}
                     </Show>
                 </Show>
             </div>
