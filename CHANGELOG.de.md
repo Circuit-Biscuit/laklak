@@ -14,21 +14,21 @@
   schaltet die ganze App zwischen English, Türkçe und Deutsch um; Deutsch ist noch Beta. Auch die Neuigkeiten sind
   übersetzt, ältere Versionen bleiben Englisch.
 - **Neuigkeiten nach einem Update.** Wenn Laklak sich aktualisiert, zeigt ein Fenster, was sich seit der Version
-  geändert hat, die du zuletzt benutzt hast. Mit "Nach Updates nicht mehr anzeigen" hört es auf. Einstellungen ›
+  geändert hat, die du zuletzt benutzt hast. Mit "Nach Updates nicht anzeigen" hört es auf. Einstellungen ›
   Neuigkeiten schaltet es wieder ein und listet jede Version, eine Zeile pro Änderung: Klick auf eine Zeile für die
   Details, oder auf die Versionsnummer ganz unten in den Einstellungen, um dorthin zu kommen.
 - **Kanal duplizieren.** Rechtsklick auf einen Kanal › Kanal duplizieren macht eine leere Kopie mit gleichem Namen,
   Thema, gleicher Kategorie und gleichen Berechtigungen (auch schreibgeschützt, wenn das Original es ist).
 - **Hör, wenn jemand live geht.** In deinem Anruf spielt ein kurzer steigender Ton, wenn jemand seinen Bildschirm
-  teilt, und ein fallender, wenn er aufhört. Einstellungen › Benachrichtigungen › Töne schaltet sie mit den anderen
+  teilt, und ein fallender, wenn er aufhört. Einstellungen › Benachrichtigungen › Sounds schaltet sie mit den anderen
   aus.
 - **Sieh, wenn es die Verbindung ist:** Das Signalsymbol in deiner Sprachkarte zeigt deine Verbindung in Grün, Gelb
   oder Rot; ein Klick zeigt Ping, Paketverlust, Jitter, was du sendest und empfängst, und einen Button, der die Details
   für Fehlerberichte kopiert. Andere sehen ein Abzeichen auf deiner Kachel nur, wenn deine Leitung schlecht ist.
 - **Schau Bildschirmübertragungen, wenn du willst.** Eine Übertragung in deinem Anruf erscheint als Karte, bis du auf
-  Stream ansehen klickst, und vorher lädt nichts herunter; Ansehen beenden sitzt oben rechts. Wenn jemand zu streamen
+  Stream ansehen klickst, und vorher lädt nichts herunter; Nicht mehr ansehen sitzt oben rechts. Wenn jemand zu streamen
   beginnt, hörst du einen kurzen Ton und bekommst eine Karte mit Ansehen. Beides sind Schalter unter Einstellungen ›
-  Sprache & Video: "Bildschirmübertragungen automatisch öffnen" (standardmäßig aus) und "Sag mir, wenn jemand zu
+  Sprachchat & Video: "Bildschirmübertragungen automatisch öffnen" (standardmäßig aus) und "Sag mir, wenn jemand zu
   streamen beginnt".
 - **Wechsle Geräte dort, wo du bist:** Rechtsklick (am Handy langes Drücken) auf Mikro-, Headset- oder Kamera-Button
   in der Sprachkarte zeigt die Geräte, einen Live-Mikropegel, Rauschunterdrückung, deine Gesamtlautstärke und die
@@ -53,7 +53,7 @@
   sind Handy und PC gleich.
 - **Linkvorschau entfernen.** Rechtsklick auf deine eigene Nachricht › Linkvorschau entfernen blendet ihre Vorschauen
   für immer aus, auch nachdem du sie bearbeitest.
-- **Ankündigungs- und Regelkanäle.** Beim Erstellen eines Kanals gibt es jetzt Text, Sprache, Ankündigung und
+- **Ankündigungs- und Regelkanäle.** Beim Erstellen eines Kanals gibt es jetzt Text, Sprachkanal, Ankündigung und
   Regeln. In einem Ankündigungskanal dürfen nur die Rollen schreiben, die du wählst (Berechtigungen öffnet sich
   gleich danach); alle anderen lesen und reagieren. Ein Regelkanal ist schreibgeschützt, neue Mitglieder landen
   zuerst dort, und "Gelesen" führt sie weiter zum Chat. Beide stehen oben in ihrer Kategorie, mit echtem Megafon und
@@ -101,7 +101,7 @@
 ### Behoben
 
 - **App-Töne spielen auf deinen gewählten Lautsprechern.** Nachrichten-, Beitritts-, Stummschalt- und andere
-  Laklak-Töne nutzten den Standardausgang des Systems, auch wenn Einstellungen › Sprache & Video einen anderen wählte;
+  Laklak-Töne nutzten den Standardausgang des Systems, auch wenn Einstellungen › Sprachchat & Video einen anderen wählte;
   jetzt folgen sie ihm (außer in Safari, das das nicht kann).
 
 ### Für alle, die Laklak betreiben oder bauen
@@ -109,7 +109,7 @@
 - **Bildschirmübertragungen gehen nur an Leute, die zusehen.** Der Anrufserver leitet eine Übertragung und ihren Ton
   nur an Apps weiter, die sie ansehen wollten; Apps vor 0.15 bekommen noch jede Übertragung, gemischte Versionen
   laufen also weiter.
-- **Zwei neue Rollenberechtigungen, Mitglieder stummschalten und Mitglieder verschieben** (Gruppe Sprache). Inhaber
+- **Zwei neue Rollenberechtigungen, Mitglieder stummschalten und Mitglieder verschieben** (Gruppe Sprachchat). Inhaber
   und Administratoren haben sie; gib sie Moderatorrollen in Space-Einstellungen › Rollen. Server-Stummschaltungen
   liegen im Speicher des Servers: Ein Neustart hebt sie auf.
 - **Datenbankmigration 0014** läuft beim Start: Kanäle bekommen einen Typ (`text`, `announcement`, `rules`),

@@ -1,9 +1,6 @@
 {
   "lang": {
     "device": "Gerätesprache",
-    "tr": "Türkçe",
-    "en": "English",
-    "de": "Deutsch (beta)",
     "title": "Sprache",
     "note": "Die Sprache von Laklak. Nachrichten, die du schreibst, und Kanalnamen bleiben, wie sie sind.",
     "current": "Aktuell: {{ name }}",
@@ -111,7 +108,7 @@
       "channel_type": "Kanaltyp",
       "text": "Text",
       "text_sub": "Nachrichten, Bilder, GIFs, Links",
-      "voice": "Sprache",
+      "voice": "Sprachkanal",
       "voice_sub": "Reden, Video, Bildschirmfreigabe",
       "announcement": "Ankündigung",
       "announcement_sub": "Nur ausgewählte Rollen können schreiben. Alle anderen lesen und reagieren.",
@@ -165,7 +162,7 @@
       "tip": "Tipp: Beginne mit # für Kanäle oder @ für Leute. Strg+K öffnet das überall."
     },
     "sc": {
-      "title": "Tastenkürzel",
+      "title": "Tastaturkürzel",
       "k1": "Strg + K",
       "d1": "Schnellwechsler: zu jedem Kanal, jeder DM oder Person springen",
       "k2": "Alt + ↑ / ↓",
@@ -312,7 +309,7 @@
     "server": "Server",
     "you_send": "Du sendest",
     "you_receive": "Du empfängst",
-    "voice_rate": "Sprache {{ kbps }} kbps",
+    "voice_rate": "Sprachchat {{ kbps }} kbps",
     "screen": "Bildschirm",
     "camera": "Kamera",
     "video_rate": "{{ what }} {{ height }}p {{ fps }} fps",
@@ -329,7 +326,7 @@
     "microphone": "Mikrofon",
     "output": "Ausgabe",
     "camera": "Kamera",
-    "voice_settings": "Spracheinstellungen",
+    "voice_settings": "Sprachchat-Einstellungen",
     "camera_settings": "Kameraeinstellungen",
     "default": "Standard",
     "noise": "Rauschunterdrückung",
@@ -355,10 +352,7 @@
     "no_sound": "Diese Freigabe wurde ohne Ton gestartet.",
     "again": "Erneut mit Ton teilen",
     "more": "Auflösung, Bildrate, Bitrate…",
-    "stop": "Freigabe beenden",
-    "preset_text": "Text & Details",
-    "preset_game": "Flüssiges Gaming",
-    "preset_low": "Geringe Bandbreite"
+    "stop": "Freigabe beenden"
   },
   "volume": {
     "in_call": "In deinem Anruf",
@@ -633,7 +627,7 @@
     "nobody": "Noch niemand hier.",
     "in_channel_one": "{{ count }} im Kanal",
     "in_channel_other": "{{ count }} im Kanal",
-    "join_voice": "Sprache beitreten",
+    "join_voice": "Sprachkanal beitreten",
     "back": "Zurück",
     "voice_call": "Sprachanruf starten",
     "video_call": "Videoanruf starten",
@@ -950,7 +944,7 @@
       "text": "Textkanal"
     },
     "joined": "Beigetreten",
-    "join_voice": "Sprache beitreten",
+    "join_voice": "Sprachkanal beitreten",
     "open_thread": "Thread öffnen",
     "go_channel": "Zum Kanal"
   },
@@ -1014,8 +1008,8 @@
       "appearance": "Darstellung",
       "accessibility": "Barrierefreiheit",
       "notifications": "Benachrichtigungen",
-      "voice": "Sprache & Video",
-      "keybinds": "Tastenkürzel",
+      "voice": "Sprachchat & Video",
+      "keybinds": "Tastenbelegung",
       "system": "System",
       "shortcuts": "Tastaturkürzel",
       "whats_new": "Neuigkeiten",
@@ -1069,6 +1063,9 @@
       "dismiss": "Verwerfen",
       "delete_message": "Nachricht löschen",
       "suspend": "Autor sperren",
+      "res_dismissed": "Verworfen",
+      "res_deleted": "Nachricht gelöscht",
+      "res_suspended": "Autor gesperrt",
       "suspended": "Gesperrte Konten",
       "lift": "Sperre aufheben",
       "resolved": "Erledigt",
@@ -1364,7 +1361,7 @@
       "general": "Allgemein",
       "membership": "Mitgliedschaft",
       "text": "Text",
-      "voice": "Sprache",
+      "voice": "Sprachchat",
       "advanced": "Erweitert"
     },
     "chan": {
@@ -1389,7 +1386,7 @@
     },
     "perm": {
       "administrator_hint": "Jede Berechtigung und jeder Kanal. Vergib sie mit Bedacht.",
-      "view_channel_hint": "Kanäle sehen und ihre Nachrichten lesen. In einem Kanal ausgeschaltet, wird er privat.",
+      "view_channels_hint": "Kanäle sehen und ihre Nachrichten lesen. In einem Kanal ausgeschaltet, wird er privat.",
       "manage_space_hint": "Den Space umbenennen, sein Symbol ändern, die Einladungen aller sehen und widerrufen.",
       "manage_roles_hint": "Rollen unterhalb der eigenen höchsten Rolle erstellen, bearbeiten und vergeben.",
       "manage_channels_hint": "Kanäle und Kategorien erstellen, bearbeiten, sortieren und löschen.",

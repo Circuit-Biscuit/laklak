@@ -10,7 +10,7 @@
 ### Yeni
 
 - **Laklak artık Türkçe ve Almanca konuşuyor.** Ayarlar › Dil (ya da giriş sayfasındaki küre) uygulamayı İngilizce,
-  Türkçe ve Deutsch arasında değiştirir; Almanca hâlâ beta. Yenilikler de çevrildi, eski sürümler İngilizce kalır.
+  Türkçe ve Almanca arasında değiştirir; Almanca hâlâ beta. Yenilikler de çevrildi, eski sürümler İngilizce kalır.
 - **Güncellemeden sonra Yenilikler.** Laklak güncellenince, en son kullandığın sürümden beri neyin değiştiğini
   gösteren bir pencere açılır. "Güncellemelerden sonra bunu gösterme"yi işaretlersen durur. Ayarlar › Yenilikler
   tekrar açar ve her sürümü satır satır listeler: ayrıntı için bir satıra, ya da oraya gitmek için ayarların altındaki
@@ -23,9 +23,9 @@
   tıklarsan ping, paket kaybı, jitter, ne gönderip aldığın ve ayrıntıları hata bildirimleri için kopyalayan bir düğme
   çıkar. Başkaları, kutucuğunda yalnızca hattın kötüyse bir rozet görür.
 - **Ekran paylaşımlarını istediğinde izle.** Aramandaki paylaşım, Yayını izle'ye tıklayana kadar bir kart olarak durur
-  ve o zamana dek hiçbir şey inmez; Bırak sağ üsttedir. Biri yayına başlayınca kısa bir ses duyar ve İzle düğmeli bir
+  ve o zamana dek hiçbir şey inmez; İzlemeyi bırak sağ üsttedir. Biri yayına başlayınca kısa bir ses duyar ve İzle düğmeli bir
   kart görürsün. İkisi de Ayarlar › Ses ve görüntü'de birer anahtardır: "Ekran paylaşımlarını otomatik aç" (varsayılan
-  kapalı) ve "Biri yayına başlayınca haber ver".
+  kapalı) ve "Biri yayın açtığında haber ver".
 - **Cihazları olduğun yerden değiştir:** ses kartındaki mikrofon, kulaklık ya da kamera düğmesine sağ tıkla (telefonda
   basılı tut); cihazları, canlı mikrofon seviyesini, gürültü engellemeyi, genel ses seviyeni ve kamera kalitesini
   görürsün. Düz tık yine sessize alır, sağırlaştırır ya da kamerayı açar.
@@ -40,9 +40,9 @@
 - **Moderatörler birini herkes için susturabilir ya da aramadan çıkarabilir** (yeni Üyeleri sustur ve Üyeleri taşı
   izinleri); susturma, bir moderatör kaldırana kadar sürer.
 - **Bir mesajın bağlantısını kopyala.** Mesaja sağ tık › Mesaj Bağlantısını Kopyala. Sohbette bağlantıya tıklamak ya
-  da tarayıcıda açmak seni doğrudan mesaja götürür.
+  da tarayıcıda açmak seni özel mesaja götürür.
 - **Favoriler.** Kanala sağ tık › Favorilere Ekle onu alanının en üstüne koyar. Ayarlar › Bildirimler › Yalnızca
-  favoriler bildirsin diğer kanalları sessiz tutar: okunmamışları yine gösterirler, doğrudan mesajlar ve @bahsetmeler
+  favoriler bildirsin diğer kanalları sessiz tutar: okunmamışları yine gösterirler, özel mesajlar ve @bahsetmeler
   her zaman ulaşır. Hesabına kaydedilir, telefonun ve bilgisayarın aynı olur.
 - **Bağlantı önizlemesini kaldır.** Kendi mesajına sağ tık › Bağlantı Önizlemesini Kaldır, önizlemeleri kalıcı olarak
   gizler; düzenlesen de geri gelmez.
@@ -53,7 +53,7 @@
   duyuru kanalıdır ve eskisi gibi çalışır.
 - **Bot tuzağı.** Kanalı düzenle › Bot tuzağı bir kanalı spam botları için tuzağa çevirir: orada yazan hemen banlanır
   ve son bir saatteki mesajları silinir. Mesajları yönetme izni olanlar asla yakalanmaz. Kanal bir uyarı işareti, bir
-  banner ve mesaj kutusunda bir uyarı alır, uygulama yazmadan önce sorar. Yakalananlar Alan ayarları › Banlar'da
+  banner ve mesaj kutusunda bir uyarı alır, uygulama yazmadan önce sorar. Yakalananlar Alan ayarları › Yasaklılar'da
   görünür, Banı kaldır her zamanki gibi çalışır.
 - **Yavaş mod.** Kanalı düzenle › Yavaş mod, insanları mesajlar arasında 5 saniyeden bir saate kadar bekletir; mesaj
   kutusu ne kadar kaldığını gösterir. Mesajları yönetme izni olanlar yavaşlatılmaz.
