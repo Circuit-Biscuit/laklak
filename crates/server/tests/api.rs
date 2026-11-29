@@ -1494,7 +1494,7 @@ async fn privacy() {
     assert_eq!(send(&ta, d_ab, "hey bob").await.0, StatusCode::OK, "she can still write");
     assert_eq!(send(&tb, d_ab, "hi").await.0, StatusCode::OK, "chats you already have stay open");
 
-    put(&ta, json!({"dm_blocked_spaces": [s1]})).await;
+    put(&ta, json!({"dm_from": "spaces", "dm_blocked_spaces": [s1]})).await;
     let (s, e) = dm(&tc, json!([alice])).await;
     assert_eq!(
         (s, e["error"].as_str()),
@@ -1507,12 +1507,32 @@ async fn privacy() {
     let ring = format!("/api/channels/{d_ab}/ring");
     let (s, e) = call(&app, "POST", &ring, Some(&tb), None).await;
     assert_eq!((s, e["code"].as_str()), (StatusCode::FORBIDDEN, Some("call_closed")));
-    put(&ta, json!({})).await;
-    assert_eq!(call(&app, "POST", &ring, Some(&tb), None).await.0, StatusCode::NO_CONTENT, "{{}} = today's rules");
+    put(&ta, json!({"dm_from": "spaces", "calls_from": "same", "dm_blocked_spaces": []})).await;
+    assert_eq!(call(&app, "POST", &ring, Some(&tb), None).await.0, StatusCode::NO_CONTENT, "defaults = today's rules");
     // Settings of the wrong type are ignored (today's rules), never a 500 for the people who message you.
     put(&ta, json!({"dm_from": false, "calls_from": 0, "dm_blocked_spaces": "1,2"})).await;
     assert_eq!(send(&tb, d_ab, "still fine").await.0, StatusCode::OK);
     assert_eq!(dm(&tc, json!([alice])).await.0, StatusCode::OK);
     assert_eq!(call(&app, "POST", &ring, Some(&tb), None).await.0, StatusCode::NO_CONTENT);
+
+    // Starting a call in an empty DM doesn't get round "Nobody" (its call message would make the chat "existing").
+    let d_ac = dm(&tc, json!([alice])).await.1["id"].as_i64().unwrap();
+    put(&ta, json!({"dm_from": "nobody"})).await;
+    let join = json!({"sdp": "", "tracks": {}, "muted": false, "deafened": false});
+    let (s, e) = call(&app, "POST", &format!("/api/channels/{d_ac}/voice"), Some(&tc), Some(join)).await;
+    assert_eq!((s, e["code"].as_str()), (StatusCode::FORBIDDEN, Some("call_closed")));
+    // An older app saves only the keys it knows; the privacy settings stay.
+    put(&ta, json!({"recent_emoji": ["x"]})).await;
+    let (s, e) = send(&tc, d_ac, "hi").await;
+    assert_eq!((s, e["code"].as_str()), (StatusCode::FORBIDDEN, Some("dm_closed")));
+
+    // No privacy settings, no shared space any more, empty DM: the first message still goes through.
+    let (td, _) = signup(&app, "dave", "Dave").await;
+    let (te, erin) = signup(&app, "erin", "Erin").await;
+    let s3 = space("s3", vec![td.clone(), te.clone()]).await;
+    let d_de = dm(&td, json!([erin])).await.1["id"].as_i64().unwrap();
+    let (s, _) = call(&app, "DELETE", &format!("/api/spaces/{s3}/members/{erin}"), Some(&te), None).await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    assert_eq!(send(&td, d_de, "hi erin").await.0, StatusCode::OK);
     let _ = std::fs::remove_dir_all(data);
 }

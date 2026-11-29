@@ -14,7 +14,7 @@
 
 - **Search API filters:** `/api/search` also takes `has` (image, file, link, video), `mentions` (a user id), `pinned=true`, and `since` / `until` (unix ms); `q` understands "quoted phrases" and -word. `before` is still the paging cursor.
 - **Migration 0015** adds `members.avatar_id` and `members.about` (profile per space). `Member` and `PATCH /api/spaces/{id}/members/{user}` gain `avatar` and `about`.
-- **Privacy is enforced by the server:** the synced settings `dm_from`, `calls_from` and `dm_blocked_spaces` are checked when a DM is opened, on its first message and on rings; refusals are 403 with `code` `dm_closed` or `call_closed`. Without them (older apps) nothing changes.
+- **Privacy is enforced by the server:** the synced settings `dm_from`, `calls_from` and `dm_blocked_spaces` are checked when a DM is opened, on its first message, on rings and when starting a 1:1 call; refusals are 403 with `code` `dm_closed` or `call_closed`. Saving settings now keeps the keys an app doesn't send, so older apps no longer erase settings they don't know; accounts without these keys keep today's rules.
 
 ## [0.13.3] — 2026-11-28
 

@@ -166,6 +166,15 @@ pub async fn join(
     if !acc.has(perm::CONNECT) {
         return Err(forbidden("you don't have permission to join calls here"));
     }
+    // Starting a 1:1 call follows the other person's privacy settings, as ringing does (its call message would
+    // otherwise make the chat "existing"); answering their call stays open.
+    if acc.ch.kind == laklak_proto::ChannelKind::Dm
+        && let Some(&other) = acc.ch.recipients.iter().find(|&&u| u != me)
+        && !st.voice.states.lock().unwrap().get(&other).is_some_and(|e| e.state.channel_id == ch)
+        && let Some(line) = crate::moderation::refusal(&st, me, other, true, acc.ch.last_message_id.is_some()).await?
+    {
+        return Err(crate::moderation::closed("call_closed", line));
+    }
     if req.tracks.len() > 8 || req.tracks.keys().any(|m| m.is_empty() || m.len() > 16) {
         return Err(bad("bad track list"));
     }

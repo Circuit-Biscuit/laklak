@@ -821,8 +821,21 @@ pub async fn delete_me(
 pub async fn put_settings(
     State(st): State<St>,
     auth: Auth,
-    Json(v): Json<serde_json::Value>,
+    Json(mut v): Json<serde_json::Value>,
 ) -> R<StatusCode> {
+    // Keep stored keys the app didn't send: older apps drop settings they don't know (privacy, newer tracks') and
+    // would otherwise erase them on every save. Shallow on purpose, so a map setting can still lose a key.
+    if let Some(new) = v.as_object_mut() {
+        let old: String = sqlx::query_scalar("SELECT settings FROM users WHERE id = ?")
+            .bind(auth.user)
+            .fetch_one(&st.db)
+            .await?;
+        if let Ok(serde_json::Value::Object(old)) = serde_json::from_str(&old) {
+            for (k, val) in old {
+                new.entry(k).or_insert(val);
+            }
+        }
+    }
     let text = v.to_string();
     if text.len() > 64 * 1024 {
         return Err(bad("settings are larger than 64 KB"));
