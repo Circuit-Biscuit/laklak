@@ -4,6 +4,7 @@ use leptos::prelude::*;
 use laklak_proto::*;
 
 use super::icons::Icon;
+use crate::i18n::{t, text, use_i18n};
 use crate::store::store;
 use crate::voice;
 
@@ -37,14 +38,15 @@ pub fn height(user: Id) -> i32 {
     26 + 50 + if sharing { 76 } else { 0 } + 36 + 9 + if mute || mv { 28 + 34 * (mute as i32 + mv as i32) + 9 } else { 0 }
 }
 
+/// `label` is an i18n key.
 #[component]
 fn VolumeSlider(label: &'static str, user: Id, stream: bool) -> impl IntoView {
     let s = store();
     let get = move || s.settings.with(|st| *(if stream { &st.stream_volumes } else { &st.user_volumes }).get(&user).unwrap_or(&100));
     view! {
-        <div class="pm-head">{label}</div>
+        <div class="pm-head">{move || text(label, &[])}</div>
         <div class="slider-row">
-            <input type="range" aria-label=label min="0" max="200" step="5" list="vol-ticks" prop:value=move || get().to_string()
+            <input type="range" aria-label=move || text(label, &[]) min="0" max="200" step="5" list="vol-ticks" prop:value=move || get().to_string()
                 on:input=move |e| {
                     let v = event_target_value(&e).parse().unwrap_or(100);
                     s.settings.update(|st| { (if stream { &mut st.stream_volumes } else { &mut st.user_volumes }).insert(user, v); });
@@ -59,35 +61,36 @@ fn VolumeSlider(label: &'static str, user: Id, stream: bool) -> impl IntoView {
 #[component]
 pub fn CallControls(user: Id) -> impl IntoView {
     let s = store();
+    let i18n = use_i18n();
     let (space, can_mute, can_move) = mod_rights(user);
     let muted = move || s.settings.with(|st| st.local_mutes.contains(&user));
     let sharing = move || s.voice.with(|v| v.get(&user).is_some_and(|v| v.screen));
     let server_muted = move || s.voice.with(|v| v.get(&user).is_some_and(|v| v.server_muted));
     view! {
         <datalist id="vol-ticks"><option value="100"></option></datalist>
-        <div class="pm-head">"In your call"</div>
-        <VolumeSlider label="User volume" user=user stream=false/>
-        <Show when=sharing><VolumeSlider label="Stream volume" user=user stream=true/></Show>
+        <div class="pm-head">{t!(i18n, volume.in_call)}</div>
+        <VolumeSlider label="volume.user" user=user stream=false/>
+        <Show when=sharing><VolumeSlider label="volume.stream" user=user stream=true/></Show>
         <button class="menu-item" aria-pressed=move || muted().to_string() on:click=move |_| s.update_settings(|st| {
             if st.local_mutes.contains(&user) { st.local_mutes.retain(|&x| x != user) } else { st.local_mutes.push(user) }
         })>
-            <Icon name="speaker-off" size=16/>"Mute"
+            <Icon name="speaker-off" size=16/>{t!(i18n, volume.mute)}
             {move || muted().then(|| view! { <span class="pm-check"><Icon name="check" size=16/></span> })}
         </button>
         {space.filter(|_| can_mute || can_move).map(|sp| view! {
             <div class="menu-sep"></div>
-            <div class="pm-head">"Moderator"</div>
+            <div class="pm-head">{t!(i18n, volume.moderator)}</div>
             {can_mute.then(|| view! {
                 <button class="menu-item" on:click=move |_| {
                     s.menu.set(None);
                     voice::server_mute(sp, user, !server_muted());
-                }>{move || if server_muted() { "Unmute for everyone" } else { "Mute for everyone" }}</button>
+                }>{move || text(if server_muted() { "volume.unmute_all" } else { "volume.mute_all" }, &[])}</button>
             })}
             {can_move.then(|| view! {
                 <button class="menu-item danger" on:click=move |_| {
                     s.menu.set(None);
                     voice::disconnect_user(sp, user);
-                }>"Disconnect"</button>
+                }>{t!(i18n, volume.disconnect)}</button>
             })}
         })}
         <div class="menu-sep"></div>

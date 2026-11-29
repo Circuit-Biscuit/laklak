@@ -6,17 +6,29 @@ use wasm_bindgen::JsCast;
 
 use super::call::PRESETS;
 use super::icons::Icon;
+use crate::i18n::{self, text, upper, t, use_i18n};
 use crate::store::{MenuItem, Modal, StreamPrefs, store};
 use crate::voice;
 
 /// "1080p · 15 fps"
 pub fn preset_line(height: u32, fps: u32) -> String {
-    if height == 0 { format!("Source · {fps} fps") } else { format!("{height}p · {fps} fps") }
+    let fps = fps.to_string();
+    if height == 0 { text("share.source_line", &[("fps", &fps)]) } else { text("share.height_line", &[("height", &height.to_string()), ("fps", &fps)]) }
 }
 
 /// The name of a saved preset: "My 1440p".
 fn custom_name(p: &StreamPrefs) -> String {
-    if p.height == 0 { "My Source".into() } else { format!("My {}p", p.height) }
+    if p.height == 0 { text("share.my_source", &[]) } else { text("share.my_height", &[("height", &p.height.to_string())]) }
+}
+
+/// The built-in presets' names (from `call::PRESETS`, English) in the language shown now.
+fn preset_name(name: &str) -> String {
+    match name {
+        "Text & detail" => text("share.preset_text", &[]),
+        "Smooth gaming" => text("share.preset_game", &[]),
+        "Low bandwidth" => text("share.preset_low", &[]),
+        other => other.to_string(),
+    }
 }
 
 /// The same look and feel, whatever the sound switch says.
@@ -47,7 +59,7 @@ pub fn ShareButton(class: &'static str, size: u32) -> impl IntoView {
     };
     view! {
         <button class=class class:on=screen class:open=move || open.get().is_some()
-            title=move || if screen() { "Your stream: quality, sound, stop" } else { "Share your screen" } on:click=click>
+            title=move || text(if screen() { "share.title_live" } else { "share.title_start" }, &[]) on:click=click>
             <Icon name="screen" size=size/>
         </button>
         {move || open.get().map(|style| view! { <ShareMenu style open/> })}
@@ -57,6 +69,7 @@ pub fn ShareButton(class: &'static str, size: u32) -> impl IntoView {
 #[component]
 fn ShareMenu(style: String, open: RwSignal<Option<String>>) -> impl IntoView {
     let s = store();
+    let i18n = use_i18n();
     let close = move || open.set(None);
     let cur = move || s.prefs.with(|p| p.stream.clone());
     let pick = move |p: StreamPrefs| {
@@ -78,13 +91,13 @@ fn ShareMenu(style: String, open: RwSignal<Option<String>>) -> impl IntoView {
         }
     };
     let watching = move || s.call.with(|c| c.channel).map(|ch| voice::watchers(ch, s.me_id())).unwrap_or(0);
-    let row = move |name: String, p: StreamPrefs| {
+    let row = move |name: Box<dyn Fn() -> String + Send + Sync>, p: StreamPrefs| {
         let q = p.clone();
         let on = Memo::new(move |_| same(&q, &cur()));
-        let line = preset_line(p.height, p.fps);
+        let (height, fps) = (p.height, p.fps);
         view! {
             <button class="pm-item" class:active=on on:click=move |_| pick(p.clone())>
-                <span class="pm-text"><b class="ellipsis">{name}</b><span class="ellipsis">{line}</span></span>
+                <span class="pm-text"><b class="ellipsis">{move || name()}</b><span class="ellipsis">{move || preset_line(height, fps)}</span></span>
                 {move || on.get().then(|| view! { <span class="pm-check"><Icon name="check" size=16/></span> })}
             </button>
         }
@@ -93,29 +106,29 @@ fn ShareMenu(style: String, open: RwSignal<Option<String>>) -> impl IntoView {
         <div class="pm-backdrop" on:click=move |_| close() on:contextmenu=move |e| { e.prevent_default(); close(); }></div>
         <div class="preset-menu share-menu" node_ref=root tabindex="-1" on:keydown=keys
             style=style>
-            <div class="pm-head share-head"><b>"Your stream"</b><span class="live">"LIVE"</span>
-                <span class="grow"></span>{move || format!("{} watching", watching())}</div>
+            <div class="pm-head share-head"><b>{t!(i18n, share.your_stream)}</b><span class="live">{move || upper(&text("share.live", &[]), i18n::current())}</span>
+                <span class="grow"></span>{move || text("share.watching", &[("count", &watching().to_string())])}</div>
             {PRESETS.iter().map(|&(name, _, height, fps, motion)| {
-                row(name.into(), StreamPrefs { height, fps, motion, kbps: 0, audio: true })
+                row(Box::new(move || preset_name(name)), StreamPrefs { height, fps, motion, kbps: 0, audio: true })
             }).collect_view()}
             {move || s.settings.with(|st| st.share_presets.clone()).into_iter().map(|p| {
                 let gone = p.clone();
                 view! {
                     <div on:contextmenu=move |e| {
                         let gone = gone.clone();
-                        s.open_menu(&e, vec![Some(MenuItem::new("Delete preset", move || {
+                        s.open_menu(&e, vec![Some(MenuItem::new(text("share.delete_preset", &[]), move || {
                             s.update_settings(|st| st.share_presets.retain(|q| !same(q, &gone)));
                         }).danger())]);
-                    }>{row(custom_name(&p), p)}</div>
+                    }>{row({ let p = p.clone(); Box::new(move || custom_name(&p)) }, p)}</div>
                 }
             }).collect_view()}
             <div class="pm-sep"></div>
             <button class="pm-link" on:click=move |_| {
                 let now = cur();
                 s.update_settings(|st| if !st.share_presets.iter().any(|q| same(q, &now)) { st.share_presets.push(now) });
-            }><Icon name="plus" size=14/>"Save current as preset"</button>
+            }><Icon name="plus" size=14/>{t!(i18n, share.save_preset)}</button>
             <label class="pm-item">
-                <span class="pm-text"><b>"Share sound"</b></span>
+                <span class="pm-text"><b>{t!(i18n, share.sound)}</b></span>
                 <input type="checkbox" class="switch" prop:checked=move || cur().audio
                     on:change=move |e| {
                         let on = event_target_checked(&e);
@@ -127,13 +140,13 @@ fn ShareMenu(style: String, open: RwSignal<Option<String>>) -> impl IntoView {
             {move || {
                 voice::tracks_version().get();
                 (cur().audio && !voice::has("local:screen_audio")).then(|| view! {
-                    <p class="muted small pm-note">"This share started without sound. "
-                        <button class="btn link" on:click=move |_| { close(); voice::share_screen(true); }>"Share again with sound"</button></p>
+                    <p class="muted small pm-note">{t!(i18n, share.no_sound)}" "
+                        <button class="btn link" on:click=move |_| { close(); voice::share_screen(true); }>{t!(i18n, share.again)}</button></p>
                 })
             }}
             <div class="pm-sep"></div>
-            <button class="pm-link" on:click=move |_| { close(); s.modal.set(Some(Modal::GoLive)); }>"Resolution, frame rate, bitrate…"</button>
-            <button class="pm-link danger" on:click=move |_| { close(); voice::screen_button(); }>"Stop sharing"</button>
+            <button class="pm-link" on:click=move |_| { close(); s.modal.set(Some(Modal::GoLive)); }>{t!(i18n, share.more)}</button>
+            <button class="pm-link danger" on:click=move |_| { close(); voice::screen_button(); }>{t!(i18n, share.stop)}</button>
         </div>
     }
 }

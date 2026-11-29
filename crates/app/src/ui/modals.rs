@@ -7,7 +7,7 @@ use laklak_proto::*;
 
 use super::icons::Icon;
 use super::{Avatar, chat, settings};
-use crate::i18n::fold;
+use crate::i18n::{self, fold, t, text, upper, use_i18n};
 use crate::store::{Modal, open_channel, store};
 use crate::{api, changelog, util};
 
@@ -81,25 +81,24 @@ pub fn whats_new_on_start() {
 /// What changed since `seen`: newest version open, older ones folded. Closing in any way marks this version seen.
 #[component]
 fn WhatsNew(seen: String) -> impl IntoView {
+    let i18n = use_i18n();
     let s = store();
     on_cleanup(|| util::storage_set(changelog::SEEN_KEY, VERSION));
     let releases = changelog::since(changelog::parse(changelog::TEXT), &seen, VERSION);
-    let updates = match releases.len() {
-        1 => "One update".to_string(),
-        n => format!("{n} updates"),
-    };
+    let n = releases.len();
     view! {
-        <h2><Icon name="star"/>{format!("What's new in Laklak {VERSION}")}
-            <button class="icon-btn wn-x" title="Close (Esc)" on:click=|_| close()><Icon name="x"/></button></h2>
-        <p class="modal-text">{format!("You were on {seen}. {updates} since then.")}</p>
+        <h2><Icon name="star"/>{move || text("modals.wn.title", &[("version", VERSION)])}
+            <button class="icon-btn wn-x" title=move || text("modals.wn.close", &[]) on:click=|_| close()><Icon name="x"/></button></h2>
+        <p class="modal-text">{move || util::plural(i18n::current(), "modals.wn.since", n, &[("seen", &seen)])}</p>
         {releases.into_iter().enumerate().map(|(i, r)| {
             let count = r.sections.iter().map(|x| x.entries.len()).sum::<usize>();
+            let iso = r.date.clone();
             view! {
                 <details class="wn-release" open=i == 0>
                     <summary>
                         <b class="wn-ver">{r.version}</b>
-                        <span class="muted small">{format!("{} · {count} changes", changelog::date(&r.date))}</span>
-                        {(i == 0).then(|| view! { <span class="wn-new">"New"</span> })}
+                        <span class="muted small">{move || util::plural(i18n::current(), "modals.wn.meta", count, &[("date", &changelog::date(&iso))])}</span>
+                        {(i == 0).then(|| view! { <span class="wn-new">{t!(i18n, modals.wn.new)}</span> })}
                         <Icon name="chevron" size=16/>
                     </summary>
                     {r.sections.into_iter().map(|x| view! {
@@ -115,9 +114,9 @@ fn WhatsNew(seen: String) -> impl IntoView {
             <label class="check wn-off">
                 <input type="checkbox" prop:checked=move || !s.settings.with(|x| x.whats_new)
                     on:change=move |e| { let off = event_target_checked(&e); s.update_settings(|x| x.whats_new = !off) }/>
-                "Don't show this after updates"
+                {t!(i18n, modals.wn.off)}
             </label>
-            <button class="btn primary" autofocus=true on:click=|_| close()>"Got it"</button>
+            <button class="btn primary" autofocus=true on:click=|_| close()>{t!(i18n, modals.wn.got_it)}</button>
         </div>
     }
 }
@@ -125,6 +124,7 @@ fn WhatsNew(seen: String) -> impl IntoView {
 /// Your nickname, picture, About me and status in one space, with a preview; blank keeps your main ones.
 #[component]
 fn SpaceProfile(space: Id) -> impl IntoView {
+    let i18n = use_i18n();
     let s = store();
     let me = s.me_id();
     let (nick0, about0, status0, pic0) =
@@ -190,27 +190,27 @@ fn SpaceProfile(space: Id) -> impl IntoView {
             match api::call::<_, ()>("PATCH", &format!("/api/spaces/{space}/members/{me}"), &body).await {
                 Ok(()) => {
                     close();
-                    store().toast("Space profile saved.", false);
+                    store().toast(text("modals.sp.saved", &[]), false);
                 }
                 Err(e) => store().error(e),
             }
         });
     };
     view! {
-        <h2>{format!("Your profile in {space_name}")}</h2>
-        <p class="modal-text">"Only people in this space see these. Leave a field empty to use your main profile."</p>
+        <h2>{let n = space_name.clone(); move || text("modals.sp.title", &[("space", &n)])}</h2>
+        <p class="modal-text">{t!(i18n, modals.sp.note)}</p>
         <div class="space-profile">
             <form class="form" on:submit=save>
                 <div class="space-profile-pic">
                     {face(64)}
-                    <label class="btn small">"Change avatar"<input type="file" accept="image/*" class="hidden" on:change=pick/></label>
-                    <button type="button" class="btn link small" on:click=move |_| use_main()>"Use main avatar"</button>
+                    <label class="btn small">{t!(i18n, modals.sp.change_avatar)}<input type="file" accept="image/*" class="hidden" on:change=pick/></label>
+                    <button type="button" class="btn link small" on:click=move |_| use_main()>{t!(i18n, modals.sp.use_main_avatar)}</button>
                 </div>
-                <label>"Nickname"<input maxlength="32" node_ref=first placeholder=name
+                <label>{t!(i18n, modals.sp.nickname)}<input maxlength="32" node_ref=first placeholder=name
                     prop:value=move || nick.get() on:input=move |e| nick.set(event_target_value(&e))/></label>
-                <label>"About me"<textarea rows="4" maxlength="190" placeholder=main_about
+                <label>{t!(i18n, modals.sp.about)}<textarea rows="4" maxlength="190" placeholder=main_about
                     prop:value=move || about.get() on:input=move |e| about.set(event_target_value(&e))></textarea></label>
-                <label>"Status in this space"<input maxlength="128" placeholder=main_status.unwrap_or_else(|| "No status".into())
+                <label>{t!(i18n, modals.sp.status)}<input maxlength="128" placeholder=main_status.unwrap_or_else(|| text("modals.sp.no_status", &[]))
                     prop:value=move || status.get() on:input=move |e| status.set(event_target_value(&e))/></label>
                 <div class="modal-foot">
                     <button type="button" class="btn link" on:click=move |_| {
@@ -218,22 +218,22 @@ fn SpaceProfile(space: Id) -> impl IntoView {
                         about.set(String::new());
                         status.set(String::new());
                         use_main();
-                    }>"Reset to main profile"</button>
-                    <button class="btn primary" type="submit" prop:disabled=move || uploading.get()>"Save"</button>
+                    }>{t!(i18n, modals.sp.reset)}</button>
+                    <button class="btn primary" type="submit" prop:disabled=move || uploading.get()>{t!(i18n, modals.save)}</button>
                 </div>
             </form>
             <div>
-                <div class="profile-label">"Preview"</div>
+                <div class="profile-label">{t!(i18n, modals.sp.preview)}</div>
                 <div class="profile preview">
                     <div class="profile-banner" style:background=util::avatar_color(me)></div>
                     <div class="profile-avatar">{face(80)}</div>
                     <div class="profile-body">
                         <div class="profile-name">{shown_name}</div>
-                        <div class="profile-username">{format!("{username} · in {space_name}")}</div>
+                        <div class="profile-username">{move || text("modals.sp.in_space", &[("username", &username), ("space", &space_name)])}</div>
                         {move || Some(shown_status()).filter(|t| !t.is_empty()).map(|t| view! { <div class="profile-status">{t}</div> })}
                         {move || Some(shown_about()).filter(|t| !t.is_empty()).map(|t| view! {
                             <div class="profile-section">
-                                <div class="profile-label">"About me"</div>
+                                <div class="profile-label">{t!(i18n, modals.sp.about)}</div>
                                 <div class="profile-about">{crate::markdown::render(&t, None)}</div>
                             </div>
                         })}
@@ -246,6 +246,7 @@ fn SpaceProfile(space: Id) -> impl IntoView {
 
 #[component]
 fn Confirm(title: String, body: String, ok: String, action: crate::store::Action, focus_cancel: bool) -> impl IntoView {
+    let i18n = use_i18n();
     // The dialog is inserted after page load, so the HTML autofocus attribute does nothing: focus on mount.
     let cancel = NodeRef::<leptos::html::Button>::new();
     let okb = NodeRef::<leptos::html::Button>::new();
@@ -257,7 +258,7 @@ fn Confirm(title: String, body: String, ok: String, action: crate::store::Action
         <h2>{title}</h2>
         <p class="modal-text">{body}</p>
         <div class="modal-foot">
-            <button class="btn link" node_ref=cancel on:click=|_| close()>"Cancel"</button>
+            <button class="btn link" node_ref=cancel on:click=|_| close()>{t!(i18n, modals.cancel)}</button>
             <button class="btn danger" node_ref=okb on:click=move |_| { close(); action(); }>{ok}</button>
         </div>
     }
@@ -267,6 +268,7 @@ fn Confirm(title: String, body: String, ok: String, action: crate::store::Action
 /// the admin passes the password on, once.
 #[component]
 fn ResetPassword(user: Id) -> impl IntoView {
+    let i18n = use_i18n();
     let s = store();
     let name = s.user(user).map(|u| u.display_name).unwrap_or_default();
     let temp = RwSignal::new(None::<String>);
@@ -284,21 +286,21 @@ fn ResetPassword(user: Id) -> impl IntoView {
     };
     let copy = move |_| {
         util::copy_text(&temp.get_untracked().unwrap_or_default());
-        store().toast("Password copied", false);
+        store().toast(text("modals.rp.copied", &[]), false);
     };
     view! {
-        <h2>{format!("Reset {name}'s password")}</h2>
+        <h2>{move || text("modals.rp.title", &[("name", &name)])}</h2>
         <Show when=move || temp.get().is_some() fallback=move || view! {
-            <p class="modal-text">"For when they've lost theirs. You get a new, temporary password to give them, and they're signed out everywhere until they sign in with it."</p>
+            <p class="modal-text">{t!(i18n, modals.rp.intro)}</p>
             {move || error.get().map(|e| view! { <div class="form-error">{e}</div> })}
             <div class="modal-foot">
-                <button class="btn link" on:click=|_| close()>"Cancel"</button>
-                <button class="btn danger" disabled=move || busy.get() on:click=reset>"Reset password"</button>
+                <button class="btn link" on:click=|_| close()>{t!(i18n, modals.cancel)}</button>
+                <button class="btn danger" disabled=move || busy.get() on:click=reset>{t!(i18n, modals.rp.button)}</button>
             </div>
         }>
-            <p class="modal-text">"Send them this password. They sign in with their username and it, then can pick their own in Settings › My account. It isn't shown again."</p>
-            <div class="temp-password"><code>{move || temp.get()}</code><button class="btn" on:click=copy>"Copy"</button></div>
-            <div class="modal-foot"><button class="btn primary" on:click=|_| close()>"Done"</button></div>
+            <p class="modal-text">{t!(i18n, modals.rp.sent)}</p>
+            <div class="temp-password"><code>{move || temp.get()}</code><button class="btn" on:click=copy>{t!(i18n, modals.copy)}</button></div>
+            <div class="modal-foot"><button class="btn primary" on:click=|_| close()>{t!(i18n, modals.done)}</button></div>
         </Show>
     }
 }
@@ -307,10 +309,12 @@ fn ResetPassword(user: Id) -> impl IntoView {
 /// its author. The author isn't told who reported it.
 #[component]
 fn ReportDialog(channel: Id, message: Id) -> impl IntoView {
+    let i18n = use_i18n();
     let reason = RwSignal::new(String::new());
     let error = RwSignal::new(None::<String>);
     let busy = RwSignal::new(false);
-    let pick = move |r: &'static str| reason.set(r.to_string());
+    // `r` is an i18n key: the reason is sent in the language it was picked in.
+    let pick = move |r: &'static str| reason.set(text(r, &[]));
     let send = move |e: leptos::ev::SubmitEvent| {
         e.prevent_default();
         busy.set(true);
@@ -319,7 +323,7 @@ fn ReportDialog(channel: Id, message: Id) -> impl IntoView {
             match api::call::<_, ()>("POST", &format!("/api/channels/{channel}/messages/{message}/report"), &body).await {
                 Ok(()) => {
                     close();
-                    store().toast("Thanks. The server's admins will look at it.", false);
+                    store().toast(text("modals.report.thanks", &[]), false);
                 }
                 Err(e) => error.set(Some(e.message)),
             }
@@ -327,21 +331,21 @@ fn ReportDialog(channel: Id, message: Id) -> impl IntoView {
         });
     };
     view! {
-        <h2>"Report message"</h2>
-        <p class="modal-text">"The server's admins see a copy of the message and what you write here. Its author isn't told who reported it."</p>
+        <h2>{t!(i18n, modals.report.title)}</h2>
+        <p class="modal-text">{t!(i18n, modals.report.note)}</p>
         <form class="form" on:submit=send>
             <div class="report-reasons">
-                {["Spam or scam", "Harassment or hate", "Sexual or violent content", "Someone under 15", "Something else"].map(|r| view! {
-                    <button type="button" class="btn" class:active=move || reason.get() == r on:click=move |_| pick(r)>{r}</button>
+                {["modals.report.spam", "modals.report.harassment", "modals.report.explicit", "modals.report.minor", "modals.report.other"].map(|r| view! {
+                    <button type="button" class="btn" class:active=move || reason.get() == text(r, &[]) on:click=move |_| pick(r)>{move || text(r, &[])}</button>
                 }).to_vec()}
             </div>
-            <label>"What's wrong with it?"
+            <label>{t!(i18n, modals.report.what)}
                 <textarea required=true maxlength="1000" rows="3" prop:value=move || reason.get() on:input=move |e| reason.set(event_target_value(&e))></textarea>
             </label>
             {move || error.get().map(|e| view! { <div class="form-error">{e}</div> })}
             <div class="modal-foot">
-                <button type="button" class="btn link" on:click=|_| close()>"Cancel"</button>
-                <button class="btn danger" type="submit" disabled=move || busy.get() || reason.get().trim().is_empty()>"Report"</button>
+                <button type="button" class="btn link" on:click=|_| close()>{t!(i18n, modals.cancel)}</button>
+                <button class="btn danger" type="submit" disabled=move || busy.get() || reason.get().trim().is_empty()>{t!(i18n, modals.report.button)}</button>
             </div>
         </form>
     }
@@ -354,8 +358,9 @@ fn invite_code(s: &str) -> String {
 
 #[component]
 fn CreateSpace() -> impl IntoView {
+    let i18n = use_i18n();
     let s = store();
-    let name = RwSignal::new(format!("{}'s space", s.me.get_untracked().map(|u| u.display_name).unwrap_or_default()));
+    let name = RwSignal::new(text("modals.cs.default_name", &[("name", &s.me.get_untracked().map(|u| u.display_name).unwrap_or_default())]));
     let invite = RwSignal::new(String::new());
     let preview = RwSignal::new(None::<InvitePreview>);
     let error = RwSignal::new(None::<String>);
@@ -414,34 +419,37 @@ fn CreateSpace() -> impl IntoView {
         });
     };
     view! {
-        <h2>"Create a space"</h2>
-        <p class="modal-text">"A space is where your team talks: text channels, voice channels, and everyone in one place."</p>
+        <h2>{t!(i18n, modals.cs.title)}</h2>
+        <p class="modal-text">{t!(i18n, modals.cs.note)}</p>
         <form class="form" on:submit=create>
-            <label>"Space name"
+            <label>{t!(i18n, modals.cs.name)}
                 <input required=true maxlength="100" autofocus=true prop:value=move || name.get() on:input=move |e| name.set(event_target_value(&e))/>
             </label>
-            <button class="btn primary wide" type="submit" disabled=move || busy.get()>"Create"</button>
+            <button class="btn primary wide" type="submit" disabled=move || busy.get()>{t!(i18n, modals.create)}</button>
         </form>
-        <div class="or"><span>"or join one"</span></div>
+        <div class="or"><span>{t!(i18n, modals.cs.or_join)}</span></div>
         <form class="form" on:submit=join>
-            <label>"Invite link"
+            <label>{t!(i18n, modals.cs.invite_link)}
                 <input placeholder="https://chat.example.com/invite/AbC123" prop:value=move || invite.get()
                     on:input=move |e| invite.set(event_target_value(&e)) on:blur=move |_| look_up()/>
             </label>
-            {move || preview.get().map(|p| view! {
+            {move || preview.get().map(|p| {
+                let (online, members) = (p.online_count.to_string(), p.member_count as usize);
+                view! {
                 <div class="invite-preview">
                     <div class="space-initials big">{util::initials(&p.space_name)}</div>
-                    <div><b>{p.space_name}</b><div class="muted">{format!("{} online · {} members", p.online_count, p.member_count)}</div></div>
+                    <div><b>{p.space_name}</b><div class="muted">{move || util::plural(i18n::current(), "modals.cs.meta", members, &[("online", &online)])}</div></div>
                 </div>
-            })}
+            }})}
             {move || error.get().map(|e| view! { <div class="form-error">{e}</div> })}
-            <button class="btn wide" type="submit" disabled=move || busy.get() || invite.with(|i| i.trim().is_empty())>"Join space"</button>
+            <button class="btn wide" type="submit" disabled=move || busy.get() || invite.with(|i| i.trim().is_empty())>{t!(i18n, modals.cs.join)}</button>
         </form>
     }
 }
 
 #[component]
 fn InviteDialog(space: Id) -> impl IntoView {
+    let i18n = use_i18n();
     let s = store();
     let expiry = RwSignal::new(7 * 86_400u64);
     let uses = RwSignal::new(0u32);
@@ -464,30 +472,30 @@ fn InviteDialog(space: Id) -> impl IntoView {
         invite.get().map(|i| format!("{}/invite/{}", util::link_base(), i.code))
     };
     view! {
-        <h2>{move || format!("Invite people to {}", s.space(space).map(|s| s.name).unwrap_or_default())}</h2>
-        <p class="modal-text">"Send this link. New people can create an account with it (or sign in with Nextcloud) and land right here."</p>
+        <h2>{move || text("modals.inv.title", &[("space", &s.space(space).map(|s| s.name).unwrap_or_default())])}</h2>
+        <p class="modal-text">{t!(i18n, modals.inv.note)}</p>
         <div class="copy-row">
-            <input readonly=true prop:value=move || link().unwrap_or_else(|| "Creating link…".into())/>
+            <input readonly=true prop:value=move || link().unwrap_or_else(|| text("modals.inv.creating", &[]))/>
             <button class="btn primary" on:click=move |_| {
                 if let Some(l) = link() {
                     util::copy_text(&l);
                     copied.set(true);
                     set_timeout(move || copied.set(false), std::time::Duration::from_millis(1500));
                 }
-            }>{move || if copied.get() { "Copied" } else { "Copy" }}</button>
+            }>{move || text(if copied.get() { "modals.copied" } else { "modals.copy" }, &[])}</button>
         </div>
         <div class="row gap">
-            <label class="grow">"Expires after"
+            <label class="grow">{t!(i18n, modals.inv.expires)}
                 <select on:change=move |e| { expiry.set(event_target_value(&e).parse().unwrap_or(0)); make(); }>
-                    {[(1800u64, "30 minutes"), (3600, "1 hour"), (86_400, "1 day"), (604_800, "7 days"), (2_592_000, "30 days"), (0, "Never")].into_iter().map(|(v, l)| view! {
-                        <option value=v.to_string() selected=v == 604_800>{l}</option>
+                    {[(1800u64, "modals.inv.exp_30m"), (3600, "modals.inv.exp_1h"), (86_400, "modals.inv.exp_1d"), (604_800, "modals.inv.exp_7d"), (2_592_000, "modals.inv.exp_30d"), (0, "modals.inv.exp_never")].into_iter().map(|(v, l)| view! {
+                        <option value=v.to_string() selected=v == 604_800>{move || text(l, &[])}</option>
                     }).collect_view()}
                 </select>
             </label>
-            <label class="grow">"Max number of uses"
+            <label class="grow">{t!(i18n, modals.inv.max_uses)}
                 <select on:change=move |e| { uses.set(event_target_value(&e).parse().unwrap_or(0)); make(); }>
-                    {[(0u32, "No limit"), (1, "1 use"), (5, "5 uses"), (10, "10 uses"), (25, "25 uses"), (100, "100 uses")].into_iter().map(|(v, l)| view! {
-                        <option value=v.to_string()>{l}</option>
+                    {[0u32, 1, 5, 10, 25, 100].into_iter().map(|v| view! {
+                        <option value=v.to_string()>{move || if v == 0 { text("modals.inv.no_limit", &[]) } else { util::plural(i18n::current(), "modals.inv.uses", v as usize, &[]) }}</option>
                     }).collect_view()}
                 </select>
             </label>
@@ -497,6 +505,7 @@ fn InviteDialog(space: Id) -> impl IntoView {
 
 #[component]
 fn CreateChannel(space: Id, kind: ChannelKind, parent: Option<Id>) -> impl IntoView {
+    let i18n = use_i18n();
     let s = store();
     let pick = RwSignal::new((kind, ChannelType::Text));
     let name = RwSignal::new(String::new());
@@ -540,49 +549,63 @@ fn CreateChannel(space: Id, kind: ChannelKind, parent: Option<Id>) -> impl IntoV
         if pick.get().0 == ChannelKind::Text { channel_slug(&n) } else { n }
     };
     view! {
-        <h2>{if category { "Create category" } else { "Create channel" }}</h2>
-        {parent.and_then(|p| s.channel(p)).map(|p| view! { <p class="modal-text">{format!("in {}", p.name)}</p> })}
+        <h2>{move || text(if category { "modals.cc.title_category" } else { "modals.cc.title_channel" }, &[])}</h2>
+        {parent.and_then(|p| s.channel(p)).map(|p| view! { <p class="modal-text">{move || text("modals.cc.parent", &[("name", &p.name)])}</p> })}
         <form class="form" on:submit=submit>
             {(!category).then(|| view! {
-                <div class="kind-label">"Channel type"</div>
+                <div class="kind-label">{t!(i18n, modals.cc.channel_type)}</div>
                 <div class="kind-pick">
                     {[
-                        (ChannelKind::Text, ChannelType::Text, "hash", "Text", "Messages, images, GIFs, links"),
-                        (ChannelKind::Voice, ChannelType::Text, "speaker", "Voice", "Talk, video, screen share"),
-                        (ChannelKind::Text, ChannelType::Announcement, "megaphone", "Announcement", "Only roles you pick can post. Others read and react."),
-                        (ChannelKind::Text, ChannelType::Rules, "book", "Rules", "Read-only. New members see it first and tap “I've read it”."),
+                        (ChannelKind::Text, ChannelType::Text, "hash", "modals.cc.text", "modals.cc.text_sub"),
+                        (ChannelKind::Voice, ChannelType::Text, "speaker", "modals.cc.voice", "modals.cc.voice_sub"),
+                        (ChannelKind::Text, ChannelType::Announcement, "megaphone", "modals.cc.announcement", "modals.cc.announcement_sub"),
+                        (ChannelKind::Text, ChannelType::Rules, "book", "modals.cc.rules", "modals.cc.rules_sub"),
                     ].map(|(k, t, icon, title, sub)| view! {
                         <label class="kind" class:active=move || pick.get() == (k, t)>
                             <input type="radio" name="kind" checked=(kind, ChannelType::Text) == (k, t) on:change=move |_| pick.set((k, t))/>
-                            <Icon name=icon size=24/><div><b>{title}</b><div class="muted">{sub}</div></div>
+                            <Icon name=icon size=24/><div><b>{move || text(title, &[])}</b><div class="muted">{move || text(sub, &[])}</div></div>
                         </label>
                     })}
                 </div>
             })}
-            <label>{if category { "Category name" } else { "Channel name" }}
-                <input required=true maxlength="100" autofocus=true placeholder=if category { "Projects" } else { "new-channel" }
+            <label>{move || text(if category { "modals.cc.name_category" } else { "modals.cc.name_channel" }, &[])}
+                <input required=true maxlength="100" autofocus=true placeholder=move || text(if category { "modals.cc.ph_category" } else { "modals.cc.ph_channel" }, &[])
                     prop:value=move || name.get() on:input=move |e| name.set(event_target_value(&e))/>
             </label>
             <Show when=move || pick.get().0 == ChannelKind::Text && !name.with(|n| n.is_empty())>
-                <div class="muted small">{move || format!("Will be shown as #{}", shown())}</div>
+                <div class="muted small">{move || text("modals.cc.shown", &[("name", &shown())])}</div>
             </Show>
             <label class="check"><input type="checkbox" prop:checked=move || private.get() on:change=move |e| private.set(event_target_checked(&e))/>
-                <Icon name="lock" size=16/>{if category { " Private category — only chosen roles and members see it and its channels" } else { " Private channel — only chosen roles and members see it" }}</label>
+                <Icon name="lock" size=16/>{move || format!(" {}", text(if category { "modals.cc.private_category" } else { "modals.cc.private_channel" }, &[]))}</label>
             {move || error.get().map(|e| view! { <div class="form-error">{e}</div> })}
             <div class="modal-foot">
-                <button type="button" class="btn link" on:click=|_| close()>"Cancel"</button>
-                <button type="submit" class="btn primary">"Create"</button>
+                <button type="button" class="btn link" on:click=|_| close()>{t!(i18n, modals.cancel)}</button>
+                <button type="submit" class="btn primary">{t!(i18n, modals.create)}</button>
             </div>
         </form>
     }
 }
 
+/// Slow-mode steps: seconds and the i18n key of their label.
+const SLOW_KEYS: [(u32, &str); 8] = [(0, "modals.slow.off"), (5, "modals.slow.s5"), (10, "modals.slow.s10"), (30, "modals.slow.s30"), (60, "modals.slow.m1"), (300, "modals.slow.m5"), (900, "modals.slow.m15"), (3600, "modals.slow.h1")];
+
+/// The slow-mode delay as shown, in the language shown now.
+#[allow(dead_code)] // composer.rs still shows `SLOW_MODES`; it should call this instead
+pub fn slow_label(secs: u32) -> String {
+    match SLOW_KEYS.iter().find(|m| m.0 == secs) {
+        Some(m) => text(m.1, &[]),
+        None => text("modals.slow.other", &[("count", &secs.to_string())]),
+    }
+}
+
+/// English labels, kept for callers that haven't moved to `slow_label` yet.
 pub const SLOW_MODES: [(u32, &str); 8] = [(0, "Off"), (5, "5 seconds"), (10, "10 seconds"), (30, "30 seconds"), (60, "1 minute"), (300, "5 minutes"), (900, "15 minutes"), (3600, "1 hour")];
 
 #[component]
 fn EditChannel(id: Id) -> impl IntoView {
+    let i18n = use_i18n();
     let s = store();
-    let Some(c) = s.channel(id) else { return view! { <p>"Channel not found."</p> }.into_any() };
+    let Some(c) = s.channel(id) else { return view! { <p>{t!(i18n, modals.ec.not_found)}</p> }.into_any() };
     let name = RwSignal::new(c.name.clone());
     let topic = RwSignal::new(c.topic.clone());
     let ctype = RwSignal::new(c.channel_type);
@@ -629,65 +652,71 @@ fn EditChannel(id: Id) -> impl IntoView {
         }
     };
     view! {
-        <h2>{if category { "Edit category" } else { "Edit channel" }}</h2>
+        <h2>{move || text(if category { "modals.ec.title_category" } else { "modals.ec.title_channel" }, &[])}</h2>
         <form class="form" on:submit=save>
-            <label>"Name"<input required=true maxlength="100" prop:value=move || name.get() on:input=move |e| name.set(event_target_value(&e))/></label>
+            <label>{t!(i18n, modals.ec.name)}<input required=true maxlength="100" prop:value=move || name.get() on:input=move |e| name.set(event_target_value(&e))/></label>
             {(!category).then(|| view! {
-                <label>"Topic"<textarea rows="3" maxlength="1024" prop:value=move || topic.get() on:input=move |e| topic.set(event_target_value(&e))></textarea></label>
-                <label>"Category"
+                <label>{t!(i18n, modals.ec.topic)}<textarea rows="3" maxlength="1024" prop:value=move || topic.get() on:input=move |e| topic.set(event_target_value(&e))></textarea></label>
+                <label>{t!(i18n, modals.ec.category)}
                     <select on:change=move |e| parent.set(event_target_value(&e).parse().unwrap_or(0))>
-                        <option value="0" selected=c.parent_id.is_none()>"No category"</option>
+                        <option value="0" selected=c.parent_id.is_none()>{t!(i18n, modals.ec.no_category)}</option>
                         {cats.iter().map(|cat| view! { <option value=cat.id.to_string() selected=c.parent_id == Some(cat.id)>{cat.name.clone()}</option> }).collect_view()}
                     </select>
                 </label>
             })}
             {(c.kind == ChannelKind::Text && c.space_id.is_some()).then(|| view! {
-                <label>"Channel type"
+                <label>{t!(i18n, modals.cc.channel_type)}
                     <select on:change=move |e| ctype.set(match event_target_value(&e).as_str() { "announcement" => ChannelType::Announcement, "rules" => ChannelType::Rules, _ => ChannelType::Text })>
-                        <option value="text" selected=c.channel_type == ChannelType::Text>"Text"</option>
-                        <option value="announcement" selected=c.channel_type == ChannelType::Announcement>"Announcement"</option>
-                        <option value="rules" selected=c.channel_type == ChannelType::Rules>"Rules"</option>
+                        <option value="text" selected=c.channel_type == ChannelType::Text>{t!(i18n, modals.cc.text)}</option>
+                        <option value="announcement" selected=c.channel_type == ChannelType::Announcement>{t!(i18n, modals.cc.announcement)}</option>
+                        <option value="rules" selected=c.channel_type == ChannelType::Rules>{t!(i18n, modals.cc.rules)}</option>
                     </select>
                 </label>
             })}
             {(c.kind == ChannelKind::Text && c.space_id.is_some()).then(|| view! {
-                <label>"Slow mode"
+                <label>{t!(i18n, modals.ec.slow_mode)}
                     <select on:change=move |e| slow.set(event_target_value(&e).parse().unwrap_or(0))>
-                        {SLOW_MODES.iter().map(|&(n, l)| view! { <option value=n.to_string() selected=c.slow_mode == n>{l}</option> }).collect_view()}
+                        {SLOW_KEYS.iter().map(|&(n, l)| view! { <option value=n.to_string() selected=c.slow_mode == n>{move || text(l, &[])}</option> }).collect_view()}
                     </select>
                 </label>
             })}
             // Arming needs Ban members (server rule); an armed trap can always be switched off.
             {(c.kind == ChannelKind::Text && c.space_id.is_some() && (c.bot_trap || s.can_in(id, perm::BAN_MEMBERS))).then(|| view! {
-                {super::settings::switch("Bot trap", "Anyone who posts here is banned right away.", move || trap.get(), move |v| trap.set(v))}
+                <label class="switch-row">
+                    <div class="grow">
+                        <div class="switch-label">{t!(i18n, modals.ec.trap)}</div>
+                        <div class="muted small">{t!(i18n, modals.ec.trap_sub)}</div>
+                    </div>
+                    <input type="checkbox" class="switch" prop:checked=move || trap.get() on:change=move |e| trap.set(event_target_checked(&e))/>
+                </label>
                 <Show when=move || trap.get()>
                     <div class="trap-info">
-                        <div class="muted small">"What happens"</div>
-                        <div>"Ban and delete their messages from the last hour."</div>
-                        <div class="muted small">"Who is safe"</div>
-                        <div>"People with the "<b>"“Manage messages”"</b>" permission are never caught."</div>
+                        <div class="muted small">{t!(i18n, modals.ec.trap_what)}</div>
+                        <div>{t!(i18n, modals.ec.trap_what_text)}</div>
+                        <div class="muted small">{t!(i18n, modals.ec.trap_safe)}</div>
+                        <div>{t!(i18n, modals.ec.trap_safe_text)}</div>
                     </div>
                 </Show>
             })}
             {(c.space_id.is_some() && s.can_in(id, perm::MANAGE_ROLES)).then(|| view! {
                 <button type="button" class="btn" on:click=move |_| s.modal.set(Some(Modal::ChannelPermissions(id)))>
-                    <Icon name="lock" size=16/>" Permissions"
+                    <Icon name="lock" size=16/>" "{t!(i18n, modals.ec.permissions)}
                 </button>
             })}
             <div class="row gap">
-                <span class="muted small">"Order:"</span>
-                <button type="button" class="btn small" on:click=move |_| move_by(-1)>"Move up"</button>
-                <button type="button" class="btn small" on:click=move |_| move_by(1)>"Move down"</button>
+                <span class="muted small">{t!(i18n, modals.ec.order)}</span>
+                <button type="button" class="btn small" on:click=move |_| move_by(-1)>{t!(i18n, modals.ec.up)}</button>
+                <button type="button" class="btn small" on:click=move |_| move_by(1)>{t!(i18n, modals.ec.down)}</button>
             </div>
             {move || error.get().map(|e| view! { <div class="form-error">{e}</div> })}
             <div class="modal-foot">
                 <button type="button" class="btn danger-link" on:click=move |e| {
                     let items = super::menu::channel_menu(id);
                     if let Some(Some(del)) = items.into_iter().last() { let _ = e; (del.action)(); }
-                }>"Delete"</button>
+                }>{t!(i18n, modals.delete)}</button>
                 <span class="spacer"></span>
-                <button type="button" class="btn link" on:click=|_| close()>"Cancel"</button>
-                <button type="submit" class="btn primary">"Save"</button>
+                <button type="button" class="btn link" on:click=|_| close()>{t!(i18n, modals.cancel)}</button>
+                <button type="submit" class="btn primary">{t!(i18n, modals.save)}</button>
             </div>
         </form>
     }
@@ -704,6 +733,7 @@ enum Hit {
 
 #[component]
 fn QuickSwitcher() -> impl IntoView {
+    let i18n = use_i18n();
     let s = store();
     let q = RwSignal::new(String::new());
     let sel = RwSignal::new(0usize);
@@ -746,7 +776,7 @@ fn QuickSwitcher() -> impl IntoView {
         if !query.is_empty() && kind.is_none() {
             for p in s.prefs.with(|v| v.presets.clone()) {
                 let n = fold(&p.name);
-                let score = if n.starts_with(&query) { 48 } else if n.contains(&query) || "preset".starts_with(&query) { 18 } else { continue };
+                let score = if n.starts_with(&query) { 48 } else if n.contains(&query) || "preset".starts_with(&query) || fold(&text("presets.word", &[])).starts_with(&query) { 18 } else { continue };
                 out.push((score, Hit::Preset(p)));
             }
         }
@@ -763,7 +793,7 @@ fn QuickSwitcher() -> impl IntoView {
     };
     view! {
         <div class="switcher">
-            <input class="switcher-input" autofocus=true placeholder="Where would you like to go?"
+            <input class="switcher-input" autofocus=true placeholder=move || text("modals.qs.placeholder", &[])
                 prop:value=move || q.get()
                 on:input=move |e| { q.set(event_target_value(&e)); sel.set(0); }
                 on:keydown=move |e| {
@@ -775,16 +805,16 @@ fn QuickSwitcher() -> impl IntoView {
                         _ => {}
                     }
                 }/>
-            <div class="switcher-label">{move || if q.with(|q| q.is_empty()) { "UNREAD" } else { "RESULTS" }}</div>
+            <div class="switcher-label">{move || upper(&text(if q.with(|q| q.is_empty()) { "modals.qs.unread" } else { "modals.qs.results" }, &[]), i18n::current())}</div>
             <div class="switcher-list">
                 {move || hits().into_iter().enumerate().map(|(i, h)| {
                     let h2 = h.clone();
                     let (icon, label, sub) = match &h {
-                        Hit::Channel(c) if c.kind.is_dm() => ("at", s.channel_title(c), "Direct message".to_string()),
+                        Hit::Channel(c) if c.kind.is_dm() => ("at", s.channel_title(c), text("modals.qs.dm", &[])),
                         Hit::Channel(c) => (match c.kind { ChannelKind::Voice => "speaker", ChannelKind::Thread => "thread", _ => "hash" }, c.name.clone(),
                             c.space_id.and_then(|sp| s.space(sp)).map(|sp| sp.name).unwrap_or_default()),
                         Hit::User(u) => ("at", u.display_name.clone(), u.username.clone()),
-                        Hit::Preset(p) => ("headphones", p.name.clone(), format!("Device preset · {}", crate::presets::summary(p))),
+                        Hit::Preset(p) => ("headphones", p.name.clone(), text("modals.qs.preset", &[("summary", &crate::presets::summary(p))])),
                     };
                     let mentions = match &h { Hit::Channel(c) => s.mentions(c.id), _ => 0 };
                     view! {
@@ -803,43 +833,28 @@ fn QuickSwitcher() -> impl IntoView {
                     }
                 }).collect_view()}
             </div>
-            <div class="muted small switcher-tip">"Tip: start with # for channels or @ for people. Ctrl+K opens this anywhere."</div>
+            <div class="muted small switcher-tip">{t!(i18n, modals.qs.tip)}</div>
         </div>
     }
 }
 
 #[component]
 fn Shortcuts() -> impl IntoView {
-    let rows = [
-        ("Ctrl + K", "Quick switcher: jump to any channel, DM or person"),
-        ("Alt + ↑ / ↓", "Previous / next channel"),
-        ("Alt + Shift + ↑ / ↓", "Previous / next unread channel"),
-        ("Esc (in the message box)", "Mark channel as read / cancel reply"),
-        ("Shift + Esc", "Mark the whole space as read"),
-        ("↑ (empty message box)", "Edit your last message"),
-        ("Enter / Shift + Enter", "Send / new line"),
-        ("Tab", "Accept @mention, #channel or :emoji: suggestion"),
-        ("Alt + click a message", "Mark unread from there"),
-        ("Hold Shift on a message", "Quick pin and delete (no confirmation)"),
-        ("Shift + click an emoji", "Pick several emoji at once"),
-        ("Ctrl + Shift + M", "Mute / unmute"),
-        ("Ctrl + Shift + D", "Deafen / undeafen"),
-        ("Ctrl + P", "Pinned messages"),
-        ("Ctrl + F", "Search"),
-        ("Ctrl + ,", "Settings"),
-        ("Ctrl + /", "This list"),
-        ("@silent at the start", "Send without notifying anyone"),
-    ];
+    let i18n = use_i18n();
+    // Rows are `modals.sc.k{n}` (the keys) and `modals.sc.d{n}` (what they do).
     view! {
-        <h2>"Keyboard shortcuts"</h2>
+        <h2>{t!(i18n, modals.sc.title)}</h2>
         <div class="shortcuts">
-            {rows.into_iter().map(|(k, d)| view! { <div class="sc-row"><kbd>{k}</kbd><span>{d}</span></div> }).collect_view()}
+            {(1..=18).map(|n| view! {
+                <div class="sc-row"><kbd>{move || text(&format!("modals.sc.k{n}"), &[])}</kbd><span>{move || text(&format!("modals.sc.d{n}"), &[])}</span></div>
+            }).collect_view()}
         </div>
     }
 }
 
 #[component]
 fn NewDm() -> impl IntoView {
+    let i18n = use_i18n();
     let s = store();
     let q = RwSignal::new(String::new());
     let picked = RwSignal::new(Vec::<Id>::new());
@@ -870,9 +885,9 @@ fn NewDm() -> impl IntoView {
         });
     };
     view! {
-        <h2>"New message"</h2>
-        <p class="modal-text">"Pick one person for a direct message, or several for a group (up to 10)."</p>
-        <input class="wide-input" autofocus=true placeholder="Type a name" prop:value=move || q.get() on:input=move |e| q.set(event_target_value(&e))/>
+        <h2>{t!(i18n, modals.dm.title)}</h2>
+        <p class="modal-text">{t!(i18n, modals.dm.note)}</p>
+        <input class="wide-input" autofocus=true placeholder=move || text("modals.dm.placeholder", &[]) prop:value=move || q.get() on:input=move |e| q.set(event_target_value(&e))/>
         <div class="pick-list scroll">
             <For each=people key=|u| u.id let:u>
                 {
@@ -891,9 +906,9 @@ fn NewDm() -> impl IntoView {
             </For>
         </div>
         <div class="modal-foot">
-            <button class="btn link" on:click=|_| close()>"Cancel"</button>
+            <button class="btn link" on:click=|_| close()>{t!(i18n, modals.cancel)}</button>
             <button class="btn primary" disabled=move || picked.with(|p| p.is_empty()) on:click=create>
-                {move || if picked.with(|p| p.len() > 1) { "Create group" } else { "Message" }}
+                {move || text(if picked.with(|p| p.len() > 1) { "modals.dm.group" } else { "modals.dm.message" }, &[])}
             </button>
         </div>
     }
@@ -901,15 +916,17 @@ fn NewDm() -> impl IntoView {
 
 #[component]
 fn ImageViewer(url: String) -> impl IntoView {
+    let i18n = use_i18n();
     let open = url.clone();
     view! {
         <img class="lightbox" src=url alt=""/>
-        <a class="lightbox-link" href="#" on:click=move |e| { e.prevent_default(); crate::desktop::open_url(&open); }>"Open original"</a>
+        <a class="lightbox-link" href="#" on:click=move |e| { e.prevent_default(); crate::desktop::open_url(&open); }>{t!(i18n, modals.image.open)}</a>
     }
 }
 
 #[component]
 fn Pins(channel: Id) -> impl IntoView {
+    let i18n = use_i18n();
     let s = store();
     let pins = RwSignal::new(None::<Vec<Message>>);
     spawn_local(async move {
@@ -923,23 +940,23 @@ fn Pins(channel: Id) -> impl IntoView {
     });
     let space = s.channel(channel).and_then(|c| c.space_id);
     view! {
-        <h2>"Pinned messages"</h2>
+        <h2>{t!(i18n, modals.pins.title)}</h2>
         <div class="pins scroll">
             {move || match pins.get() {
                 None => view! { <div class="spinner"></div> }.into_any(),
-                Some(v) if v.is_empty() => view! { <div class="empty-hint">"This channel doesn't have any pinned messages yet. Right-click a message and choose Pin Message."</div> }.into_any(),
+                Some(v) if v.is_empty() => view! { <div class="empty-hint">{t!(i18n, modals.pins.empty)}</div> }.into_any(),
                 Some(v) => v.into_iter().map(|m| {
                     let id = m.id;
                     view! {
                         <div class="pin">
                             <chat::MessageItem m=m head=true space=space/>
                             <div class="pin-actions">
-                                <button class="btn small" on:click=move |_| { close(); crate::store::jump_to(channel, id); }>"Jump"</button>
+                                <button class="btn small" on:click=move |_| { close(); crate::store::jump_to(channel, id); }>{t!(i18n, modals.pins.jump)}</button>
                                 <Show when=move || s.can_pin_in(channel)>
                                     <button class="btn small" on:click=move |_| {
                                         crate::store::set_pinned(channel, id, false);
                                         pins.update(|p| if let Some(p) = p { p.retain(|m| m.id != id) });
-                                    }>"Unpin"</button>
+                                    }>{t!(i18n, modals.pins.unpin)}</button>
                                 </Show>
                             </div>
                         </div>
@@ -952,6 +969,7 @@ fn Pins(channel: Id) -> impl IntoView {
 
 #[component]
 fn NextcloudBrowser() -> impl IntoView {
+    let i18n = use_i18n();
     let s = store();
     let path = RwSignal::new("/".to_string());
     let entries = RwSignal::new(None::<Result<Vec<NcFile>, String>>);
@@ -967,7 +985,7 @@ fn NextcloudBrowser() -> impl IntoView {
     let crumbs = move || {
         let p = path.get();
         let mut acc = String::new();
-        let mut v = vec![("Home".to_string(), "/".to_string())];
+        let mut v = vec![(text("modals.nc.home", &[]), "/".to_string())];
         for part in p.split('/').filter(|x| !x.is_empty()) {
             acc.push('/');
             acc.push_str(part);
@@ -989,7 +1007,7 @@ fn NextcloudBrowser() -> impl IntoView {
         });
     };
     view! {
-        <h2><Icon name="cloud"/>" Share from Nextcloud"</h2>
+        <h2><Icon name="cloud"/>" "{t!(i18n, modals.nc.title)}</h2>
         <div class="crumbs">
             {move || crumbs().into_iter().map(|(label, p)| view! {
                 <button class="crumb" on:click=move |_| path.set(p.clone())>{label}</button><span class="sep">"/"</span>
@@ -999,7 +1017,7 @@ fn NextcloudBrowser() -> impl IntoView {
             {move || match entries.get() {
                 None => view! { <div class="spinner"></div> }.into_any(),
                 Some(Err(e)) => view! { <div class="form-error">{e}</div> }.into_any(),
-                Some(Ok(v)) if v.is_empty() => view! { <div class="empty-hint">"This folder is empty."</div> }.into_any(),
+                Some(Ok(v)) if v.is_empty() => view! { <div class="empty-hint">{t!(i18n, modals.nc.empty)}</div> }.into_any(),
                 Some(Ok(mut v)) => {
                     v.sort_by_key(|f| (!f.dir, f.name.to_lowercase()));
                     v.into_iter().map(|f| {
@@ -1009,19 +1027,20 @@ fn NextcloudBrowser() -> impl IntoView {
                             <div class="nc-item" on:click=move |_| if dir { path.set(f2.path.clone()) } else if !busy.get_untracked() { share(f2.clone()) }>
                                 <Icon name=if dir { "folder" } else { "file" }/>
                                 <span class="ellipsis grow">{f.name.clone()}</span>
-                                <span class="muted small">{if dir { String::new() } else { util::file_size(f.size) }}</span>
+                                <span class="muted small">{move || if dir { String::new() } else { util::file_size(f.size) }}</span>
                             </div>
                         }
                     }).collect_view().into_any()
                 }
             }}
         </div>
-        <p class="muted small">"Click a file to attach it. It's shared as a read-only link; the file stays in your Nextcloud."</p>
+        <p class="muted small">{t!(i18n, modals.nc.note)}</p>
     }
 }
 
 #[component]
 fn CreateThreadDialog(channel: Id, message: Option<Id>) -> impl IntoView {
+    let i18n = use_i18n();
     let s = store();
     let space = s.channel(channel).and_then(|c| c.space_id);
     let starter = message.and_then(|m| s.message(channel, m));
@@ -1055,19 +1074,19 @@ fn CreateThreadDialog(channel: Id, message: Option<Id>) -> impl IntoView {
         });
     };
     view! {
-        <h2><Icon name="thread"/>" Create thread"</h2>
+        <h2><Icon name="thread"/>" "{t!(i18n, modals.th.create_title)}</h2>
         {starter.map(|m| view! {
             <div class="thread-starter"><chat::MessageItem m=m head=true space=space/></div>
         })}
         <form class="form" on:submit=submit>
-            <label>"Thread name"
-                <input required=true maxlength="100" autofocus=true placeholder="What's this thread about?"
+            <label>{t!(i18n, modals.th.name)}
+                <input required=true maxlength="100" autofocus=true placeholder=move || text("modals.th.placeholder", &[])
                     prop:value=move || name.get() on:input=move |e| name.set(event_target_value(&e))/>
             </label>
             {move || error.get().map(|e| view! { <div class="form-error">{e}</div> })}
             <div class="modal-foot">
-                <button type="button" class="btn link" on:click=|_| close()>"Cancel"</button>
-                <button type="submit" class="btn primary" disabled=move || busy.get() || name.with(|n| n.trim().is_empty())>"Create thread"</button>
+                <button type="button" class="btn link" on:click=|_| close()>{t!(i18n, modals.cancel)}</button>
+                <button type="submit" class="btn primary" disabled=move || busy.get() || name.with(|n| n.trim().is_empty())>{t!(i18n, modals.th.create_title)}</button>
             </div>
         </form>
     }
@@ -1075,6 +1094,7 @@ fn CreateThreadDialog(channel: Id, message: Option<Id>) -> impl IntoView {
 
 #[component]
 fn ThreadBrowser(channel: Id) -> impl IntoView {
+    let i18n = use_i18n();
     let s = store();
     let list = RwSignal::new(None::<Vec<Channel>>);
     let show_archived = RwSignal::new(false);
@@ -1093,19 +1113,19 @@ fn ThreadBrowser(channel: Id) -> impl IntoView {
         list.get().map(|v| v.into_iter().filter(|t| t.thread.as_ref().is_some_and(|i| i.archived) == archived).collect::<Vec<_>>())
     };
     view! {
-        <h2><Icon name="thread"/>{move || format!(" Threads in #{}", s.channel(channel).map(|c| c.name).unwrap_or_default())}</h2>
+        <h2><Icon name="thread"/>{move || format!(" {}", text("modals.th.list_title", &[("name", &s.channel(channel).map(|c| c.name).unwrap_or_default())]))}</h2>
         <div class="row gap">
             <div class="tabs grow">
-                <button class:active=move || !show_archived.get() on:click=move |_| show_archived.set(false)>"Active"</button>
-                <button class:active=move || show_archived.get() on:click=move |_| show_archived.set(true)>"Archived"</button>
+                <button class:active=move || !show_archived.get() on:click=move |_| show_archived.set(false)>{t!(i18n, modals.th.active)}</button>
+                <button class:active=move || show_archived.get() on:click=move |_| show_archived.set(true)>{t!(i18n, modals.th.archived)}</button>
             </div>
-            <button class="btn primary small" on:click=move |_| s.modal.set(Some(Modal::CreateThread { channel, message: None }))>"Create"</button>
+            <button class="btn primary small" on:click=move |_| s.modal.set(Some(Modal::CreateThread { channel, message: None }))>{t!(i18n, modals.create)}</button>
         </div>
         <div class="thread-list scroll">
             {move || match shown() {
                 None => view! { <div class="spinner"></div> }.into_any(),
                 Some(v) if v.is_empty() => view! {
-                    <div class="empty-hint">{if show_archived.get() { "No archived threads." } else { "No active threads. Hover a message and pick the thread icon to start one." }}</div>
+                    <div class="empty-hint">{move || text(if show_archived.get() { "modals.th.none_archived" } else { "modals.th.none_active" }, &[])}</div>
                 }.into_any(),
                 Some(v) => v.into_iter().map(|t| {
                     let id = t.id;
@@ -1118,7 +1138,7 @@ fn ThreadBrowser(channel: Id) -> impl IntoView {
                             <Icon name="thread"/>
                             <div class="grow">
                                 <div class="thread-name">{t.name.clone()}</div>
-                                <div class="muted small">{util::plural(crate::i18n::current(), "plural.thread_line", count as usize, &[("name", &s.name(owner, space)), ("when", &util::timestamp(laklak_proto::id_time(when)))])}</div>
+                                <div class="muted small">{move || util::plural(crate::i18n::current(), "plural.thread_line", count as usize, &[("name", &s.name(owner, space)), ("when", &util::timestamp(laklak_proto::id_time(when)))])}</div>
                             </div>
                         </div>
                     }

@@ -8,6 +8,7 @@ use leptos::task::spawn_local;
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::prelude::*;
 
+use crate::i18n::text;
 use crate::sound::{self, Sound};
 use crate::store::{store, VoicePrefs};
 use crate::{desktop, voice};
@@ -64,11 +65,11 @@ pub fn init() {
 /// A device's name now, else the one saved with the preset.
 pub fn label(kind: &str, id: &str, saved: &str) -> String {
     if id.is_empty() {
-        return "Default".into();
+        return text("devices.default", &[]);
     }
     devices()
         .with(|d| d.iter().find(|d| d.kind == kind && d.id == id).map(|d| d.label.clone()))
-        .unwrap_or_else(|| if saved.is_empty() { "Unknown device".into() } else { saved.into() })
+        .unwrap_or_else(|| if saved.is_empty() { text("presets.unknown_device", &[]) } else { saved.into() })
 }
 
 /// The device is known to be unplugged. Without microphone permission the browser lists no ids, so then
@@ -184,13 +185,13 @@ pub fn switch(id: u32) {
     let before = apply(&p);
     sound::play(Sound::Preset, s.settings.get_untracked().sounds);
     let missing = missing(&p);
-    let text = if missing.is_empty() {
-        format!("Switched to {}: {}", p.name, summary(&p))
+    let msg = if missing.is_empty() {
+        text("presets.switched", &[("name", &p.name), ("summary", &summary(&p))])
     } else {
-        format!("Switched to {}, partly. {} not connected, kept what you had.", p.name, missing.join(" and "))
+        text("presets.switched_partly", &[("name", &p.name), ("missing", &missing.join(text("presets.and", &[]).as_str()))])
     };
-    let back = before.preset.filter(|&b| b != id).and_then(get).map(|b| format!("Back to {}", b.name)).unwrap_or_else(|| "Undo".into());
-    s.toast_with(text, !missing.is_empty(), back, move || {
+    let back = before.preset.filter(|&b| b != id).and_then(get).map(|b| text("presets.back", &[("name", &b.name)])).unwrap_or_else(|| text("presets.undo", &[]));
+    s.toast_with(msg, !missing.is_empty(), back, move || {
         let b = before.clone();
         store().prefs.update(|v| {
             v.input = b.input;
@@ -212,7 +213,7 @@ pub fn next() {
     let pick = (0..list.len()).map(|k| &list[(start + k) % list.len()]).find(|p| Some(p.id) != cur && missing(p).is_empty());
     match pick {
         Some(p) => switch(p.id),
-        None => store().toast(if list.len() < 2 { "Save another preset to switch between them." } else { "No other preset has all its devices connected." }, false),
+        None => store().toast(text(if list.len() < 2 { "presets.save_another" } else { "presets.none_other" }, &[]), false),
     }
 }
 
@@ -222,12 +223,12 @@ pub fn save_current() -> u32 {
     let v = s.prefs.get_untracked();
     let id = v.presets.iter().map(|p| p.id).max().unwrap_or(0) + 1;
     let n = v.presets.len();
-    let mut name = format!("Preset {}", n + 1);
+    let mut name = text("presets.new_name", &[("n", &(n + 1).to_string())]);
     for k in n + 2.. {
         if !v.presets.iter().any(|p| p.name == name) {
             break;
         }
-        name = format!("Preset {k}");
+        name = text("presets.new_name", &[("n", &k.to_string())]);
     }
     let p = DevicePreset {
         id,
@@ -288,7 +289,7 @@ pub fn update_active() {
             p.noise = Some(voice::noise_mode(&v).into());
         }
     });
-    s.toast("Preset updated.", false);
+    s.toast(text("presets.updated", &[]), false);
 }
 
 pub fn delete(id: u32) {
