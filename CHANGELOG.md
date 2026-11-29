@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- **Announcement and Rules channels.** Creating a channel now offers Text, Voice, Announcement and Rules. In an announcement channel only the roles you pick can post (Permissions opens right after); everyone else reads and reacts. A rules channel is read-only, new members land there first, and "I've read it" takes them on to the chat. Both sit at the top of their category, with a real megaphone and a book for icons. Read-only channels you already have are announcement channels now and work as before.
+
 ### For people who run or build Laklak
 
 - **Database migration 0014** runs on start: channels get a type (`text`, `announcement`, `rules`), slow mode and a bot trap switch; link previews can be removed. Channels that were read-only become announcement channels and keep who can post in them. `CreateChannel` takes `channel_type`; `UpdateChannel` takes `channel_type`, `slow_mode` (0–21600 seconds) and `bot_trap`.

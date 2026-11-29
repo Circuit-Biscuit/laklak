@@ -103,12 +103,16 @@ pub fn ChannelCard(channel: Id) -> impl IntoView {
             }
             .into_any();
         };
-        let (label, icon) = match (c.kind, c.read_only) {
-            (ChannelKind::Voice, _) => ("Voice channel", "speaker"),
-            (ChannelKind::Thread, _) => ("Thread", "thread"),
-            (_, true) => ("Announcement channel", "megaphone"),
-            _ => ("Text channel", "hash"),
+        let icon = super::icons::channel_icon(&c);
+        let label = match (c.kind, c.channel_type) {
+            (ChannelKind::Voice, _) => "Voice channel",
+            (ChannelKind::Thread, _) => "Thread",
+            (_, laklak_proto::ChannelType::Rules) => "Rules channel",
+            (_, laklak_proto::ChannelType::Announcement) => "Announcement channel",
+            _ if c.read_only => "Announcement channel",
+            _ => "Text channel",
         };
+        let icon = if c.kind == ChannelKind::Thread { "thread" } else { icon };
         let voice = c.kind == ChannelKind::Voice;
         let in_call = move || s.call.with(|call| call.channel == Some(channel));
         let space = c.space_id.and_then(|sp| s.space(sp)).map(|sp| sp.name).unwrap_or_default();

@@ -2,11 +2,25 @@
 
 use leptos::prelude::*;
 
+/// The icon a channel gets in the list, the header and channel cards.
+pub fn channel_icon(c: &laklak_proto::Channel) -> &'static str {
+    use laklak_proto::{ChannelKind, ChannelType};
+    match (c.kind, c.channel_type) {
+        (ChannelKind::Voice, _) => "speaker",
+        (k, _) if k.is_dm() => "at",
+        (_, ChannelType::Rules) => "book",
+        (_, ChannelType::Announcement) => "megaphone",
+        _ if c.read_only => "megaphone",
+        _ => "hash",
+    }
+}
+
 fn paths(name: &str) -> &'static [&'static str] {
     match name {
         "hash" => &["M4 9h16", "M4 15h16", "M10 3 8 21", "M16 3l-2 18"],
         "speaker" => &["M11 5 6 9H2v6h4l5 4V5z", "M15.5 8.5a5 5 0 0 1 0 7", "M19 5a10 10 0 0 1 0 14"],
-        "megaphone" => &["M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z", "M15 8a5 5 0 0 1 0 8", "M18 5a9 9 0 0 1 0 14"],
+        "megaphone" => &["m3 11 18-5v12L3 14v-3z", "M11.6 16.8a3 3 0 1 1-5.8-1.6"],
+        "book" => &["M4 19.5A2.5 2.5 0 0 1 6.5 17H20", "M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z", "M9 7h7"],
         "plus" => &["M12 5v14", "M5 12h14"],
         "gear" => &["M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"],
         "mic" => &["M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z", "M19 10v2a7 7 0 0 1-14 0v-2", "M12 19v3"],

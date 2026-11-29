@@ -824,7 +824,9 @@ pub fn open_space(space: Option<Id>) {
             let chans = s.space(sp).map(|s| s.channels).unwrap_or_default();
             remembered
                 .filter(|id| chans.iter().any(|c| c.id == *id && c.kind == ChannelKind::Text))
-                .or_else(|| first_text_channel(&chans))
+                // ponytail: "first visit" = nothing remembered on this device; an old member on a new device sees Rules once.
+                .or_else(|| first_text_channel(&chans, Some(ChannelType::Rules)))
+                .or_else(|| first_text_channel(&chans, None))
         }
         None => remembered.filter(|id| s.dms.with_untracked(|d| d.iter().any(|c| c.id == *id))),
     };
@@ -834,8 +836,9 @@ pub fn open_space(space: Option<Id>) {
     }
 }
 
-pub fn first_text_channel(chans: &[Channel]) -> Option<Id> {
-    let mut v: Vec<&Channel> = chans.iter().filter(|c| c.kind == ChannelKind::Text).collect();
+/// First text channel in list order; `ty` limits it to one channel type.
+pub fn first_text_channel(chans: &[Channel], ty: Option<ChannelType>) -> Option<Id> {
+    let mut v: Vec<&Channel> = chans.iter().filter(|c| c.kind == ChannelKind::Text && ty.is_none_or(|t| c.channel_type == t)).collect();
     v.sort_by_key(|c| (chans.iter().find(|p| Some(p.id) == c.parent_id).map(|p| p.position).unwrap_or(-1), c.position));
     v.first().map(|c| c.id)
 }
