@@ -10,7 +10,7 @@ use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::Response;
 use laklak_proto::{
     Ack, Attachment, Channel, EditMessage, Event, Id, MAX_ATTACHMENTS, MAX_MESSAGE_LEN, Message,
-    MessageKind, ReadState, SearchQuery, SearchResult, SendMessage, Status, parse_user_mentions, perm,
+    MessageKind, ReadState, SearchQuery, SearchResult, SendMessage, Status, parse_user_mentions, perm, slow_mode_wait,
 };
 use serde::Deserialize;
 use tower::ServiceExt;
@@ -234,6 +234,25 @@ pub async fn send(
                 .await?;
         if let Some(row) = existing {
             return Ok(Json(db::hydrate(&st.db, vec![row]).await?.remove(0)));
+        }
+    }
+    if acc.ch.slow_mode > 0 && !acc.has(perm::MANAGE_MESSAGES) {
+        // ponytail: two sends racing in the same instant can both pass; a per-channel lock if anyone abuses it.
+        let last: Option<Id> = sqlx::query_scalar(
+            "SELECT MAX(id) FROM messages WHERE channel_id = ? AND author_id = ? AND kind = 'default'",
+        )
+        .bind(ch)
+        .bind(me)
+        .fetch_one(&st.db)
+        .await?;
+        let wait = slow_mode_wait(acc.ch.slow_mode, last, now_ms());
+        if wait > 0 {
+            return Err(ApiErr {
+                status: StatusCode::TOO_MANY_REQUESTS,
+                msg: format!("slow mode is on: wait {} s", wait.div_ceil(1000)),
+                retry_after_ms: Some(wait),
+                code: Some("slow_mode"),
+            });
         }
     }
     st.take_send_budget(me).map_err(|ms| ApiErr {

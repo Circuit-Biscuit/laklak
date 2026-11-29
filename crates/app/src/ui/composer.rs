@@ -331,6 +331,32 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
         sugg.set(vec![]);
     };
 
+    // Slow mode: ms left before this person may post again (0 for Manage messages or no slow mode).
+    let now = RwSignal::new(util::now());
+    if let Ok(h) = set_interval_with_handle(move || {
+        if s.channel(channel).is_some_and(|c| c.slow_mode > 0) {
+            now.set(util::now());
+        }
+    }, std::time::Duration::from_secs(1)) {
+        on_cleanup(move || h.clear());
+    }
+    let slow_wait = move || {
+        let Some(c) = s.channel(channel).filter(|c| c.slow_mode > 0 && !s.can_in(c.id, perm::MANAGE_MESSAGES)) else { return 0 };
+        let me = s.me_id();
+        let last = s.logs.with(|l| l.get(&channel).and_then(|l| l.msgs.iter().rev().find(|m| m.author_id == me && m.id < crate::store::PENDING_BASE && m.kind == MessageKind::Default).map(|m| m.id)));
+        slow_mode_wait(c.slow_mode, last, now.get())
+    };
+    let slow_label = move || {
+        let c = s.channel(channel).filter(|c| c.slow_mode > 0)?;
+        let w = slow_wait();
+        Some(if w == 0 {
+            let l = super::modals::SLOW_MODES.iter().find(|m| m.0 == c.slow_mode).map_or_else(|| format!("{} seconds", c.slow_mode), |m| m.1.to_string());
+            format!("Slow mode: {l}")
+        } else {
+            format!("Slow mode: wait {}s", w.div_ceil(1000))
+        })
+    };
+
     let send = move || {
         let mut content = text.get_untracked();
         if uploads.0.with_untracked(|v| v.iter().any(|u| u.state == UpState::Uploading)) {
@@ -343,6 +369,11 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
         }
         if content.chars().count() > MAX_MESSAGE_LEN {
             s.toast(format!("Messages can be up to {MAX_MESSAGE_LEN} characters."), true);
+            return;
+        }
+        let wait = slow_wait();
+        if wait > 0 {
+            s.toast(format!("Slow mode: you can send again in {}s.", wait.div_ceil(1000)), false);
             return;
         }
         let mut silent = false;
@@ -587,6 +618,7 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
                     <span class="dots"><i></i><i></i><i></i></span>
                 </Show>
                 <span>{typing_line}</span>
+                <span class="slow-mode">{slow_label}</span>
             </div>
         </div>
     }

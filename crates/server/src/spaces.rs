@@ -1216,8 +1216,11 @@ pub async fn update_channel(
         (Some(sp), Some(_)) => Some((sp, sight_now(&st, sp).await?)),
         _ => None,
     };
-    if (req.channel_type.is_some() || req.bot_trap.is_some()) && !(ch.kind == ChannelKind::Text && ch.space_id.is_some()) {
+    if (req.channel_type.is_some() || req.bot_trap.is_some() || req.slow_mode.is_some()) && !(ch.kind == ChannelKind::Text && ch.space_id.is_some()) {
         return Err(bad("only text channels in a space have a type, slow mode or bot trap"));
+    }
+    if req.slow_mode.is_some_and(|n| n > 21_600) {
+        return Err(bad("slow mode is 0 to 21600 seconds"));
     }
     if req.bot_trap == Some(true) && !acc.has(perm::BAN_MEMBERS) {
         return Err(forbidden("turning on the bot trap takes the Ban members permission"));
@@ -1300,6 +1303,13 @@ pub async fn update_channel(
     if let Some(ro) = req.read_only {
         sqlx::query("UPDATE channels SET read_only = ? WHERE id = ?")
             .bind(ro)
+            .bind(id)
+            .execute(&st.db)
+            .await?;
+    }
+    if let Some(n) = req.slow_mode {
+        sqlx::query("UPDATE channels SET slow_mode = ? WHERE id = ?")
+            .bind(n)
             .bind(id)
             .execute(&st.db)
             .await?;

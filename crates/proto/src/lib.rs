@@ -22,6 +22,12 @@ pub fn id_time(id: Id) -> Millis {
     (id >> 10) + EPOCH_MS
 }
 
+/// Milliseconds `slow_mode_secs` still asks of someone whose last message was `last_own`; 0 means they may post.
+pub fn slow_mode_wait(slow_mode_secs: u32, last_own: Option<Id>, now: Millis) -> u64 {
+    let Some(last) = last_own.filter(|_| slow_mode_secs > 0) else { return 0 };
+    (i64::from(slow_mode_secs) * 1000 - (now - id_time(last))).max(0) as u64
+}
+
 pub const MAX_MESSAGE_LEN: usize = 4000;
 pub const MAX_NAME_LEN: usize = 100;
 pub const MAX_ABOUT_LEN: usize = 190;
@@ -1054,6 +1060,8 @@ pub struct UpdateChannel {
     pub archived: Option<bool>,
     #[serde(default)]
     pub bot_trap: Option<bool>,
+    #[serde(default)]
+    pub slow_mode: Option<u32>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -1366,6 +1374,14 @@ mod tests {
         assert_eq!(channel_slug("  Release Notes!! 2 "), "release-notes-2");
         assert_eq!(channel_slug("--a  -  b--"), "a-b");
         assert_eq!(id_time(5 << 10), EPOCH_MS + 5);
+    }
+
+    #[test]
+    fn slow_mode_waits() {
+        let last = 7_000 << 10; // posted at EPOCH_MS + 7 s
+        assert_eq!(slow_mode_wait(30, Some(last), EPOCH_MS + 17_000), 20_000);
+        assert_eq!(slow_mode_wait(30, Some(last), EPOCH_MS + 40_000), 0);
+        assert_eq!((slow_mode_wait(0, Some(last), EPOCH_MS + 7_001), slow_mode_wait(30, None, EPOCH_MS)), (0, 0));
     }
 
     #[test]

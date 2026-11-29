@@ -1374,6 +1374,29 @@ async fn channel_types() {
 }
 
 #[tokio::test]
+async fn slow_mode() {
+    let t = two_members().await;
+    let req = async |m: &str, p: String, tok: &str, b: Option<Value>| call(&t.app, m, &p, Some(tok), b).await;
+    let patch = async |tok: &str, ch: Id, n: u32| req("PATCH", format!("/api/channels/{ch}"), tok, Some(json!({"slow_mode": n}))).await;
+    let post = async |tok: &str, body: Value| req("POST", format!("/api/channels/{}/messages", t.general), tok, Some(body)).await;
+    assert_eq!(patch(&t.bob, t.general, 60).await.0, StatusCode::FORBIDDEN);
+    let (s, c) = patch(&t.owner, t.general, 60).await;
+    assert_eq!((s, c["slow_mode"].as_u64()), (StatusCode::OK, Some(60)));
+    assert_eq!(patch(&t.owner, t.general, 21601).await.0, StatusCode::BAD_REQUEST);
+    assert_eq!(patch(&t.owner, t.voice, 5).await.0, StatusCode::BAD_REQUEST);
+    let (s, one) = post(&t.bob, json!({"content": "one", "nonce": "s1"})).await;
+    assert_eq!(s, StatusCode::OK, "{one}");
+    let (s, e) = post(&t.bob, json!({"content": "two"})).await;
+    assert_eq!((s, e["code"].as_str()), (StatusCode::TOO_MANY_REQUESTS, Some("slow_mode")), "{e}");
+    let ms = e["retry_after_ms"].as_u64().unwrap();
+    assert!(ms > 0 && ms <= 60_000, "{e}");
+    let (s, again) = post(&t.bob, json!({"content": "one", "nonce": "s1"})).await;
+    assert_eq!((s, &again["id"]), (StatusCode::OK, &one["id"]));
+    assert_eq!(post(&t.owner, json!({"content": "a"})).await.0, StatusCode::OK);
+    assert_eq!(post(&t.owner, json!({"content": "b"})).await.0, StatusCode::OK);
+}
+
+#[tokio::test]
 async fn bot_trap() {
     let t = two_members().await;
     let req = async |m: &str, p: String, tok: &str, b: Option<Value>| call(&t.app, m, &p, Some(tok), b).await;
