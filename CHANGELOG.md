@@ -4,6 +4,8 @@
 
 ### Added
 
+- **Search filters you can type:** from:, in:, has: (image, file, link, video), mentions:, before: / after: / on: a date, and pinned:. Each turns into a chip, with people and channels suggested as you type. Put words in "quotes" for an exact phrase, -word leaves a word out, and the words you looked for are highlighted in the results.
+
 ### For people who run or build Laklak
 
 - **Search API filters:** `/api/search` also takes `has` (image, file, link, video), `mentions` (a user id), `pinned=true`, and `since` / `until` (unix ms); `q` understands "quoted phrases" and -word. `before` is still the paging cursor.
