@@ -1012,6 +1012,7 @@
       "accessibility": "Accessibility",
       "notifications": "Notifications",
       "voice": "Voice & video",
+      "overlay": "Overlay",
       "keybinds": "Keybinds",
       "system": "System",
       "shortcuts": "Keyboard shortcuts",
@@ -1244,6 +1245,7 @@
       "toggle_screen": "Toggle screen share",
       "leave_call": "Leave call",
       "toggle_window": "Show / hide Laklak",
+      "overlay_unlock": "Overlay: unlock",
       "next_preset": "Next device preset",
       "preset": "Switch to preset: {{ name }}",
       "keybind": "Keybind",
@@ -1423,6 +1425,35 @@
       "move_members_hint": "Disconnect people from calls.",
       "use_soundboard_hint": "Play sounds from the Space's soundboard in calls.",
       "manage_sounds_hint": "Add, rename, set the level of and delete the Space's sounds."
+    },
+    "overlay": {
+      "show": "Show the overlay in games",
+      "warn": "Works when the game runs in {{ borderless }} or {{ windowed }} mode. In exclusive fullscreen the game covers it: switch the game's display mode.",
+      "borderless": "borderless",
+      "windowed": "windowed",
+      "unavailable": "The overlay isn't available on Wayland. Linux only lets apps keep a window above games under X11.",
+      "call": "Your call",
+      "call_all": "Everyone in the call",
+      "call_talking": "Only people talking",
+      "call_off": "Off",
+      "messages": "Messages",
+      "dms_mentions": "DMs and @mentions",
+      "position": "Where",
+      "corners": "Call {{ call }}, messages {{ messages }}. Or drag them while unlocked.",
+      "corner": {
+        "tl": "top left",
+        "tr": "top right",
+        "bl": "bottom left",
+        "br": "bottom right"
+      },
+      "corner_tip": "Click a corner to move your call there",
+      "size": "Size",
+      "size_s": "S",
+      "size_m": "M",
+      "size_l": "L",
+      "see_through": "See-through",
+      "key": "Unlock key",
+      "key_hint": "Change the key in Keybinds."
     }
   },
   "error": {
@@ -1714,5 +1745,16 @@
     "prev": "Previous photo",
     "report": "Report photo…",
     "save": "Save photo"
+  },
+  "overlay": {
+    "unlocked": "Overlay unlocked · drag to move · {{ key }} or Esc to go back",
+    "muted": "Muted",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "deafen": "Deafen",
+    "undeafen": "Undeafen",
+    "in_channel": "in {{ channel }}",
+    "dm": "Direct message",
+    "open": "Open in Laklak"
   }
 }

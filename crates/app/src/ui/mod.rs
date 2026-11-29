@@ -13,6 +13,7 @@ mod members;
 mod menu;
 mod modals;
 mod photos;
+pub mod overlay;
 mod presets;
 mod quality;
 mod rail;
@@ -60,6 +61,7 @@ fn AppShell() -> impl IntoView {
     voice::init();
     crate::presets::init();
     desktop::init();
+    crate::overlay::init();
     desktop::watch_updates();
     gateway::start_background_timers();
     if token.is_some() {

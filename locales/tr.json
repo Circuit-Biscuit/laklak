@@ -1012,6 +1012,7 @@
       "accessibility": "Erişilebilirlik",
       "notifications": "Bildirimler",
       "voice": "Ses ve görüntü",
+      "overlay": "Oyun içi arayüz",
       "keybinds": "Tuş atamaları",
       "system": "Sistem",
       "shortcuts": "Klavye kısayolları",
@@ -1244,6 +1245,7 @@
       "toggle_screen": "Ekran paylaşımını aç / kapat",
       "leave_call": "Aramadan ayrıl",
       "toggle_window": "Laklak'ı göster / gizle",
+      "overlay_unlock": "Oyun içi arayüz: kilidi aç",
       "next_preset": "Sonraki cihaz ön ayarı",
       "preset": "Ön ayara geç: {{ name }}",
       "keybind": "Tuş ataması",
@@ -1423,6 +1425,35 @@
       "move_members_hint": "İnsanların aramayla bağlantısını kes.",
       "use_soundboard_hint": "Aramalarda alanın ses tahtasından ses çal.",
       "manage_sounds_hint": "Alanın seslerini ekle, yeniden adlandır, seviyelerini ayarla ve sil."
+    },
+    "overlay": {
+      "show": "Arayüzü oyunlarda göster",
+      "warn": "Oyun {{ borderless }} ya da {{ windowed }} modda çalışırken görünür. Özel tam ekranda oyun onu örter: oyunun ekran modunu değiştir.",
+      "borderless": "kenarlıksız",
+      "windowed": "pencereli",
+      "unavailable": "Oyun içi arayüz Wayland'de kullanılamıyor. Linux, bir pencerenin oyunların üstünde kalmasına yalnızca X11'de izin veriyor.",
+      "call": "Araman",
+      "call_all": "Aramadaki herkes",
+      "call_talking": "Yalnızca konuşanlar",
+      "call_off": "Kapalı",
+      "messages": "Mesajlar",
+      "dms_mentions": "DM'ler ve @bahsetmeler",
+      "position": "Konum",
+      "corners": "Arama {{ call }}, mesajlar {{ messages }}. Ya da kilit açıkken sürükle.",
+      "corner": {
+        "tl": "sol üstte",
+        "tr": "sağ üstte",
+        "bl": "sol altta",
+        "br": "sağ altta"
+      },
+      "corner_tip": "Aramanı oraya taşımak için bir köşeye tıkla",
+      "size": "Boyut",
+      "size_s": "K",
+      "size_m": "O",
+      "size_l": "B",
+      "see_through": "Saydamlık",
+      "key": "Kilit açma tuşu",
+      "key_hint": "Tuşu Tuş atamaları'ndan değiştir."
     }
   },
   "error": {
@@ -1714,5 +1745,16 @@
     "prev": "Önceki fotoğraf",
     "report": "Fotoğrafı bildir…",
     "save": "Fotoğrafı kaydet"
+  },
+  "overlay": {
+    "unlocked": "Arayüzün kilidi açık · taşımak için sürükle · geri dönmek için {{ key }} ya da Esc",
+    "muted": "Susturuldu",
+    "mute": "Sustur",
+    "unmute": "Susturmayı kaldır",
+    "deafen": "Sağırlaştır",
+    "undeafen": "Sağırlaştırmayı kaldır",
+    "in_channel": "{{ channel }} kanalında",
+    "dm": "Direkt mesaj",
+    "open": "Laklak'ta aç"
   }
 }

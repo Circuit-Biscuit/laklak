@@ -26,6 +26,11 @@
   nicht.
 - **Ein Profilfoto melden.** In der Fotoansicht schickt ⋯ › Foto melden… es an die Admins des Servers. In
   Einstellungen › Meldungen sehen sie das Foto und können genau dieses entfernen, ohne den Rest des Profils anzufassen.
+- **Sieh, wer spricht, ohne dein Spiel zu verlassen.** Die Desktop-App kann deinen Anruf sowie DMs und @Erwähnungen
+  über einem Spiel anzeigen; schalte es unter Einstellungen › Overlay ein. Klicks gehen ans Spiel durch. Mit
+  Shift + F1 entsperrst du es: stummschalten, taub schalten oder den Anruf verlassen, die Boxen verschieben
+  oder zu einer Nachricht springen. Es funktioniert, wenn das Spiel randlos oder im Fenster läuft (Windows, macOS,
+  Linux unter X11).
 
 ### Behoben
 

@@ -16,9 +16,15 @@ extern "C" {
     #[wasm_bindgen(js_name = androidInstaller)]
     fn android_installer() -> String;
     #[wasm_bindgen(js_name = tauriInvoke)]
-    async fn invoke(cmd: &str, args: &str) -> JsValue;
+    pub(crate) async fn invoke(cmd: &str, args: &str) -> JsValue;
     #[wasm_bindgen(js_name = tauriListen)]
-    fn listen(event: &str, cb: &Closure<dyn FnMut(String)>);
+    pub(crate) fn listen(event: &str, cb: &Closure<dyn FnMut(String)>);
+    /// `listen`, done once the shell knows about the listener.
+    #[wasm_bindgen(js_name = tauriListen)]
+    pub(crate) async fn listen_ready(event: &str, cb: &Closure<dyn FnMut(String)>) -> JsValue;
+    /// The Tauri window this page runs in ("main", "overlay"); empty outside the desktop app.
+    #[wasm_bindgen(js_name = windowLabel)]
+    fn window_label() -> String;
     #[wasm_bindgen(js_name = showBadge)]
     async fn js_badge(icon: &str, count: u32, dot: bool);
     #[wasm_bindgen(js_name = showAppIcon)]
@@ -33,6 +39,26 @@ extern "C" {
 /// The desktop app (Windows, macOS, Linux) — not the browser, not Android.
 pub fn is_desktop() -> bool {
     is_tauri() && !is_android()
+}
+
+/// This page is the in-game overlay window (`ui::overlay`), not the app.
+pub fn is_overlay() -> bool {
+    is_tauri() && window_label() == "overlay"
+}
+
+/// The overlay's unlock key on this device. Reactive.
+pub fn overlay_key() -> String {
+    store().prefs.with(|p| unlock_key(&p.keybinds))
+}
+
+/// The last Keybinds row "Overlay: unlock", else Shift + F1: the same key on every keyboard layout (the key left of 1
+/// is a letter on German, Spanish and Turkish keyboards) and not a typing key.
+fn unlock_key(binds: &[crate::store::Keybind]) -> String {
+    binds
+        .iter()
+        .rev()
+        .find(|b| b.action == "overlay_unlock" && !b.keys.is_empty())
+        .map_or_else(|| "Shift+F1".into(), |b| b.keys.clone())
 }
 
 fn call(cmd: &'static str, args: serde_json::Value) {
@@ -124,9 +150,10 @@ pub fn open_url(url: &str) {
 
 // ---------------------------------------------------------------- keybinds
 
-/// Actions a custom keybind can run (labels: `settings.keys.<id>`). `toggle_window` only exists in the desktop app. Each device
-/// preset adds "preset:<id>" (`crate::presets`).
-pub const KEYBIND_ACTIONS: [&str; 7] = ["toggle_mute", "toggle_deafen", "toggle_camera", "toggle_screen", "leave_call", "toggle_window", "next_preset"];
+/// Actions a custom keybind can run (labels: `settings.keys.<id>`). `toggle_window` and `overlay_unlock` only exist in the
+/// desktop app. Each device preset adds "preset:<id>" (`crate::presets`).
+pub const KEYBIND_ACTIONS: [&str; 8] =
+    ["toggle_mute", "toggle_deafen", "toggle_camera", "toggle_screen", "leave_call", "toggle_window", "overlay_unlock", "next_preset"];
 
 pub fn run_keybind(action: &str, down: bool) {
     if action == "ptt" {
@@ -166,9 +193,12 @@ pub fn combo(e: &web_sys::KeyboardEvent) -> Option<String> {
     Some(s + &code)
 }
 
-/// "Ctrl+Shift+KeyM" → "Ctrl + Shift + M".
+/// "Ctrl+Shift+KeyM" → "Ctrl + Shift + M"; "Backquote" → "`".
 pub fn combo_label(keys: &str) -> String {
-    keys.split('+').map(|k| k.strip_prefix("Key").or_else(|| k.strip_prefix("Digit")).unwrap_or(k)).collect::<Vec<_>>().join(" + ")
+    keys.split('+')
+        .map(|k| if k == "Backquote" { "`" } else { k.strip_prefix("Key").or_else(|| k.strip_prefix("Digit")).unwrap_or(k) })
+        .collect::<Vec<_>>()
+        .join(" + ")
 }
 
 /// Hand the keybinds (and push-to-talk) to the desktop app, which makes them global.
@@ -180,7 +210,8 @@ pub fn sync_keybinds() {
     let mut binds: Vec<serde_json::Value> = p
         .keybinds
         .iter()
-        .filter(|b| !b.keys.is_empty())
+        // The shell holds the overlay's unlock key itself, only while the overlay shows.
+        .filter(|b| !b.keys.is_empty() && b.action != "overlay_unlock")
         .map(|b| serde_json::json!({ "action": b.action, "keys": b.keys }))
         .collect();
     if p.push_to_talk && !p.ptt_key.is_empty() {
@@ -308,6 +339,22 @@ mod tests {
         assert!(super::newer("1.0.0", "0.99.99"));
         assert!(!super::newer("0.6.1", "0.6.1"));
         assert!(!super::newer("0.6.0", "0.6.1"));
+    }
+
+    #[test]
+    fn unlock_key_default_and_rebind() {
+        use crate::store::Keybind;
+        let row = |action: &str, keys: &str| Keybind { action: action.into(), keys: keys.into() };
+        assert_eq!(super::unlock_key(&[]), "Shift+F1");
+        assert_eq!(super::unlock_key(&[row("overlay_unlock", "")]), "Shift+F1", "a row still being recorded");
+        assert_eq!(super::unlock_key(&[row("toggle_mute", "F9"), row("overlay_unlock", "Ctrl+F9")]), "Ctrl+F9");
+        assert_eq!(super::combo_label("Shift+F1"), "Shift + F1");
+    }
+
+    #[test]
+    fn combo_labels() {
+        assert_eq!(super::combo_label("Shift+Backquote"), "Shift + `");
+        assert_eq!(super::combo_label("Ctrl+KeyM"), "Ctrl + M");
     }
 }
 

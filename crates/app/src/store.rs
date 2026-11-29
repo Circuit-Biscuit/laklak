@@ -105,6 +105,23 @@ pub struct Settings {
     pub soundboard_volume: u16,
     /// Sound ids shown first in the soundboard (deleted ones are skipped, not pruned).
     pub soundboard_favorites: Vec<Id>,
+    // overlay
+    /// Show the in-game overlay (desktop app only; other devices just keep the settings).
+    pub overlay: bool,
+    /// Your call in the overlay: "all", "talking" (only people talking) or "off".
+    pub overlay_call: String,
+    /// DM and @mention toasts in the overlay.
+    pub overlay_messages: bool,
+    /// Corner of each box: "tl", "tr", "bl" or "br".
+    pub overlay_call_corner: String,
+    pub overlay_msg_corner: String,
+    /// Where a box was dragged: its corner's point, as fractions of the screen. None = in its corner.
+    pub overlay_call_at: Option<(f64, f64)>,
+    pub overlay_msg_at: Option<(f64, f64)>,
+    /// "s", "m" or "l".
+    pub overlay_size: String,
+    /// See-through in % (0-80).
+    pub overlay_see_through: u8,
 }
 
 impl Settings {
@@ -185,6 +202,16 @@ impl Default for Settings {
             soundboard_on: true,
             soundboard_volume: 60,
             soundboard_favorites: vec![],
+            // overlay
+            overlay: false,
+            overlay_call: "all".into(),
+            overlay_messages: true,
+            overlay_call_corner: "tl".into(),
+            overlay_msg_corner: "br".into(),
+            overlay_call_at: None,
+            overlay_msg_at: None,
+            overlay_size: "m".into(),
+            overlay_see_through: 30,
         }
     }
 }
@@ -1869,17 +1896,34 @@ fn on_message(m: Message, from_gateway: bool) {
     let favorite = c.as_ref().is_some_and(|c| st.favorites.contains(&if c.kind == ChannelKind::Thread { c.parent_id.unwrap_or(channel) } else { channel }));
     if rings(&st, is_dm, mentioned, muted, favorite) && !looking && s.my_status.get_untracked() != Status::Dnd {
         crate::sound::play(crate::sound::Sound::Message, st.sounds);
+        let author = s.name(m.author_id, in_space);
+        let mut body = crate::markdown::plain(&m.content, &|id| s.name(id, in_space));
+        if body.is_empty() && !m.attachments.is_empty() {
+            body = crate::util::plural(crate::i18n::current(), "notify.files", m.attachments.len(), &[]);
+        }
         if st.notifications {
-            let author = s.name(m.author_id, in_space);
             let title = match (&c, in_space.and_then(|sp| s.space(sp))) {
                 (Some(c), Some(sp)) => format!("{author} (#{}, {})", c.name, sp.name),
-                _ => author,
+                _ => author.clone(),
             };
-            let mut body = crate::markdown::plain(&m.content, &|id| s.name(id, in_space));
-            if body.is_empty() && !m.attachments.is_empty() {
-                body = crate::util::plural(crate::i18n::current(), "notify.files", m.attachments.len(), &[]);
-            }
             crate::desktop::notify(&title, &body, Some(channel));
+        }
+        // The in-game overlay shows DMs and @mentions, whatever the OS-notification switch says.
+        if (is_dm || mentioned) && st.overlay && st.overlay_messages && crate::desktop::is_desktop() {
+            let place = match &c {
+                Some(c) if !is_dm => crate::i18n::text("overlay.in_channel", &[("channel", &format!("#{}", c.name))]),
+                _ => crate::i18n::text("overlay.dm", &[]),
+            };
+            crate::overlay::push_toast(crate::overlay::MsgToast {
+                channel,
+                message: m.id,
+                author: m.author_id,
+                name: author,
+                avatar: s.avatar(m.author_id, in_space).map(|a| api::url(&a)),
+                place,
+                line: crate::overlay::first_line(&body),
+                ..Default::default()
+            });
         }
     }
 }

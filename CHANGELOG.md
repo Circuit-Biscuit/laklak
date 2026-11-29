@@ -22,6 +22,10 @@
   the others, Save photo and Copy photo. People you blocked don't see them.
 - **Report a profile photo.** In the photo viewer, ⋯ › Report photo… sends it to the server's admins. In Settings ›
   Reports they see the photo and can remove just that one, without touching the rest of the profile.
+- **See who's talking without leaving your game.** The desktop app can show your call and your DMs and @mentions on
+  top of a game; turn it on in Settings › Overlay. Clicks go through to the game. Press Shift + F1 to unlock it: mute,
+  deafen or leave, drag the boxes, or jump to a message. It works when the game runs borderless or windowed (Windows,
+  macOS, Linux on X11).
 
 ### Fixed
 

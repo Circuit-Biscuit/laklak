@@ -1012,6 +1012,7 @@
       "accessibility": "Barrierefreiheit",
       "notifications": "Benachrichtigungen",
       "voice": "Sprachchat & Video",
+      "overlay": "Overlay",
       "keybinds": "Tastenbelegung",
       "system": "System",
       "shortcuts": "Tastaturkürzel",
@@ -1244,6 +1245,7 @@
       "toggle_screen": "Bildschirmfreigabe umschalten",
       "leave_call": "Anruf verlassen",
       "toggle_window": "Laklak ein-/ausblenden",
+      "overlay_unlock": "Overlay: entsperren",
       "next_preset": "Nächstes Geräte-Preset",
       "preset": "Zu Preset wechseln: {{ name }}",
       "keybind": "Tastenkürzel",
@@ -1423,6 +1425,35 @@
       "move_members_hint": "Leute aus Anrufen trennen.",
       "use_soundboard_hint": "In Anrufen Sounds vom Soundboard des Space abspielen.",
       "manage_sounds_hint": "Sounds des Space hinzufügen, umbenennen, ihre Lautstärke einstellen und löschen."
+    },
+    "overlay": {
+      "show": "Overlay in Spielen anzeigen",
+      "warn": "Funktioniert, wenn das Spiel im Modus {{ borderless }} oder {{ windowed }} läuft. Im exklusiven Vollbild verdeckt das Spiel das Overlay: Stell den Anzeigemodus des Spiels um.",
+      "borderless": "Randloses Fenster",
+      "windowed": "Fenster",
+      "unavailable": "Das Overlay ist unter Wayland nicht verfügbar. Linux lässt Apps nur unter X11 ein Fenster über Spielen halten.",
+      "call": "Dein Anruf",
+      "call_all": "Alle im Anruf",
+      "call_talking": "Nur wer gerade spricht",
+      "call_off": "Aus",
+      "messages": "Nachrichten",
+      "dms_mentions": "DMs und @Erwähnungen",
+      "position": "Position",
+      "corners": "Anruf {{ call }}, Nachrichten {{ messages }}. Oder zieh sie, solange es entsperrt ist.",
+      "corner": {
+        "tl": "oben links",
+        "tr": "oben rechts",
+        "bl": "unten links",
+        "br": "unten rechts"
+      },
+      "corner_tip": "Klick auf eine Ecke, um deinen Anruf dorthin zu setzen",
+      "size": "Größe",
+      "size_s": "S",
+      "size_m": "M",
+      "size_l": "L",
+      "see_through": "Durchsichtigkeit",
+      "key": "Entsperrtaste",
+      "key_hint": "Die Taste änderst du unter Tastenbelegung."
     }
   },
   "error": {
@@ -1714,5 +1745,16 @@
     "prev": "Vorheriges Foto",
     "report": "Foto melden…",
     "save": "Foto speichern"
+  },
+  "overlay": {
+    "unlocked": "Overlay entsperrt · zum Verschieben ziehen · {{ key }} oder Esc für zurück",
+    "muted": "Stummgeschaltet",
+    "mute": "Stummschalten",
+    "unmute": "Stummschaltung aufheben",
+    "deafen": "Taub schalten",
+    "undeafen": "Taubschaltung aufheben",
+    "in_channel": "in {{ channel }}",
+    "dm": "Direktnachricht",
+    "open": "In Laklak öffnen"
   }
 }

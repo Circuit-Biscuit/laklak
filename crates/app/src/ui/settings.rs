@@ -81,6 +81,7 @@ pub fn UserSettings() -> impl IntoView {
                 {item("accessibility", "settings.nav.accessibility")}
                 {item("notifications", "settings.nav.notifications")}
                 {item("voice", "settings.nav.voice")}
+                {desktop::is_desktop().then(|| item("overlay", "settings.nav.overlay"))}
                 {item("keybinds", "settings.nav.keybinds")}
                 {desktop::is_desktop().then(|| item("system", "settings.nav.system"))}
                 <button on:click=|_| store().modal.set(Some(Modal::Shortcuts))>{move || tx("settings.nav.shortcuts")}</button>
@@ -99,6 +100,7 @@ pub fn UserSettings() -> impl IntoView {
                     "accessibility" => view! { <AccessibilityTab/> }.into_any(),
                     "notifications" => view! { <NotificationsTab/> }.into_any(),
                     "voice" => view! { <VoiceTab/> }.into_any(),
+                    "overlay" => view! { <super::overlay::OverlayTab/> }.into_any(),
                     "keybinds" => view! { <KeybindsTab/> }.into_any(),
                     "system" => view! { <SystemTab/> }.into_any(),
                     "devices" => view! { <DevicesTab/> }.into_any(),
@@ -795,7 +797,7 @@ pub(super) fn switch(
 }
 
 /// A slider that updates live and saves when let go.
-fn slider(
+pub(super) fn slider(
     (min, max, step): (i32, i32, i32),
     unit: &'static str,
     get: impl Fn() -> i32 + Copy + Send + Sync + 'static,
@@ -987,7 +989,7 @@ fn KeybindsTab() -> impl IntoView {
                 <div class="keybind-row">
                     <label class="grow">{move || tx("settings.keys.action")}
                         <select on:change=move |e| { let v = event_target_value(&e); save(Box::new(move |k| if let Some(b) = k.get_mut(i) { b.action = v })) }>
-                            {desktop::KEYBIND_ACTIONS.into_iter().filter(|id| *id != "toggle_window" || desktop::is_desktop()).map(|id| view! {
+                            {desktop::KEYBIND_ACTIONS.into_iter().filter(|id| !matches!(*id, "toggle_window" | "overlay_unlock") || desktop::is_desktop()).map(|id| view! {
                                 <option value=id selected=action == id>{move || tx(&format!("settings.keys.{id}"))}</option>
                             }).collect_view()}
                             {prefs.with_untracked(|p| p.presets.clone()).into_iter().map(|p| {

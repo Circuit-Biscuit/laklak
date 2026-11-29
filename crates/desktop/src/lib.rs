@@ -13,6 +13,9 @@ use tauri::{AppHandle, Manager};
 use tauri_plugin_notification::{NotificationExt, PermissionState};
 use tauri_plugin_opener::OpenerExt;
 
+#[cfg(desktop)]
+mod overlay;
+
 /// Passed by the OS when Laklak starts with the computer.
 #[cfg(desktop)]
 const AUTOSTART_ARG: &str = "--autostart";
@@ -192,8 +195,11 @@ fn set_keybinds(app: AppHandle, binds: Vec<Bind>) -> Vec<String> {
         use std::str::FromStr;
         use tauri::Emitter;
         use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
+        // Only the keybinds registered here last time: the overlay holds its unlock key itself.
+        static HELD: Mutex<Vec<Shortcut>> = Mutex::new(Vec::new());
         let gs = app.global_shortcut();
-        let _ = gs.unregister_all();
+        let mut held = HELD.lock().unwrap_or_else(|e| e.into_inner());
+        let _ = gs.unregister_multiple(held.drain(..));
         let mut failed = vec![];
         for b in binds {
             let Ok(shortcut) = Shortcut::from_str(&b.keys) else {
@@ -213,6 +219,8 @@ fn set_keybinds(app: AppHandle, binds: Vec<Bind>) -> Vec<String> {
             });
             if ok.is_err() {
                 failed.push(b.keys);
+            } else {
+                held.push(shortcut);
             }
         }
         failed
@@ -380,10 +388,13 @@ pub fn run() {
                         & !tauri_plugin_window_state::StateFlags::VISIBLE
                         & !tauri_plugin_window_state::StateFlags::DECORATIONS,
                 )
+                // The overlay always covers the monitor the main window is on.
+                .with_denylist(&["overlay"])
                 .build(),
         )
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(PendingUpdate::default())
+        .manage(overlay::Overlay::default())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec![AUTOSTART_ARG])));
     builder
@@ -402,7 +413,17 @@ pub fn run() {
             set_launch,
             get_autostart,
             check_update,
-            install_update
+            install_update,
+            #[cfg(desktop)]
+            overlay::overlay_supported,
+            #[cfg(desktop)]
+            overlay::overlay_set,
+            #[cfg(desktop)]
+            overlay::overlay_ready,
+            #[cfg(desktop)]
+            overlay::overlay_unlock,
+            #[cfg(desktop)]
+            overlay::overlay_action
         ])
         .setup(|_app| {
             #[cfg(desktop)]
@@ -424,6 +445,13 @@ pub fn run() {
         .on_window_event(|window, ev| {
             // Closing the window keeps Laklak running in the tray (calls and notifications continue),
             // unless that's switched off in Settings › System.
+            #[cfg(desktop)]
+            if let tauri::WindowEvent::CloseRequested { api, .. } = ev
+                && window.label() == "overlay"
+            {
+                api.prevent_close();
+                overlay::close_requested(window.app_handle());
+            }
             #[cfg(desktop)]
             if let tauri::WindowEvent::CloseRequested { api, .. } = ev
                 && window.label() == "main"
