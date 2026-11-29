@@ -61,10 +61,16 @@ pub fn DeviceMenu(kind: &'static str, x: f64, y: f64, open: RwSignal<Option<(&'s
             }).collect_view()}
         </div>
     });
+    let root = NodeRef::<leptos::html::Div>::new();
+    request_animation_frame(move || {
+        if let Some(r) = root.get_untracked() {
+            let _ = r.focus();
+        }
+    });
     let h = crate::util::window().inner_height().ok().and_then(|h| h.as_f64()).unwrap_or(800.0);
     view! {
         <div class="pm-backdrop" on:click=move |_| close() on:contextmenu=move |e| { e.prevent_default(); close(); }></div>
-        <div class="preset-menu device-menu" tabindex="-1" on:keydown=move |e| if e.key() == "Escape" { close() }
+        <div class="preset-menu device-menu" node_ref=root tabindex="-1" on:keydown=move |e| if e.key() == "Escape" { close() }
             style=format!("left:{x}px;bottom:{}px;width:272px;max-height:{}px", h - y + 6.0, (y - 12.0).max(160.0))>
             <div class="pm-head">{title}</div>
             {rows}
