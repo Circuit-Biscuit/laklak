@@ -48,6 +48,12 @@ pub(crate) fn anchor_point(corner: &str, rect: (f64, f64, f64, f64), view: (f64,
     ((x / view.0).clamp(0.0, 1.0), (y / view.1).clamp(0.0, 1.0))
 }
 
+/// The people the call box lists: everyone, or only people talking (that option, while locked).
+fn listed(s: &OverlayState, unlocked: bool) -> Vec<laklak_proto::Id> {
+    let only = s.only_talking && !unlocked;
+    s.call.iter().filter(|p| !only || p.talking).map(|p| p.id).collect()
+}
+
 /// A click for the main window (see `crate::overlay::parse_action`).
 fn send(action: String) {
     wasm_bindgen_futures::spawn_local(async move {
@@ -130,12 +136,7 @@ pub fn OverlayApp() -> impl IntoView {
     let pill = move || t("overlay.unlocked", &[("key", &desktop::combo_label(&state.with(|s| s.key.clone())))]);
 
     let call_box = move || {
-        let people = move || {
-            state.with(|s| {
-                let only = s.only_talking && !unlocked.get();
-                s.call.iter().filter(|p| !only || p.talking).map(|p| p.id).collect::<Vec<_>>()
-            })
-        };
+        let people = move || state.with(|s| listed(s, unlocked.get()));
         let person = move |id| state.with(|s| s.call.iter().find(|p| p.id == id).cloned().unwrap_or_default());
         let muted = move || state.with(|s| s.muted);
         let deafened = move || state.with(|s| s.deafened);
@@ -202,7 +203,7 @@ pub fn OverlayApp() -> impl IntoView {
                 <div class="ov-dim"></div>
                 <div class="ov-pill"><Icon name="lock" size=16/><span>{pill}</span></div>
             </Show>
-            <Show when=move || state.with(|s| !s.call.is_empty())>{call_box}</Show>
+            <Show when=move || state.with(|s| !listed(s, unlocked.get()).is_empty())>{call_box}</Show>
             <Show when=move || state.with(|s| !s.toasts.is_empty())>{toast_box}</Show>
         </div>
     }
@@ -210,12 +211,15 @@ pub fn OverlayApp() -> impl IntoView {
 
 #[component]
 fn Avatar(person: Signal<Person>) -> impl IntoView {
+    // Only a new picture or name rebuilds it; talking just flips the ring.
+    let look = Memo::new(move |_| person.with(|p| (p.id, p.name.clone(), p.avatar.clone())));
+    let talk = move || person.with(|p| p.talking);
     move || {
-        let p = person.get();
-        match p.avatar {
-            Some(src) => view! { <img class="ov-av" class:talk=p.talking src=src alt=""/> }.into_any(),
+        let (id, name, avatar) = look.get();
+        match avatar {
+            Some(src) => view! { <img class="ov-av" class:talk=talk src=src alt=""/> }.into_any(),
             None => view! {
-                <span class="ov-av" class:talk=p.talking style=format!("background:{}", util::avatar_color(p.id))>{util::initials(&p.name)}</span>
+                <span class="ov-av" class:talk=talk style=format!("background:{}", util::avatar_color(id))>{util::initials(&name)}</span>
             }
             .into_any(),
         }
@@ -387,6 +391,16 @@ mod tests {
         assert_eq!(anchor_style("tr", Some((0.9, 0.1))), "right:10.00%;top:10.00%");
         assert_eq!(anchor_point("br", (100.0, 100.0, 300.0, 400.0), (1000.0, 800.0)), (0.3, 0.5));
         assert_eq!(anchor_point("tl", (-50.0, 10.0, 100.0, 60.0), (1000.0, 100.0)), (0.0, 0.1));
+    }
+
+    #[test]
+    fn listed_people() {
+        let p = |id, talking| Person { id, talking, ..Default::default() };
+        let st = OverlayState { call: vec![p(1, false), p(2, true)], ..Default::default() };
+        assert_eq!(listed(&st, false), vec![1, 2]);
+        let quiet = OverlayState { only_talking: true, call: vec![p(1, false)], ..Default::default() };
+        assert!(listed(&quiet, false).is_empty(), "nobody talking: no empty box over the game");
+        assert_eq!(listed(&quiet, true), vec![1], "unlocked lists everyone");
     }
 
     #[test]
