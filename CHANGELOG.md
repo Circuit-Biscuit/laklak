@@ -33,6 +33,10 @@
 - **Screen share presets:** click the lit screen button while you share for Text & detail, Smooth gaming, Low
   bandwidth and your own saved presets, the Share sound switch and the full settings. Presets you save follow you to
   your other devices.
+- **Volume per person:** right-click someone in your call (in the channel list or on their tile) for their volume,
+  0–200%, a separate volume for their stream, and Mute just for you. It's saved to your account and follows you to
+  every device. **Moderators can mute someone for everyone or disconnect them** from a call (new Mute members and
+  Move members permissions); the mute stays until a moderator lifts it.
 
 ### Changed
 

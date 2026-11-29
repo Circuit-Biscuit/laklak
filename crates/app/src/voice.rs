@@ -431,6 +431,24 @@ pub fn set_watch(user: Id, on: bool) {
     }
 }
 
+/// Moderators: mute or unmute someone for everyone in the call.
+pub fn server_mute(space: Id, user: Id, on: bool) {
+    spawn_local(async move {
+        if let Err(e) = api::act(if on { "PUT" } else { "DELETE" }, &format!("/api/spaces/{space}/voice/{user}/mute")).await {
+            store().error(e);
+        }
+    });
+}
+
+/// Moderators: drop someone from the call.
+pub fn disconnect_user(space: Id, user: Id) {
+    spawn_local(async move {
+        if let Err(e) = api::act("DELETE", &format!("/api/spaces/{space}/voice/{user}")).await {
+            store().error(e);
+        }
+    });
+}
+
 /// How many people in the call are watching `user`'s screen.
 pub fn watchers(channel: Id, user: Id) -> usize {
     store().voice_in(channel).iter().filter(|v| v.watching.contains(&user)).count()

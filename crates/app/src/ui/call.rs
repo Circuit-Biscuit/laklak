@@ -181,6 +181,7 @@ fn TileView(t: Tile, big: bool) -> impl IntoView {
     view! {
         <div class="tile" class:big=big class:speaking=speaking class:screen=kind == "screen" class:mirror=user == me && kind == "cam"
             on:click=toggle_focus title="Click to focus"
+            on:contextmenu=move |e| if user != me { super::volume::open_user_menu(&e, user, s.nav.get_untracked().space) }
             on:mouseenter=move |_| hovered.set(true) on:mouseleave=move |_| hovered.set(false)>
             <Show when=move || hovered.get() && info.with(|i| i.as_ref().is_some_and(|i| i.height > 0))>
                 <div class="tile-stats">{move || info.get().map(|st| stats_line(&st))}</div>

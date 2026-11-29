@@ -15,12 +15,14 @@ pub fn MenuHost() -> impl IntoView {
             let win = util::window();
             let vw = win.inner_width().ok().and_then(|v| v.as_f64()).unwrap_or(1200.0) as i32;
             let vh = win.inner_height().ok().and_then(|v| v.as_f64()).unwrap_or(800.0) as i32;
-            let h = m.items.iter().map(|i| if i.is_some() { 34 } else { 9 }).sum::<i32>() + 12;
+            let head = m.head.filter(|&u| super::volume::call_of(u).is_some());
+            let h = m.items.iter().map(|i| if i.is_some() { 34 } else { 9 }).sum::<i32>() + 12 + head.map_or(0, super::volume::height);
             let x = m.x.min(vw - 236).max(4);
             let y = if m.y + h > vh { (m.y - h).max(4) } else { m.y };
             view! {
                 <div class="menu" style:left=format!("{x}px") style:top=format!("{y}px") on:click=|e| e.stop_propagation()
                     on:contextmenu=|e| e.prevent_default()>
+                    {head.map(|u| view! { <super::volume::CallControls user=u/> })}
                     {m.items.into_iter().map(|it| match it {
                         None => view! { <div class="menu-sep"></div> }.into_any(),
                         Some(it) => {
