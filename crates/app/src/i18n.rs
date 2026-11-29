@@ -14,10 +14,18 @@ use crate::{store, util};
 
 /// Key in local storage for the language this device shows.
 const KEY: &str = "laklak.lang";
+/// Set only by a signed-out pick, so the next sign-in can hand that pick to an account that has no language yet.
+const PICKED: &str = "laklak.lang.picked";
+
+/// The signed-out pick to give the account at sign-in: only when the account has no language of its own.
+pub fn login_pick(settings_lang: &str, picked: bool, stored: Option<&str>) -> Option<&'static str> {
+    let code = ["tr", "de", "en"].into_iter().find(|c| Some(*c) == stored)?;
+    (settings_lang.is_empty() && picked).then_some(code)
+}
 
 /// The stored choice if it is a known language, else the first browser language we have, else English.
 pub fn resolve_lang(stored: Option<&str>, navigator: &[String]) -> &'static str {
-    let known = |l: &str| ["tr", "de", "en"].iter().copied().find(|k| l.len() >= 2 && l[..2].eq_ignore_ascii_case(k));
+    let known = |l: &str| ["tr", "de", "en"].iter().copied().find(|k| l.get(..2).is_some_and(|p| p.eq_ignore_ascii_case(k)));
     stored.filter(|l| !l.is_empty()).and_then(known).or_else(|| navigator.iter().find_map(|l| known(l))).unwrap_or("en")
 }
 
@@ -53,6 +61,9 @@ pub fn pick(choice: &str) {
         util::storage_set(KEY, code);
     }
     let s = store::store();
+    if s.me.get_untracked().is_none() {
+        if choice.is_empty() { util::storage_remove(PICKED) } else { util::storage_set(PICKED, "1") }
+    }
     if s.me.get_untracked().is_some() && s.settings.with_untracked(|st| st.lang != choice || st.ui_lang != code) {
         s.update_settings(|st| {
             st.lang = choice.into();
@@ -100,6 +111,12 @@ fn lang_of(l: Option<Locale>) -> &'static str {
 
 /// Settings loaded at sign-in: follow their language choice, and record it as `ui_lang`.
 pub fn follow(settings_lang: &str) {
+    let picked = util::storage_get(PICKED).is_some();
+    util::storage_remove(PICKED);
+    if let Some(code) = login_pick(settings_lang, picked, util::storage_get(KEY).as_deref()) {
+        pick(code);
+        return;
+    }
     let code = adopt(settings_lang);
     let s = store::store();
     // Before the synced settings arrived there is nothing to save yet.
@@ -157,6 +174,15 @@ mod tests {
         assert_eq!(resolve_lang(None, &[]), "en");
         assert_eq!(resolve_lang(Some("de"), &nav(&["tr"])), "de");
         assert_eq!(resolve_lang(Some(""), &nav(&["tr"])), "tr");
+    }
+
+    #[test]
+    fn login_pick_cases() {
+        assert_eq!(login_pick("", true, Some("tr")), Some("tr"));
+        assert_eq!(login_pick("de", true, Some("tr")), None);
+        assert_eq!(login_pick("", false, Some("tr")), None);
+        assert_eq!(login_pick("", true, None), None);
+        assert_eq!(resolve_lang(Some("é"), &[]), "en");
     }
 
     #[test]
