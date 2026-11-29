@@ -123,6 +123,37 @@ fn supported() -> RwSignal<bool> {
     V.with(|v| *v)
 }
 
+/// The first non-blank line of a message, trimmed.
+pub fn first_line(text: &str) -> String {
+    text.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or_default().to_string()
+}
+
+/// A DM or @mention toast: newest last, at most 3, each for 5 s. None expires while the overlay is unlocked, so
+/// "Open in Laklak" stays clickable.
+pub fn push_toast(mut t: MsgToast) {
+    let id = (js_sys::Math::random() * 1e9) as u32;
+    t.id = id;
+    toasts().update(|v| {
+        v.push(t);
+        let extra = v.len().saturating_sub(3);
+        v.drain(..extra);
+    });
+    expire(id, 5000);
+}
+
+fn expire(id: u32, ms: u64) {
+    set_timeout(
+        move || {
+            if unlocked().get_untracked() {
+                expire(id, 1000);
+            } else {
+                toasts().update(|v| v.retain(|t| t.id != id));
+            }
+        },
+        std::time::Duration::from_millis(ms),
+    );
+}
+
 fn act(a: Action) {
     match a {
         Action::Keybind(k) => desktop::run_keybind(&k, true),
@@ -242,6 +273,17 @@ mod tests {
         let quiet = Settings { overlay_messages: false, ..on() };
         assert!(build(&quiet, true, None, &t, false, "k", "en").toasts.is_empty());
         assert!(build(&Settings { overlay_call: "talking".into(), ..on() }, true, call(), &[], false, "k", "en").only_talking);
+    }
+
+    #[test]
+    fn toast_text() {
+        assert_eq!(first_line("one more round?
+second line"), "one more round?");
+        assert_eq!(first_line("
+
+  hi  
+x"), "hi");
+        assert_eq!(first_line(""), "");
     }
 
     #[test]

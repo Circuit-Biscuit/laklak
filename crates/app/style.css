@@ -1454,3 +1454,12 @@ html.overlay, html.overlay body, .app.grad.ov-root { background: transparent; }
 .ov-btn.on { color: var(--ok); }
 .ov-btn.off { color: var(--danger-text); }
 .ov-btn.leave { margin-left: auto; background: var(--danger); color: #fff; }
+.ov-toast { display: flex; gap: 10px; padding: 4px; font-size: 14px; animation: ov-slide .2s ease-out; }
+.ov-toast + .ov-toast { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--border-soft); }
+.ov-toast .ov-av { width: 28px; height: 28px; font-size: 11px; }
+.ov-toast .grow { flex: 1; min-width: 0; }
+.ov-toast b { font-weight: 600; }
+.ov-place { color: var(--muted); font-size: 12px; }
+.ov-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.ov-open { margin-top: 6px; padding: 4px 10px; border-radius: 6px; background: #30d5c8; color: #0c0c22; font-size: 13px; font-weight: 600; }
+@keyframes ov-slide { from { opacity: 0; transform: translateY(8px); } }

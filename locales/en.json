@@ -1642,6 +1642,9 @@
     "mute": "Mute",
     "unmute": "Unmute",
     "deafen": "Deafen",
-    "undeafen": "Undeafen"
+    "undeafen": "Undeafen",
+    "in_channel": "in {{ channel }}",
+    "dm": "Direct message",
+    "open": "Open in Laklak"
   }
 }

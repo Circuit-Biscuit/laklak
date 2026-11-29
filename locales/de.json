@@ -1642,6 +1642,9 @@
     "mute": "Stummschalten",
     "unmute": "Stummschaltung aufheben",
     "deafen": "Taub schalten",
-    "undeafen": "Taubschaltung aufheben"
+    "undeafen": "Taubschaltung aufheben",
+    "in_channel": "in {{ channel }}",
+    "dm": "Direktnachricht",
+    "open": "In Laklak öffnen"
   }
 }

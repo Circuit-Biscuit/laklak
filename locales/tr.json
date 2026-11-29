@@ -1642,6 +1642,9 @@
     "mute": "Sustur",
     "unmute": "Susturmayı kaldır",
     "deafen": "Sağırlaştır",
-    "undeafen": "Sağırlaştırmayı kaldır"
+    "undeafen": "Sağırlaştırmayı kaldır",
+    "in_channel": "{{ channel }} kanalında",
+    "dm": "Direkt mesaj",
+    "open": "Laklak'ta aç"
   }
 }

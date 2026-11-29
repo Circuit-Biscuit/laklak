@@ -169,6 +169,33 @@ pub fn OverlayApp() -> impl IntoView {
         }
     };
 
+    let toast_box = move || {
+        let ids = move || state.with(|s| s.toasts.iter().map(|t| t.id).collect::<Vec<_>>());
+        let toast = move |id| state.with(|s| s.toasts.iter().find(|t| t.id == id).cloned().unwrap_or_default());
+        view! {
+            <DragBox state unlocked moved=moved[1] call=false>
+                <For each=ids key=|id| *id let:id>
+                    <div class="ov-toast">
+                        <Avatar person=Signal::derive(move || {
+                            let t = toast(id);
+                            Person { id: t.author, name: t.name, avatar: t.avatar, ..Default::default() }
+                        })/>
+                        <div class="grow">
+                            <div><b>{move || toast(id).name}</b>" "<span class="ov-place">{move || toast(id).place}</span></div>
+                            <div class="ov-line">{move || toast(id).line}</div>
+                            <Show when=move || unlocked.get()>
+                                <button class="ov-open" on:click=move |_| {
+                                    let x = toast(id);
+                                    send(format!("open:{}:{}", x.channel, x.message));
+                                }>{move || t("overlay.open", &[])}</button>
+                            </Show>
+                        </div>
+                    </div>
+                </For>
+            </DragBox>
+        }
+    };
+
     view! {
         <div class="app dark grad grad-splash ov-root" class:unlocked=move || unlocked.get() style=style>
             <Show when=move || unlocked.get()>
@@ -176,6 +203,7 @@ pub fn OverlayApp() -> impl IntoView {
                 <div class="ov-pill"><Icon name="lock" size=16/><span>{pill}</span></div>
             </Show>
             <Show when=move || state.with(|s| !s.call.is_empty())>{call_box}</Show>
+            <Show when=move || state.with(|s| !s.toasts.is_empty())>{toast_box}</Show>
         </div>
     }
 }
