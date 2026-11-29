@@ -51,14 +51,14 @@ pub fn overlay_key() -> String {
     store().prefs.with(|p| unlock_key(&p.keybinds))
 }
 
-/// The last Keybinds row "Overlay: unlock", else Ctrl + Shift + O: the same key on every keyboard layout (the key
-/// left of 1 is a letter on German, Spanish and Turkish keyboards).
+/// The last Keybinds row "Overlay: unlock", else Shift + F1: the same key on every keyboard layout (the key left of 1
+/// is a letter on German, Spanish and Turkish keyboards) and not a typing key.
 fn unlock_key(binds: &[crate::store::Keybind]) -> String {
     binds
         .iter()
         .rev()
         .find(|b| b.action == "overlay_unlock" && !b.keys.is_empty())
-        .map_or_else(|| "Ctrl+Shift+KeyO".into(), |b| b.keys.clone())
+        .map_or_else(|| "Shift+F1".into(), |b| b.keys.clone())
 }
 
 fn call(cmd: &'static str, args: serde_json::Value) {
@@ -345,10 +345,10 @@ mod tests {
     fn unlock_key_default_and_rebind() {
         use crate::store::Keybind;
         let row = |action: &str, keys: &str| Keybind { action: action.into(), keys: keys.into() };
-        assert_eq!(super::unlock_key(&[]), "Ctrl+Shift+KeyO");
-        assert_eq!(super::unlock_key(&[row("overlay_unlock", "")]), "Ctrl+Shift+KeyO", "a row still being recorded");
+        assert_eq!(super::unlock_key(&[]), "Shift+F1");
+        assert_eq!(super::unlock_key(&[row("overlay_unlock", "")]), "Shift+F1", "a row still being recorded");
         assert_eq!(super::unlock_key(&[row("toggle_mute", "F9"), row("overlay_unlock", "Ctrl+F9")]), "Ctrl+F9");
-        assert_eq!(super::combo_label("Ctrl+Shift+KeyO"), "Ctrl + Shift + O");
+        assert_eq!(super::combo_label("Shift+F1"), "Shift + F1");
     }
 
     #[test]

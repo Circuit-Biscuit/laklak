@@ -12,7 +12,7 @@
 
 - **Sieh, wer spricht, ohne dein Spiel zu verlassen.** Die Desktop-App kann deinen Anruf sowie DMs und @Erwähnungen
   über einem Spiel anzeigen; schalte es unter Einstellungen › Overlay ein. Klicks gehen ans Spiel durch. Mit
-  Ctrl + Shift + O entsperrst du es: stummschalten, taub schalten oder den Anruf verlassen, die Boxen verschieben
+  Shift + F1 entsperrst du es: stummschalten, taub schalten oder den Anruf verlassen, die Boxen verschieben
   oder zu einer Nachricht springen. Es funktioniert, wenn das Spiel randlos oder im Fenster läuft (Windows, macOS,
   Linux unter X11).
 

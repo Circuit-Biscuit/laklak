@@ -40,7 +40,7 @@ pub struct MsgToast {
 pub struct OverlayState {
     pub enabled: bool,
     pub visible: bool,
-    /// The unlock combo, e.g. "Ctrl+Shift+KeyO".
+    /// The unlock combo, e.g. "Shift+F1".
     pub key: String,
     pub lang: String,
     pub call: Vec<Person>,
@@ -262,8 +262,8 @@ mod tests {
         let t = [MsgToast { id: 1, ..Default::default() }];
         assert!(!build(&Settings::default(), true, call(), &[], false, "k", "en").enabled);
         assert!(!build(&on(), false, call(), &[], false, "k", "en").enabled, "Wayland / web: no window");
-        let s = build(&on(), true, call(), &[], false, "Ctrl+Shift+KeyO", "tr");
-        assert!(s.enabled && s.visible && s.call.len() == 2 && s.key == "Ctrl+Shift+KeyO" && s.lang == "tr");
+        let s = build(&on(), true, call(), &[], false, "Shift+F1", "tr");
+        assert!(s.enabled && s.visible && s.call.len() == 2 && s.key == "Shift+F1" && s.lang == "tr");
         assert!(!build(&on(), true, call(), &t, true, "k", "en").visible, "Laklak in front hides it");
         assert!(!build(&on(), true, None, &[], false, "k", "en").visible);
         assert!(build(&on(), true, None, &t, false, "k", "en").visible, "a toast alone shows it");
