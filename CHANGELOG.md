@@ -27,6 +27,9 @@
   voice card for its devices, with a live mic level, noise suppression and camera quality. A plain click still
   mutes, deafens or turns the camera on.
 - **Hear when someone starts watching your stream:** a short two-note sound while you share.
+- **Pop out a stream:** while you watch someone's screen, Pop out moves it into a small window that stays on top of
+  your game, and a card in Laklak brings it back. On Android, leave the app while watching and the system's small
+  window takes over.
 
 ### Changed
 

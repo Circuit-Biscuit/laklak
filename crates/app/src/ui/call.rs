@@ -61,6 +61,12 @@ pub fn CallView(channel: Id) -> impl IntoView {
         let f = s.call.with(|c| c.focus.clone());
         f.filter(|k| list.with(|l| l.iter().any(|t| &t.key == k)))
     });
+    // Android shows the focused watched stream in the system's small window when you leave the app.
+    Effect::new(move |_| {
+        let on = focus.get().and_then(|k| k.strip_suffix(":screen").and_then(|u| u.parse::<Id>().ok())).is_some_and(|u| s.call.with(|c| c.watched.contains(&u)));
+        voice::android_set_watching(on);
+    });
+    on_cleanup(|| voice::android_set_watching(false));
     let others = move || -> Vec<Tile> {
         let f = focus.get();
         list.get().into_iter().filter(|t| Some(&t.key) != f.as_ref()).collect()
@@ -153,7 +159,8 @@ fn TileView(t: Tile, big: bool) -> impl IntoView {
     // A remote screen share is a card until you press Watch: no frames exist before that.
     let remote_screen = user != me && kind == "screen";
     let carded = move || remote_screen && !s.call.with(|c| c.watched.contains(&user));
-    let (kf, kf2) = (key.clone(), key.clone());
+    let (kf, kf2, kp) = (key.clone(), key.clone(), key.clone());
+    let popped = move || s.call.with(|c| c.popped.as_deref() == Some(&kp));
     // Hovering a camera or screen shows what it's doing (what you receive, or for your own what you send).
     let hovered = RwSignal::new(false);
     let info = RwSignal::new(None::<voice::Stats>);
@@ -198,7 +205,31 @@ fn TileView(t: Tile, big: bool) -> impl IntoView {
                 <video node_ref=video autoplay=true playsinline=true prop:muted=true class:hidden=move || carded() || !live.get()></video>
             })}
             <Show when=move || remote_screen && !carded() && s.call.with(|c| c.focus.as_deref() == Some(&kf2))>
-                <button class="btn tile-unwatch" on:click=move |e| { e.stop_propagation(); voice::set_watch(user, false); s.call.update(|c| c.focus = None); }>"Stop watching"</button>
+                <div class="tile-unwatch">
+                    <Show when=voice::can_pop_out>
+                        <button class="btn" title="Keep watching in a small window" on:click=move |e| {
+                            e.stop_propagation();
+                            // The button only shows on the focused tile, so focus is this tile's key.
+                            let (Some(el), Some(key)) = (video.get_untracked(), s.call.with_untracked(|c| c.focus.clone())) else { return };
+                            spawn_local(async move {
+                                if voice::pop_out(&el).await.as_bool() == Some(true) {
+                                    s.call.update(|c| c.popped = Some(key));
+                                }
+                            });
+                        }><Icon name="pop-out" size=16/>" Pop out"</button>
+                    </Show>
+                    <button class="btn" on:click=move |e| { e.stop_propagation(); voice::set_watch(user, false); s.call.update(|c| c.focus = None); }>"Stop watching"</button>
+                </div>
+            </Show>
+            <Show when=move || popped()>
+                <div class="watch-card popped">
+                    <div class="watch-bg"><Avatar user=user size=240/></div>
+                    <div class="watch-body">
+                        <div class="watch-name">"Watching in a floating window"</div>
+                        <button class="btn primary" on:click=|e| { e.stop_propagation(); voice::pop_in(); }>"Bring back"</button>
+                        <button class="btn" on:click=move |e| { e.stop_propagation(); voice::set_watch(user, false); s.call.update(|c| c.focus = None); }>"Stop watching"</button>
+                    </div>
+                </div>
             </Show>
             <Show when=carded>
                 <div class="watch-card">

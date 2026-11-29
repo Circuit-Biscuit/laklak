@@ -257,6 +257,7 @@ export async function voiceJoin(base, token, channel, myId, optsJson) {
 }
 
 export function voiceLeave() {
+  voicePopIn();
   if (meterTimer) clearInterval(meterTimer);
   meterTimer = null;
   meters.clear();
@@ -840,4 +841,30 @@ export async function showAppIcon(name) {
   } catch (e) {
     console.warn("laklak icon:", e);
   }
+}
+
+// ------------------------------------------------------------------ pop out a stream (picture-in-picture)
+export function voiceCanPopOut() {
+  return !!document.pictureInPictureEnabled;
+}
+
+export async function voicePopOut(el) {
+  try {
+    await el.requestPictureInPicture();
+    el.addEventListener("leavepictureinpicture", () => emit({ type: "pip", on: false }), { once: true });
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+export function voicePopIn() {
+  if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
+}
+
+// Tells the Android activity a watched stream is focused, so leaving the app opens the system's small window.
+export function androidSetWatching(on) {
+  try {
+    if (window.LaklakAndroid && window.LaklakAndroid.setWatching) window.LaklakAndroid.setWatching(on);
+  } catch (e) {}
 }
