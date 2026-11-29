@@ -3,6 +3,20 @@
     "device": "Device language",
     "tr": "Türkçe",
     "en": "English",
-    "de": "Deutsch (beta)"
+    "de": "Deutsch (beta)",
+    "title": "Language",
+    "note": "Laklak's language. Messages you write and channel names stay as they are.",
+    "current": "Currently: {{ name }}",
+    "label": "Language: {{ name }}",
+    "beta": "beta",
+    "in_tr": "Turkish",
+    "in_en": "English",
+    "in_de": "German · not proofread yet"
+  },
+  "tray": {
+    "open": "Open Laklak",
+    "quit": "Quit Laklak",
+    "unread_one": "Laklak — 1 unread mention",
+    "unread_other": "Laklak — {{ count }} unread mentions"
   }
 }

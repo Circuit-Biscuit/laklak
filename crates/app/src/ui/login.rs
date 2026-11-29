@@ -1,10 +1,13 @@
 //! Sign-in: pick a server, then Nextcloud, an existing Laklak account, or a new one.
 
 use leptos::prelude::*;
+use wasm_bindgen::JsCast;
 use leptos::task::spawn_local;
 use laklak_proto::*;
 
 use super::icons::{Icon, Wordmark};
+use super::settings::own_name;
+use crate::i18n::{self, t, t_string, use_i18n};
 use crate::{api, desktop, gateway, util};
 
 fn device_name() -> String {
@@ -501,6 +504,85 @@ pub fn Login(on_done: Callback<()>) -> impl IntoView {
                     </Show>
                 </Show>
             </div>
+            <LangSwitch/>
+        </div>
+    }
+}
+
+/// A small globe pill under the card: the language shown, opening a menu with the same four choices as Settings.
+/// Signed out the choice only lives on this device; "Device language" goes back to the browser's.
+#[component]
+fn LangSwitch() -> impl IntoView {
+    let i18n = use_i18n();
+    let open = RwSignal::new(false);
+    let menu = NodeRef::<leptos::html::Div>::new();
+    let pill = NodeRef::<leptos::html::Button>::new();
+    // Device language counts as chosen while the shown language is the one the browser asks for.
+    let on = move |code: &str| if code.is_empty() { i18n::current() == i18n::device_lang() } else { i18n::current() == code && i18n::device_lang() != code };
+    let close = move || {
+        open.set(false);
+        if let Some(p) = pill.get_untracked() {
+            let _ = p.focus();
+        }
+    };
+    let items = move || -> Vec<web_sys::HtmlElement> {
+        let Some(m) = menu.get_untracked() else { return vec![] };
+        let Ok(all) = m.query_selector_all("[role=menuitemradio]") else { return vec![] };
+        (0..all.length()).filter_map(|i| all.item(i)?.dyn_into().ok()).collect()
+    };
+    Effect::new(move |_| {
+        if open.get() {
+            request_animation_frame(move || {
+                let list = items();
+                if let Some(b) = list.iter().find(|b| b.get_attribute("aria-checked").as_deref() == Some("true")).or(list.first()) {
+                    let _ = b.focus();
+                }
+            });
+        }
+    });
+    let key = move |e: web_sys::KeyboardEvent| {
+        let step: isize = match e.key().as_str() {
+            "Escape" => {
+                e.stop_propagation();
+                close();
+                return;
+            }
+            "ArrowDown" => 1,
+            "ArrowUp" => -1,
+            _ => return,
+        };
+        e.prevent_default();
+        let list = items();
+        let active = util::window().document().and_then(|d| d.active_element());
+        let here = list.iter().position(|b| active.as_ref().is_some_and(|a| a == b.as_ref() as &web_sys::Element)).unwrap_or(0) as isize;
+        if let Some(next) = list.get((here + step).rem_euclid(list.len().max(1) as isize) as usize) {
+            let _ = next.focus();
+        }
+    };
+    view! {
+        <div class="lang-switch" on:keydown=key>
+            <Show when=move || open.get()>
+                <div class="pm-backdrop" on:click=move |_| open.set(false)></div>
+                <div class="lang-menu" role="menu" node_ref=menu aria-label=move || t_string!(i18n, lang.title)>
+                    {["", "tr", "en", "de"].into_iter().map(|code| view! {
+                        <button type="button" role="menuitemradio" class="lang-mi" class:on=move || on(code)
+                            aria-checked=move || on(code).to_string()
+                            on:click=move |_| { i18n::pick(code); close(); }>
+                            <span class="grow">
+                                {move || if code.is_empty() { t_string!(i18n, lang.device) } else { own_name(code) }}
+                                {code.is_empty().then(|| view! { <span class="muted small">{move || format!(" · {}", own_name(i18n::device_lang()))}</span> })}
+                                {(code == "de").then(|| view! { <span class="lang-beta">{t!(i18n, lang.beta)}</span> })}
+                            </span>
+                            {move || on(code).then(|| view! { <Icon name="check" size=16/> })}
+                        </button>
+                    }).collect_view()}
+                </div>
+            </Show>
+            <button type="button" class="lang-pill" node_ref=pill aria-haspopup="menu" aria-expanded=move || open.get().to_string()
+                aria-label=move || i18n::text("lang.label", &[("name", own_name(i18n::current()))])
+                on:click=move |_| open.update(|o| *o = !*o)>
+                <Icon name="globe" size=18/>{move || own_name(i18n::current())}<Icon name="chevron" size=14/>
+            </button>
         </div>
     }
 }

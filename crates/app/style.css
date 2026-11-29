@@ -877,7 +877,7 @@ kbd { background: var(--side); border-radius: 4px; padding: 2px 8px; font-family
 
 .login {
   /* The column, not the card, caps the width: a grid track sized by a 440px card ignores max-width and runs off a phone. */
-  height: 100%; width: 100%; display: grid; grid-template-columns: minmax(0, 440px); justify-content: center; align-items: center; overflow-y: auto; padding: 24px;
+  height: 100%; width: 100%; display: grid; grid-template-columns: minmax(0, 440px); justify-content: center; align-items: center; align-content: center; overflow-y: auto; padding: 24px;
   /* The logo's two ends glowing in the corners: pink earcup top left, turquoise mic bottom right. */
   background: radial-gradient(circle at 15% 10%, rgba(240, 96, 158, .32) 0, transparent 45%),
               radial-gradient(circle at 90% 95%, rgba(48, 213, 200, .28) 0, transparent 45%), #0c0c22;
@@ -1397,3 +1397,27 @@ html.pip .call-focus .tile > :not(video) { display: none; }
 .trap-mark { position: absolute; right: -4px; bottom: -3px; width: 12px; height: 12px; border-radius: 50%; background: var(--danger, #e5484d); color: #fff; font: 700 9px/12px sans-serif; text-align: center; font-style: normal; }
 .trap-banner { display: flex; gap: 10px; align-items: center; padding: 10px 16px; background: color-mix(in srgb, var(--danger, #e5484d) 15%, transparent); border-bottom: 1px solid var(--danger, #e5484d); color: var(--strong); }
 .trap-info { display: grid; gap: 2px; padding: 0 0 4px; }
+
+/* ------------------------------------------------------------ language picker (Settings tab, sign-in switch) */
+
+.lang-note { margin-bottom: 14px; }
+.lang-list { display: flex; flex-direction: column; gap: 8px; max-width: 520px; }
+.lang-opt { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 14px; border-radius: 10px; background: var(--field); text-align: left; color: var(--text); }
+.lang-opt:hover { background: var(--hover); }
+.lang-opt.on { background: var(--active); box-shadow: inset 0 0 0 2px var(--accent); }
+.lang-radio { width: 20px; height: 20px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 2px var(--muted); display: grid; place-items: center; }
+.lang-radio i { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); display: none; }
+.lang-opt.on .lang-radio { box-shadow: inset 0 0 0 2px var(--accent); }
+.lang-opt.on .lang-radio i { display: block; }
+.lang-text { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.25; }
+.lang-text b { font-weight: 600; font-size: 15px; color: var(--strong); }
+.lang-text > span { font-size: 13px; color: var(--muted); }
+.lang-beta { font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); border-radius: 4px; padding: 1px 6px; margin-left: 6px; vertical-align: 2px; }
+.lang-switch { position: relative; justify-self: center; margin-top: 14px; }
+.lang-pill { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 22px; background: color-mix(in srgb, var(--main) 85%, transparent); color: var(--strong); font-size: 14px; font-weight: 500; box-shadow: 0 0 0 1px var(--border-soft); }
+.lang-pill:hover { background: var(--main); }
+.lang-menu { position: absolute; z-index: 76; bottom: 52px; left: 50%; transform: translateX(-50%); width: 240px; background: var(--menu); border: 1px solid var(--border-soft); border-radius: 12px; box-shadow: var(--shadow); padding: 6px; animation: fade .08s; }
+.lang-mi { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border-radius: 8px; font-size: 14px; text-align: left; color: var(--text); }
+.lang-mi:hover { background: var(--hover); }
+.lang-mi.on { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.lang-mi .icon { color: var(--accent); }

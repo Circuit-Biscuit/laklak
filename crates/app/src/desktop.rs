@@ -88,6 +88,21 @@ pub fn set_badge(icon: &str, count: u32, dot: bool) {
     wasm_bindgen_futures::spawn_local(async move { js_badge(&icon, count, dot).await });
 }
 
+/// Tray menu and tooltip text in `lang` (desktop app).
+pub fn set_tray_labels(lang: &str) {
+    if !is_desktop() {
+        return;
+    }
+    let t = |key, args: &[(&str, &str)]| laklak_proto::i18n::text(lang, key, args).unwrap_or_default();
+    call("set_tray_labels", serde_json::json!({
+        "open": t("tray.open", &[]),
+        "quit": t("tray.quit", &[]),
+        "one": t("tray.unread_one", &[]),
+        // Keeps `{{ count }}` for the desktop side to fill in as the number changes.
+        "other": t("tray.unread_other", &[("count", "{{ count }}")]),
+    }));
+}
+
 /// The window / taskbar icon variant (desktop app).
 pub fn set_app_icon(icon: &str) {
     if is_desktop() {

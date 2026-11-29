@@ -3,6 +3,20 @@
     "device": "Cihaz dili",
     "tr": "Türkçe",
     "en": "English",
-    "de": "Deutsch (beta)"
+    "de": "Deutsch (beta)",
+    "title": "Dil",
+    "note": "Laklak'ın dili. Yazdığın mesajlar ve kanal adları olduğu gibi kalır.",
+    "current": "Şu an: {{ name }}",
+    "label": "Dil: {{ name }}",
+    "beta": "beta",
+    "in_tr": "Türkçe",
+    "in_en": "İngilizce",
+    "in_de": "Almanca · henüz gözden geçirilmedi"
+  },
+  "tray": {
+    "open": "Laklak'ı aç",
+    "quit": "Laklak'tan çık",
+    "unread_one": "Laklak — 1 okunmamış bahsetme",
+    "unread_other": "Laklak — {{ count }} okunmamış bahsetme"
   }
 }

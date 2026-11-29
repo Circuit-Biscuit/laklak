@@ -4,6 +4,7 @@
 //! the taskbar and tray, global keybinds, starting with the computer, one running instance, a window that
 //! remembers its size. On Android the same commands exist; the desktop-only ones quietly do nothing.
 
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::Deserialize;
@@ -17,6 +18,28 @@ const AUTOSTART_ARG: &str = "--autostart";
 
 /// The close button hides Laklak to the tray (default) instead of quitting.
 struct CloseToTray(AtomicBool);
+
+/// What the tray shows besides the icon, in the language the app tells us (English until it does).
+#[cfg(desktop)]
+struct TrayText {
+    open: tauri::menu::MenuItem<tauri::Wry>,
+    quit: tauri::menu::MenuItem<tauri::Wry>,
+    /// Tooltip for exactly one unread mention, and for any other number (`{{ count }}` inside).
+    one: String,
+    other: String,
+    count: u32,
+}
+
+#[cfg(desktop)]
+impl TrayText {
+    fn tooltip(&self) -> String {
+        match self.count {
+            0 => "Laklak".into(),
+            1 => self.one.clone(),
+            n => self.other.replace("{{ count }}", &n.to_string()).replace("{{count}}", &n.to_string()),
+        }
+    }
+}
 
 /// A square RGBA image drawn by the UI (it has fonts; the badge number needs them).
 #[derive(Deserialize)]
@@ -97,16 +120,36 @@ fn set_badge(app: AppHandle, count: u32, tray: Option<Icon>, overlay: Option<Ico
             if let Some(img) = tray.and_then(Icon::image) {
                 let _ = t.set_icon(Some(img));
             }
-            let tip = match count {
-                0 => "Laklak".to_string(),
-                1 => "Laklak — 1 unread mention".into(),
-                n => format!("Laklak — {n} unread mentions"),
-            };
-            let _ = t.set_tooltip(Some(tip));
+            let state = app.state::<Mutex<TrayText>>();
+            let tip = state.lock().map(|mut x| {
+                x.count = count;
+                x.tooltip()
+            });
+            let _ = t.set_tooltip(tip.ok());
         }
     }
     #[cfg(mobile)]
     let _ = (app, count, tray, overlay);
+}
+
+/// Tray menu and tooltip text in the app's language. `one` / `other` are the tooltip for one unread mention and for
+/// any other number (`other` holds `{{ count }}`).
+#[tauri::command]
+fn set_tray_labels(app: AppHandle, open: String, quit: String, one: String, other: String) {
+    #[cfg(desktop)]
+    {
+        let state = app.state::<Mutex<TrayText>>();
+        let Ok(mut x) = state.lock() else { return };
+        let _ = x.open.set_text(open);
+        let _ = x.quit.set_text(quit);
+        x.one = one;
+        x.other = other;
+        if let Some(t) = app.tray_by_id("laklak") {
+            let _ = t.set_tooltip(Some(x.tooltip()));
+        }
+    }
+    #[cfg(mobile)]
+    let _ = (app, open, quit, one, other);
 }
 
 /// The window (taskbar) icon, when a different app icon is picked in Settings › Appearance.
@@ -349,6 +392,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             notify,
             set_badge,
+            set_tray_labels,
             set_app_icon,
             open_url,
             set_keybinds,
@@ -404,6 +448,13 @@ fn tray(app: &tauri::App) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Open Laklak", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit Laklak", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &quit])?;
+    app.manage(Mutex::new(TrayText {
+        open,
+        quit,
+        one: "Laklak — 1 unread mention".into(),
+        other: "Laklak — {{ count }} unread mentions".into(),
+        count: 0,
+    }));
     let mut tray = TrayIconBuilder::with_id("laklak")
         .tooltip("Laklak")
         .menu(&menu)

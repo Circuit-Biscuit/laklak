@@ -1730,6 +1730,9 @@ fn apply_ready(r: Ready) {
             if changed {
                 s.save_settings();
             }
+        } else {
+            // A brand-new account: nothing saved yet, so this device decides, and `ui_lang` still gets recorded.
+            crate::i18n::follow("");
         }
     }
     // Reconnected: refresh what's on screen, forget the rest (it reloads on demand).

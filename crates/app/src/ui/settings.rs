@@ -6,7 +6,7 @@ use laklak_proto::*;
 
 use super::Avatar;
 use super::icons::Icon;
-use crate::i18n::{fold, upper};
+use crate::i18n::{self, fold, t, t_string, upper, use_i18n};
 use crate::store::{Keybind, Modal, store};
 use crate::{api, desktop, sound, util, voice};
 
@@ -54,6 +54,7 @@ pub fn UserSettings() -> impl IntoView {
                 {item("keybinds", "Keybinds")}
                 {desktop::is_desktop().then(|| item("system", "System"))}
                 <button on:click=|_| store().modal.set(Some(Modal::Shortcuts))>"Keyboard shortcuts"</button>
+                <button class:active=move || tab.get() == "language" on:click=move |_| tab.set("language")>{t!(use_i18n(), lang.title)}</button>
                 {item("whats_new", "What's new")}
                 <div class="settings-sep"></div>
                 <button class="danger" on:click=|_| crate::store::sign_out()><Icon name="logout" size=16/>" Sign out"</button>
@@ -72,10 +73,53 @@ pub fn UserSettings() -> impl IntoView {
                     "system" => view! { <SystemTab/> }.into_any(),
                     "devices" => view! { <DevicesTab/> }.into_any(),
                     "reports" => view! { <ReportsTab/> }.into_any(),
+                    "language" => view! { <LanguageTab/> }.into_any(),
                     "whats_new" => view! { <WhatsNewTab/> }.into_any(),
                     _ => view! { <AccountTab/> }.into_any(),
                 }}
             </section>
+        </div>
+    }
+}
+
+/// A language's own name: the same in every interface language.
+pub(super) fn own_name(code: &str) -> &'static str {
+    match code {
+        "tr" => "Türkçe",
+        "de" => "Deutsch",
+        _ => "English",
+    }
+}
+
+/// Which language Laklak shows: this device's, or one of ours. Each card shows the language's own name and, under it, its name in the current language.
+#[component]
+fn LanguageTab() -> impl IntoView {
+    let i18n = use_i18n();
+    let st = store().settings;
+    view! {
+        <h2>{t!(i18n, lang.title)}</h2>
+        <div class="muted small lang-note">{t!(i18n, lang.note)}</div>
+        <div class="lang-list" role="radiogroup" aria-label=move || t_string!(i18n, lang.title)>
+            {["", "tr", "en", "de"].into_iter().map(|code| view! {
+                <button type="button" role="radio" class="lang-opt"
+                    class:on=move || st.with(|x| x.lang == code)
+                    aria-checked=move || st.with(|x| x.lang == code).to_string()
+                    on:click=move |_| i18n::pick(code)>
+                    <span class="lang-radio"><i></i></span>
+                    <span class="lang-text">
+                        <b>
+                            {move || if code.is_empty() { t_string!(i18n, lang.device) } else { own_name(code) }}
+                            {(code == "de").then(|| view! { <span class="lang-beta">{t!(i18n, lang.beta)}</span> })}
+                        </b>
+                        <span>{move || match code {
+                            "" => i18n::text("lang.current", &[("name", own_name(i18n::device_lang()))]),
+                            "tr" => t_string!(i18n, lang.in_tr).to_string(),
+                            "en" => t_string!(i18n, lang.in_en).to_string(),
+                            _ => t_string!(i18n, lang.in_de).to_string(),
+                        }}</span>
+                    </span>
+                </button>
+            }).collect_view()}
         </div>
     }
 }

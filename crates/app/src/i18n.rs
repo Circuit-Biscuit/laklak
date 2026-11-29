@@ -35,6 +35,23 @@ fn ctx() -> I18nContext<Locale> {
     CTX.get().expect("i18n::init runs at startup")
 }
 
+/// The language this device asks for (browser languages), whatever was picked.
+pub fn device_lang() -> &'static str {
+    let nav: Vec<String> = util::window().navigator().languages().iter().filter_map(|l| l.as_string()).collect();
+    resolve_lang(None, &nav)
+}
+
+/// The picker's choice: "tr", "en", "de", or "" for "follow this device".
+/// Signed in, the choice is saved to the synced settings; signed out it only lives on this device
+/// (where "" shows the browser's language, and a later sign-in lets the account's choice win).
+pub fn pick(choice: &str) {
+    let s = store::store();
+    if s.me.get_untracked().is_some() && s.settings.with_untracked(|st| st.lang != choice) {
+        s.update_settings(|st| st.lang = choice.into());
+    }
+    set_lang(if choice.is_empty() { device_lang() } else { normalize(choice) });
+}
+
 /// Show `code` and remember it on this device.
 fn show(code: &'static str) {
     ctx().set_locale(match code {
@@ -43,6 +60,7 @@ fn show(code: &'static str) {
         _ => Locale::en,
     });
     util::storage_set(KEY, code);
+    crate::desktop::set_tray_labels(code);
 }
 
 /// `show`, and mirror it into the synced settings.
@@ -80,6 +98,11 @@ pub fn follow(settings_lang: &str) {
 /// Another device changed the settings: follow its choice. Doesn't write `ui_lang` back, or two devices would echo each other forever.
 pub fn follow_remote(settings_lang: &str) {
     show(effective_lang(settings_lang, peek()));
+}
+
+/// Text with `{{ name }}` values filled in, in the language shown now (reactive). For strings leptos_i18n can't interpolate into plain text.
+pub fn text(key: &str, args: &[(&str, &str)]) -> String {
+    laklak_proto::i18n::text(current(), key, args).unwrap_or_default()
 }
 
 /// First start, inside the provider: the stored language, else the browser's.

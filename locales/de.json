@@ -3,6 +3,20 @@
     "device": "Gerätesprache",
     "tr": "Türkçe",
     "en": "English",
-    "de": "Deutsch (beta)"
+    "de": "Deutsch (beta)",
+    "title": "Sprache",
+    "note": "Die Sprache von Laklak. Nachrichten, die du schreibst, und Kanalnamen bleiben, wie sie sind.",
+    "current": "Aktuell: {{ name }}",
+    "label": "Sprache: {{ name }}",
+    "beta": "Beta",
+    "in_tr": "Türkisch",
+    "in_en": "Englisch",
+    "in_de": "Deutsch · noch nicht Korrektur gelesen"
+  },
+  "tray": {
+    "open": "Laklak öffnen",
+    "quit": "Laklak beenden",
+    "unread_one": "Laklak — 1 ungelesene Erwähnung",
+    "unread_other": "Laklak — {{ count }} ungelesene Erwähnungen"
   }
 }
