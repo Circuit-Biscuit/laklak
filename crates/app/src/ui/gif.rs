@@ -32,9 +32,9 @@ struct Picker {
     on_pick: Arc<dyn Fn(Gif) + Send + Sync>,
 }
 
-fn picker() -> RwSignal<Option<Picker>> {
-    thread_local! { static P: RwSignal<Option<Picker>> = RwSignal::new(None); }
-    P.with(|p| *p)
+fn picker() -> ArcRwSignal<Option<Picker>> {
+    thread_local! { static P: ArcRwSignal<Option<Picker>> = ArcRwSignal::new(None); }
+    P.with(Clone::clone)
 }
 
 /// Create the picker's signal under the app root.

@@ -5,6 +5,13 @@
      uygulama başlığı "Laklak'ı kuranlar" ile başlayan bölümleri gizler. Sürüm başlıkları ve bölüm sırası
      CHANGELOG.md ile aynı kalır. Yayın yaparken `## Unreleased` başlığını üç dosyada da değiştir. -->
 
+## Unreleased
+
+### Düzeltilenler
+
+- **Ses kartı aramanı yine gösteriyor.** 0.15.0'da arama sırasında adının altındaki satır "Çevrimiçi" olarak
+  kalabiliyor, bağlantının sinyal simgesi görünmüyordu. Kanal, arama süresi ve simge yeniden görünüyor.
+
 ## [0.15.0] — 2026-11-29
 
 ### Yeni

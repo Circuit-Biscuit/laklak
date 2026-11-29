@@ -1072,7 +1072,7 @@ fn SystemTab() -> impl IntoView {
 #[component]
 fn VoiceTab() -> impl IntoView {
     let s = store();
-    let devices = crate::presets::devices();
+    let devices = RwSignal::from(crate::presets::devices());
     crate::presets::refresh_devices();
     let prefs = s.prefs;
     let set = move |f: Box<dyn FnOnce(&mut crate::store::VoicePrefs)>| {

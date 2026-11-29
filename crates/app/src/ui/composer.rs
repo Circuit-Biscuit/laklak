@@ -70,9 +70,9 @@ pub fn add_files(up: Uploads, channel: Id, files: web_sys::FileList) {
 }
 
 /// Attachments picked outside the composer (the Nextcloud browser) wait here for the open composer.
-pub fn external() -> RwSignal<Vec<Attachment>> {
-    thread_local! { static E: RwSignal<Vec<Attachment>> = RwSignal::new(vec![]); }
-    E.with(|e| *e)
+pub fn external() -> ArcRwSignal<Vec<Attachment>> {
+    thread_local! { static E: ArcRwSignal<Vec<Attachment>> = ArcRwSignal::new(vec![]); }
+    E.with(Clone::clone)
 }
 
 /// Grow the textarea with its content (up to half the window).

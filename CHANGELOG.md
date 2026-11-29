@@ -4,6 +4,13 @@
      that phrase). Text for server operators goes under "### For people who run or build Laklak"; the app hides
      sections whose heading starts with "For people who". -->
 
+## Unreleased
+
+### Fixed
+
+- **Your call shows in the voice card again.** In 0.15.0 the line under your name could stay on "Online" during a
+  call, without the signal icon for your connection. It shows the channel, the call time and the icon again.
+
 ## [0.15.0] — 2026-11-29
 
 ### New

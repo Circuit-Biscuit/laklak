@@ -12,7 +12,7 @@ pub fn DeviceMenu(kind: &'static str, style: String, open: RwSignal<Option<(&'st
     let s = store();
     let i18n = use_i18n();
     let close = move || open.set(None);
-    let devices = crate::presets::devices();
+    let devices = RwSignal::from(crate::presets::devices());
     crate::presets::refresh_devices();
     let level = RwSignal::new(0.0f64);
     if kind == "mic" {

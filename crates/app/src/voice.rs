@@ -158,9 +158,9 @@ pub fn quality(rtt_ms: f64, loss_pct: f64) -> Quality {
 }
 
 /// `None` outside a call.
-pub fn conn() -> RwSignal<Option<Conn>> {
-    thread_local! { static C: RwSignal<Option<Conn>> = RwSignal::new(None); }
-    C.with(|c| *c)
+pub fn conn() -> ArcRwSignal<Option<Conn>> {
+    thread_local! { static C: ArcRwSignal<Option<Conn>> = ArcRwSignal::new(None); }
+    C.with(Clone::clone)
 }
 
 thread_local! { static POLL: Cell<Option<IntervalHandle>> = const { Cell::new(None) }; }
@@ -217,9 +217,9 @@ enum JsEvent {
 }
 
 /// Bumped whenever remote or local tracks change, so video tiles re-attach.
-pub fn tracks_version() -> RwSignal<u32> {
-    thread_local! { static V: RwSignal<u32> = RwSignal::new(0); }
-    V.with(|v| *v)
+pub fn tracks_version() -> ArcRwSignal<u32> {
+    thread_local! { static V: ArcRwSignal<u32> = ArcRwSignal::new(0); }
+    V.with(Clone::clone)
 }
 
 pub fn init() {
@@ -647,6 +647,28 @@ pub fn call_dm(channel: Id, video: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn app_wide_signals_outlive_whoever_reads_them_first() {
+        // The voice card's status line is often the first to read these; when it redraws, its owner is disposed.
+        // That mustn't take the signals along (it left the status line stuck on "Online" in 0.15.0).
+        let owner = Owner::new();
+        owner.with(|| {
+            conn().get_untracked();
+            tracks_version().get_untracked();
+            crate::presets::devices().get_untracked();
+            crate::overlay::toasts().get_untracked();
+            crate::overlay::unlocked().get_untracked();
+            crate::overlay::supported().get_untracked();
+        });
+        owner.cleanup();
+        assert!(conn().get_untracked().is_none());
+        assert_eq!(tracks_version().get_untracked(), 0);
+        assert!(crate::presets::devices().with_untracked(|d| d.is_empty()));
+        assert!(crate::overlay::toasts().with_untracked(|t| t.is_empty()));
+        assert!(!crate::overlay::unlocked().get_untracked());
+        assert!(!crate::overlay::supported().get_untracked());
+    }
 
     fn vs(screen: bool) -> VoiceState {
         VoiceState { user_id: 2, channel_id: 1, screen, ..Default::default() }

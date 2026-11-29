@@ -44,9 +44,9 @@ pub struct DevicePreset {
 }
 
 /// The devices this computer has now, refreshed when one is plugged in or out.
-pub fn devices() -> RwSignal<Vec<voice::Device>> {
-    thread_local! { static D: RwSignal<Vec<voice::Device>> = RwSignal::new(vec![]); }
-    D.with(|d| *d)
+pub fn devices() -> ArcRwSignal<Vec<voice::Device>> {
+    thread_local! { static D: ArcRwSignal<Vec<voice::Device>> = ArcRwSignal::new(vec![]); }
+    D.with(Clone::clone)
 }
 
 pub fn refresh_devices() {

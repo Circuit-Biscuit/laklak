@@ -106,21 +106,21 @@ pub fn parse_action(a: &str) -> Option<Action> {
     }
 }
 
-pub fn toasts() -> RwSignal<Vec<MsgToast>> {
-    thread_local! { static V: RwSignal<Vec<MsgToast>> = RwSignal::new(vec![]); }
-    V.with(|v| *v)
+pub fn toasts() -> ArcRwSignal<Vec<MsgToast>> {
+    thread_local! { static V: ArcRwSignal<Vec<MsgToast>> = ArcRwSignal::new(vec![]); }
+    V.with(Clone::clone)
 }
 
 /// The overlay is unlocked (it has the mouse).
-pub fn unlocked() -> RwSignal<bool> {
-    thread_local! { static V: RwSignal<bool> = RwSignal::new(false); }
-    V.with(|v| *v)
+pub fn unlocked() -> ArcRwSignal<bool> {
+    thread_local! { static V: ArcRwSignal<bool> = ArcRwSignal::new(false); }
+    V.with(Clone::clone)
 }
 
 /// The shell can show an overlay here (not on Wayland).
-pub fn supported() -> RwSignal<bool> {
-    thread_local! { static V: RwSignal<bool> = RwSignal::new(false); }
-    V.with(|v| *v)
+pub fn supported() -> ArcRwSignal<bool> {
+    thread_local! { static V: ArcRwSignal<bool> = ArcRwSignal::new(false); }
+    V.with(Clone::clone)
 }
 
 /// The first non-blank line of a message, trimmed.

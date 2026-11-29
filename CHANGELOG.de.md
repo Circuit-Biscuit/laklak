@@ -6,6 +6,13 @@
      und Abschnittsreihenfolge bleiben wie in CHANGELOG.md. Beim Release `## Unreleased` in allen drei Dateien
      umbenennen. -->
 
+## Unreleased
+
+### Behoben
+
+- **Die Sprachchat-Karte zeigt deinen Anruf wieder.** In 0.15.0 blieb die Zeile unter deinem Namen während eines
+  Anrufs manchmal auf „Online“, ohne das Signal-Symbol für deine Verbindung. Kanal, Anrufdauer und Symbol sind wieder da.
+
 ## [0.15.0] — 2026-11-29
 
 ### Neu
