@@ -735,8 +735,10 @@ export function playSound(name) {
 // ponytail: decoded clips stay cached for the session (≤ 24 per Space, ≤ 5 s each); evict if Spaces grow many sounds.
 const clips = new Map(); // url -> Promise<AudioBuffer>
 const liveSounds = new Set(); // sources playing now
+let soundGen = 0; // bumped by stopSounds: a clip still loading then doesn't start
 
 function stopSounds() {
+  soundGen++;
   for (const src of liveSounds) {
     try { src.stop(); } catch (_) {}
   }
@@ -747,6 +749,7 @@ function stopSounds() {
 // output while in a call (so it follows the chosen output device), else the default output.
 export async function soundPlay(url, gain, maxMs) {
   try {
+    const gen = soundGen;
     const ctx = ensureAudioContext();
     let clip = clips.get(url);
     if (!clip) {
@@ -757,6 +760,7 @@ export async function soundPlay(url, gain, maxMs) {
       clip.catch(() => clips.delete(url)); // a later play retries
     }
     const buffer = await clip;
+    if (gen !== soundGen) return; // deafened or left the call while it loaded
     const src = ctx.createBufferSource();
     src.buffer = buffer;
     const g = ctx.createGain();

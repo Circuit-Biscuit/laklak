@@ -211,6 +211,10 @@ pub fn SpaceSounds(space: Id) -> impl IntoView {
 async fn upload(space: Id, f: web_sys::File) {
     let s = store();
     let file = f.name();
+    // Type and size first: decoding a big file to measure it would be wasted (and heavy on phones).
+    if let Err(key) = sb::check_clip(&file, f.size() as u64, 0.0) {
+        return s.toast(text(key, &[("name", &file)]), true);
+    }
     let ms = sb::clip_ms(&f).await;
     let duration_ms = match sb::check_clip(&file, f.size() as u64, ms) {
         Ok(ms) => ms,
