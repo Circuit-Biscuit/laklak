@@ -19,7 +19,8 @@ fn open(url: String) -> impl Fn(leptos::ev::MouseEvent) + Clone {
 
 /// GIFs, and WebPs from KLIPY (its GIF picker serves animated WebP; other .webp files are usually photos).
 pub fn is_animated(url: &str) -> bool {
-    let path = url.split(['?', '#']).next().unwrap_or("").to_ascii_lowercase();
+    // Upload URLs carry the file name percent-encoded, dot included ("anim%2Egif").
+    let path = url.split(['?', '#']).next().unwrap_or("").to_ascii_lowercase().replace("%2e", ".");
     let host = path.split("://").nth(1).and_then(|r| r.split('/').next()).unwrap_or("");
     path.ends_with(".gif") || (path.ends_with(".webp") && (host == "klipy.com" || host.ends_with(".klipy.com")))
 }
@@ -228,6 +229,7 @@ mod tests {
     fn animated() {
         assert!(super::is_animated("https://static.klipy.com/ii/a/cat.webp"));
         assert!(super::is_animated("/files/tok/Party.GIF?x=1"));
+        assert!(super::is_animated("http://h/files/tok/anim%2Egif"), "uploads: the server encodes the dot");
         assert!(!super::is_animated("https://x.org/photo.webp"));
         assert!(!super::is_animated("https://x.org/a.png"));
         assert!(!super::is_animated("https://x.org/gif"));

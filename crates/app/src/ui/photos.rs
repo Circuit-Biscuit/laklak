@@ -54,6 +54,12 @@ pub fn step(i: usize, len: usize, forward: bool) -> usize {
     }
 }
 
+/// What Settings › Profile's Save sends as `UpdateMe::photos`: nothing unless the server has photos and your list
+/// loaded (`loaded`), since `[]` would remove them all.
+pub fn save_ids(on: bool, loaded: Option<&[Photo]>) -> Option<Vec<Id>> {
+    loaded.filter(|_| on).map(|p| p.iter().map(|p| p.id).collect())
+}
+
 /// Someone's photos; none on any error (callers check `photos_on()`).
 pub async fn load(user: Id) -> Vec<Photo> {
     api::get(&format!("/api/users/{user}/photos")).await.unwrap_or_default()
@@ -115,7 +121,7 @@ pub fn PhotoSlots(photos: RwSignal<Vec<Photo>>, uploading: RwSignal<u32>) -> imp
                     </div>
                 }
             }).collect_view()}
-            <Show when=move || photos.with(|p| p.len()) + (uploading.get() as usize) < MAX_PHOTOS>
+            <Show when=move || { photos.with(|p| p.len()) + (uploading.get() as usize) < MAX_PHOTOS }>
                 <label class="photo-slot photo-add">
                     <Icon name="image" size=22/>
                     {move || text("settings.profile.add_photo", &[])}
@@ -275,5 +281,13 @@ mod tests {
         assert_eq!(check_file("image/bmp", MB, 100 * MB), Err(("error.photo_type", 8)));
         assert_eq!(check_file("image/jpeg", 8 * MB + 1, 100 * MB), Err(("error.photo_too_large", 8)));
         assert_eq!(check_file("image/gif", 6 * MB, 5 * MB), Err(("error.photo_too_large", 5)), "the server's smaller limit wins");
+    }
+
+    #[test]
+    fn photos_sent_only_once_loaded() {
+        let p = vec![Photo { id: 7, url: "/files/t/a.png".into() }];
+        assert_eq!(save_ids(true, Some(&p)), Some(vec![7]));
+        assert_eq!(save_ids(true, None), None, "the list never loaded: saving [] would wipe them");
+        assert_eq!(save_ids(false, Some(&p)), None, "a server without photos");
     }
 }

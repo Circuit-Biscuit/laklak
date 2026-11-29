@@ -630,11 +630,15 @@ fn ProfileTab() -> impl IntoView {
     let saved_photos = RwSignal::new(Vec::<Photo>::new());
     let uploading = RwSignal::new(0u32);
     let me_id = me.id;
+    // Until your list loads, Save leaves your photos alone.
+    let loaded = RwSignal::new(false);
     if super::photos::photos_on() {
         spawn_local(async move {
-            let p = super::photos::load(me_id).await;
-            photos.set(p.clone());
-            saved_photos.set(p);
+            if let Ok(p) = api::get::<Vec<Photo>>(&format!("/api/users/{me_id}/photos")).await {
+                photos.try_set(p.clone());
+                saved_photos.try_set(p);
+                loaded.try_set(true);
+            }
         });
     }
     let saved = RwSignal::new(false);
@@ -680,7 +684,7 @@ fn ProfileTab() -> impl IntoView {
                     display_name: Some(display.get_untracked()),
                     about: Some(about.get_untracked()),
                     custom_status: Some(custom.get_untracked()),
-                    photos: super::photos::photos_on().then(|| photos.get_untracked().iter().map(|p| p.id).collect()),
+                    photos: photos.with_untracked(|p| super::photos::save_ids(super::photos::photos_on(), loaded.get_untracked().then_some(p))),
                     ..Default::default()
                 });
             }>
@@ -688,7 +692,7 @@ fn ProfileTab() -> impl IntoView {
                 {nc.then(|| view! { <div class="muted small">{move || tx("settings.profile.nextcloud_name")}</div> })}
                 <label>{move || tx("settings.profile.custom_status")}<input maxlength="128" placeholder=move || tx("settings.profile.status_example") prop:value=move || custom.get() on:input=move |e| custom.set(event_target_value(&e))/></label>
                 <label>{move || tx("settings.profile.about")}<textarea rows="4" maxlength="190" prop:value=move || about.get() on:input=move |e| about.set(event_target_value(&e))></textarea></label>
-                <Show when=super::photos::photos_on><super::photos::PhotoSlots photos uploading/></Show>
+                <Show when=move || super::photos::photos_on() && loaded.get()><super::photos::PhotoSlots photos uploading/></Show>
                 <div class="row gap">
                     <button class="btn" type="button" on:click=move |_| {
                         if let Some(m) = store().me.get_untracked() {
@@ -698,7 +702,7 @@ fn ProfileTab() -> impl IntoView {
                         }
                         photos.set(saved_photos.get_untracked());
                     }>{move || tx("settings.profile.reset")}</button>
-                    <button class="btn primary" type="submit" disabled=move || uploading.get() > 0>{move || tx("settings.common.save")}</button>
+                    <button class="btn primary" type="submit" disabled=move || uploading.get() != 0>{move || tx("settings.common.save")}</button>
                     <Show when=move || saved.get()><span class="form-ok">{move || tx("settings.common.saved")}</span></Show>
                 </div>
             </form>
