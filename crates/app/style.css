@@ -1427,3 +1427,30 @@ html.pip .call-focus .tile > :not(video) { display: none; }
 .lang-mi:hover { background: var(--hover); }
 .lang-mi.on { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .lang-mi .icon { color: var(--accent); }
+
+/* overlay: the in-game overlay window (ui::overlay). See-through everywhere but its boxes, Splash colours over any game. */
+html.overlay, html.overlay body, .app.grad.ov-root { background: transparent; }
+.ov-root { position: fixed; inset: 0; color: var(--strong); }
+.ov-dim { position: fixed; inset: 0; background: rgba(6, 6, 18, .45); }
+.ov-pill {
+  position: fixed; top: 16px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px;
+  padding: 8px 16px; border-radius: 999px; background: #0c0c22; font-size: 14px; white-space: nowrap; box-shadow: var(--shadow);
+}
+.ov-box { position: fixed; touch-action: none; }
+.unlocked .ov-box { cursor: grab; }
+.ov-in { zoom: var(--ov-scale); min-width: 180px; max-width: 320px; padding: 8px; border-radius: 12px; background: rgba(12, 12, 34, var(--ov-alpha)); }
+.unlocked .ov-in { outline: 2px dashed #30d5c8; outline-offset: 2px; }
+.ov-row { display: flex; align-items: center; gap: 8px; padding: 3px 4px; font-size: 14px; font-weight: 500; }
+.ov-row .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-av {
+  width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; object-fit: cover;
+  font-size: 10px; font-weight: 600; color: var(--av-fg);
+}
+.ov-av.talk { box-shadow: 0 0 0 2px rgba(12, 12, 34, .9), 0 0 0 4px var(--ok); }
+.ov-mic { display: grid; color: var(--danger-text); }
+.ov-btns { display: flex; gap: 6px; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--border-soft); }
+.ov-btn { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .08); cursor: pointer; }
+.ov-btn:hover { background: rgba(255, 255, 255, .16); }
+.ov-btn.on { color: var(--ok); }
+.ov-btn.off { color: var(--danger-text); }
+.ov-btn.leave { margin-left: auto; background: var(--danger); color: #fff; }

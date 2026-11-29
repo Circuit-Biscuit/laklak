@@ -1635,5 +1635,13 @@
     "share": "Daily Word {{ flag }} #{{ day }} · {{ tries }}/6{{ hard }}",
     "hard": " · zor",
     "recap": "**Daily Word #{{ day }}** — dünün sonuçları\n{{ lines }}\nBugünün bulmacaları hazır. Bol şans!"
+  },
+  "overlay": {
+    "unlocked": "Arayüzün kilidi açık · taşımak için sürükle · geri dönmek için {{ key }} ya da Esc",
+    "muted": "Susturuldu",
+    "mute": "Sustur",
+    "unmute": "Susturmayı kaldır",
+    "deafen": "Sağırlaştır",
+    "undeafen": "Sağırlaştırmayı kaldır"
   }
 }

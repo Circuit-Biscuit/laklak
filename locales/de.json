@@ -1635,5 +1635,13 @@
     "share": "Daily Word {{ flag }} #{{ day }} · {{ tries }}/6{{ hard }}",
     "hard": " · schwer",
     "recap": "**Daily Word #{{ day }}** — die Ergebnisse von gestern\n{{ lines }}\nDie heutigen Rätsel sind online. Viel Glück!"
+  },
+  "overlay": {
+    "unlocked": "Overlay entsperrt · zum Verschieben ziehen · {{ key }} oder Esc für zurück",
+    "muted": "Stummgeschaltet",
+    "mute": "Stummschalten",
+    "unmute": "Stummschaltung aufheben",
+    "deafen": "Taub schalten",
+    "undeafen": "Taubschaltung aufheben"
   }
 }

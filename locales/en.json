@@ -1635,5 +1635,13 @@
     "share": "Daily Word {{ flag }} #{{ day }} · {{ tries }}/6{{ hard }}",
     "hard": " · hard",
     "recap": "**Daily Word #{{ day }}** — yesterday's results\n{{ lines }}\nToday's puzzles are up. Good luck!"
+  },
+  "overlay": {
+    "unlocked": "Overlay unlocked · drag to move · {{ key }} or Esc to go back",
+    "muted": "Muted",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "deafen": "Deafen",
+    "undeafen": "Undeafen"
   }
 }
