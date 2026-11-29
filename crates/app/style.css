@@ -1471,5 +1471,7 @@ html.pip .call-focus .tile > :not(video) { display: none; }
 .sb-row-text { min-width: 0; }
 .sb-rename { width: 100%; background: none; border: 1px solid transparent; border-radius: 4px; padding: 2px 4px; margin-left: -5px; color: var(--strong); font: inherit; font-weight: 600; }
 .sb-rename:hover, .sb-rename:focus { border-color: var(--border-soft); background: var(--field); outline: none; }
-.sb-level { width: 160px; flex: none; }
-.mobile .sb-level { width: 110px; }
+.sb-level { width: 200px; flex: none; gap: 8px; }
+.sb-level input[type=range] { min-width: 0; }
+.sb-level .slider-value { width: 44px; flex: none; }
+.mobile .sb-level { width: 130px; }

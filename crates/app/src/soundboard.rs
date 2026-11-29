@@ -29,16 +29,19 @@ pub struct Playing {
     pub started: f64,
 }
 
+// Arc signals belong to no owner: whichever component reads them first (a tile, a channel-list row) may be
+// disposed long before the app is.
+
 /// Who is playing which sound now (user → sound).
-pub fn playing() -> RwSignal<HashMap<Id, Playing>> {
-    thread_local! { static P: RwSignal<HashMap<Id, Playing>> = RwSignal::new(HashMap::new()); }
-    P.with(|p| *p)
+pub fn playing() -> ArcRwSignal<HashMap<Id, Playing>> {
+    thread_local! { static P: ArcRwSignal<HashMap<Id, Playing>> = ArcRwSignal::new(HashMap::new()); }
+    P.with(Clone::clone)
 }
 
 /// When I may play my next sound (`util::now()` ms).
-pub fn ready_at() -> RwSignal<f64> {
-    thread_local! { static R: RwSignal<f64> = RwSignal::new(0.0); }
-    R.with(|r| *r)
+pub fn ready_at() -> ArcRwSignal<f64> {
+    thread_local! { static R: ArcRwSignal<f64> = ArcRwSignal::new(0.0); }
+    R.with(Clone::clone)
 }
 
 /// The sound's name: its own, or an unrenamed starter's in `lang`.
@@ -188,6 +191,16 @@ mod tests {
 
     fn snd(id: Id, name: &str, starter: Option<&str>) -> SoundDef {
         SoundDef { id, name: name.into(), starter: starter.map(Into::into), url: String::new(), duration_ms: 1000, volume: 100, added_by: None }
+    }
+
+    #[test]
+    fn shared_state_outlives_whoever_reads_it_first() {
+        // A tile or a channel-list row is often the first to read these; disposing it mustn't take them along.
+        let owner = Owner::new();
+        owner.with(|| (playing().get_untracked().len(), ready_at().get_untracked()));
+        owner.cleanup();
+        assert!(playing().with_untracked(|m| m.is_empty()));
+        assert_eq!(ready_at().get_untracked(), 0.0);
     }
 
     #[test]

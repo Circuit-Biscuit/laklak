@@ -484,6 +484,8 @@ fn MeCard() -> impl IntoView {
     let muted = move || s.call.with(|c| c.muted);
     let deaf = move || s.call.with(|c| c.deafened);
     let cam = move || s.call.with(|c| c.video);
+    // A memo: `s.call` changes whenever someone starts or stops talking.
+    let soundboard = Memo::new(move |_| crate::soundboard::available().is_some());
 
     // The call timer: a tick a second while you're in a call.
     let tick = RwSignal::new(crate::util::now());
@@ -576,7 +578,7 @@ fn MeCard() -> impl IntoView {
                     <span style="--i:3">
                         <super::share::ShareButton class="mc-btn soft" size=18/>
                     </span>
-                    {move || crate::soundboard::available().is_some().then(|| view! { <span style="--i:4"><super::soundboard::SoundboardButton/></span> })}
+                    {move || soundboard.get().then(|| view! { <span style="--i:4"><super::soundboard::SoundboardButton/></span> })}
                     <span style="--i:5">
                         <button class="mc-btn leave" title=move || t_string!(i18n, sidebar.leave_call) on:click=|_| voice::leave()><Icon name="hangup" size=18/></button>
                     </span>

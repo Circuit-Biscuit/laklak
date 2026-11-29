@@ -26,8 +26,10 @@ pub fn SoundboardButton() -> impl IntoView {
         let Some(b) = btn.get_untracked() else { return };
         open.set(Some(util::pop_at(&b, 320.0)));
     };
+    // Memos: `s.call` changes whenever someone starts or stops talking, which mustn't rebuild the popover.
+    let available = Memo::new(move |_| sb::available().is_some());
     move || {
-        sb::available().map(|_| {
+        available.get().then(|| {
             view! {
                 <button class="mc-btn soft" class:lit=move || open.with(Option::is_some) node_ref=btn
                     title=move || text("sounds.title", &[]) on:click=click>
@@ -52,19 +54,22 @@ fn SoundboardPopover(style: String, open: RwSignal<Option<String>>) -> impl Into
         on_cleanup(move || h.clear());
     }
     let filter = NodeRef::<leptos::html::Input>::new();
+    // `try_`: the popover may already be closed by the next frame.
     request_animation_frame(move || {
-        if let Some(f) = filter.get_untracked() {
+        if let Some(f) = filter.try_get_untracked().flatten() {
             let _ = f.focus();
         }
     });
-    let space = move || sb::available().map(|(_, sp)| sp);
+    let space = Memo::new(move |_| sb::available().map(|(_, sp)| sp));
     let data = move || {
-        let sp = space()?;
+        let sp = space.get()?;
         s.spaces.with(|v| v.iter().find(|x| x.id == sp).map(|x| (x.name.clone(), x.sounds.clone())))
     };
     let wait = move || sb::wait_secs(sb::ready_at().get(), now.get());
     let mine = move || sb::playing().with(|m| m.get(&me).map(|p| (p.sound, p.ms)));
     let volume = move || s.settings.with(|x| x.soundboard_volume);
+    // Only the favorites redraw the grid (dragging the volume slider mustn't).
+    let favs = Memo::new(move |_| s.settings.with(|x| x.soundboard_favorites.clone()));
 
     let tile = move |snd: SoundDef| {
         let id = snd.id;
@@ -104,8 +109,7 @@ fn SoundboardPopover(style: String, open: RwSignal<Option<String>>) -> impl Into
         if sounds.is_empty() {
             return view! { <div class="sb-empty">{text("sounds.empty", &[])}</div> }.into_any();
         }
-        let favs = s.settings.with(|x| x.soundboard_favorites.clone());
-        let (fav, all) = sb::sections(&sounds, &favs, &q.get(), i18n::current());
+        let (fav, all) = favs.with(|f| sb::sections(&sounds, f, &q.get(), i18n::current()));
         if all.is_empty() {
             return view! { <div class="sb-empty">{text("sounds.none", &[])}</div> }.into_any();
         }
@@ -138,7 +142,7 @@ fn SoundboardPopover(style: String, open: RwSignal<Option<String>>) -> impl Into
             </div>
             {body}
             <div class="pm-sep"></div>
-            {move || space().filter(|&sp| s.can(Some(sp), perm::MANAGE_SOUNDS)).map(|sp| view! {
+            {move || space.get().filter(|&sp| s.can(Some(sp), perm::MANAGE_SOUNDS)).map(|sp| view! {
                 <button class="pm-link" on:click=move |_| { close(); super::settings::open_space_at(sp, "sounds"); }>
                     <Icon name="plus" size=14/>{move || text("sounds.add", &[])}</button>
             })}
@@ -187,11 +191,11 @@ pub fn SpaceSounds(space: Id) -> impl IntoView {
     view! {
         <h2>{move || text("settings.space.sounds", &[])}" "
             <span class="muted small">{move || text("sounds.count", &[("n", &sounds().len().to_string()), ("max", &MAX_SOUNDS.to_string())])}</span></h2>
-        <label class="btn primary" class:disabled=move || busy.get() || full()>
+        <div class="row gap"><label class="btn primary" class:disabled=move || busy.get() || full()>
             {move || text(if busy.get() { "sounds.uploading" } else { "sounds.upload" }, &[])}
             <input type="file" class="hidden" accept=".mp3,.ogg,.wav,audio/mpeg,audio/ogg,audio/wav"
                 disabled=move || busy.get() || full() on:change=pick/>
-        </label>
+        </label></div>
         <p class="muted small">{move || text("sounds.rules", &[])}</p>
         <Show when=move || !sounds().is_empty() fallback=|| view! { <p class="muted">{move || text("sounds.empty", &[])}</p> }>
             <div class="sb-list">
