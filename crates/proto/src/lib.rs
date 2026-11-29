@@ -164,6 +164,32 @@ pub mod perm {
         | MUTE_MEMBERS
         | MOVE_MEMBERS;
 
+    /// Locale key (`perm.<this>`) of the flag's name, for sentences that mention a permission.
+    pub fn key(flag: u64) -> &'static str {
+        match flag {
+            ADMINISTRATOR => "administrator",
+            VIEW_CHANNEL => "view_channels",
+            MANAGE_SPACE => "manage_space",
+            MANAGE_ROLES => "manage_roles",
+            MANAGE_CHANNELS => "manage_channels",
+            CREATE_INVITES => "create_invites",
+            MANAGE_NICKNAMES => "manage_nicknames",
+            KICK_MEMBERS => "kick_members",
+            BAN_MEMBERS => "ban_members",
+            SEND_MESSAGES => "send_messages",
+            ATTACH_FILES => "attach_files",
+            ADD_REACTIONS => "add_reactions",
+            CREATE_THREADS => "create_threads",
+            MENTION_EVERYONE => "mention_everyone",
+            MANAGE_MESSAGES => "manage_messages",
+            MANAGE_THREADS => "manage_threads",
+            CONNECT => "connect",
+            MUTE_MEMBERS => "mute_members",
+            MOVE_MEMBERS => "move_members",
+            _ => "unknown",
+        }
+    }
+
     /// For settings screens: (flag, name, what it allows, group).
     pub const LIST: [(u64, &str, &str, &str); 19] = [
         (ADMINISTRATOR, "Administrator", "Every permission, and every channel. Hand it out with care.", "Advanced"),
@@ -1656,22 +1682,31 @@ pub mod word {
         marks
     }
 
+    /// What a hard-mode guess left out.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum HardMiss {
+        /// Letter number `pos` (1-based) must be `letter`.
+        Letter { pos: usize, letter: String },
+        /// The word has `letter`.
+        Has { letter: String },
+    }
+
     /// Hard mode: every revealed hint must be used. `None` = fine, else what's missing.
-    pub fn hard_mode_miss(lang: &str, guess: &str, earlier: &[Guess]) -> Option<String> {
+    pub fn hard_mode_miss(lang: &str, guess: &str, earlier: &[Guess]) -> Option<HardMiss> {
         let g: Vec<char> = guess.chars().collect();
         let up = |c: char| display(lang, &c.to_string());
         for prev in earlier {
             let p: Vec<char> = prev.word.chars().collect();
             for (i, m) in prev.marks.iter().enumerate() {
                 if *m == Mark::Correct && g.get(i) != p.get(i) {
-                    return Some(format!("letter {} must be {}", i + 1, up(p[i])));
+                    return Some(HardMiss::Letter { pos: i + 1, letter: up(p[i]) });
                 }
             }
             for (i, m) in prev.marks.iter().enumerate() {
                 if *m == Mark::Present {
                     let need = prev.marks.iter().zip(&p).filter(|(m, c)| **m != Mark::Absent && **c == p[i]).count();
                     if g.iter().filter(|c| **c == p[i]).count() < need {
-                        return Some(format!("the word has {}", up(p[i])));
+                        return Some(HardMiss::Has { letter: up(p[i]) });
                     }
                 }
             }

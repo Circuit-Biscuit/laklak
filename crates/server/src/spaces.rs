@@ -19,8 +19,9 @@ use crate::{R, St, bad, conflict, db, forbidden, messages, not_found, now_ms, vo
 async fn require(st: &St, space: Id, user: Id, need: u64) -> R<(u64, i64)> {
     let (p, rank) = db::my_perms(&st.db, space, user).await?;
     if p & need != need {
-        let name = perm::LIST.iter().find(|(f, ..)| need & f != 0 && p & f == 0).map_or("a", |(_, n, ..)| *n);
-        return Err(forbidden("permission_required", format!("that takes the {name} permission")).arg("name", name));
+        let (flag, name, ..) = perm::LIST.iter().find(|(f, ..)| need & f != 0 && p & f == 0).unwrap_or(&perm::LIST[0]);
+        return Err(forbidden("permission_required", format!("that takes the {name} permission"))
+            .arg("perm_key", format!("perm.{}", perm::key(*flag))));
     }
     Ok((p, rank))
 }
@@ -101,7 +102,7 @@ pub async fn create_space(
     auth: Auth,
     Json(req): Json<CreateSpace>,
 ) -> R<Json<Space>> {
-    let name = clean(&req.name, MAX_NAME_LEN, "space name")?;
+    let name = clean(&req.name, MAX_NAME_LEN, "space_name")?;
     let (sid, now, me) = (st.id(), now_ms(), auth.user);
     let (text_cat, voice_cat, general, lounge, admin) = (st.id(), st.id(), st.id(), st.id(), st.id());
     let mut tx = st.db.begin().await?;
@@ -203,7 +204,7 @@ pub async fn update_space(
         resync(&st, id, &before).await?;
     }
     if let Some(name) = &req.name {
-        let name = clean(name, MAX_NAME_LEN, "space name")?;
+        let name = clean(name, MAX_NAME_LEN, "space_name")?;
         sqlx::query("UPDATE spaces SET name = ? WHERE id = ?")
             .bind(name)
             .bind(id)
@@ -846,7 +847,7 @@ pub async fn create_role(
     Json(req): Json<CreateRole>,
 ) -> R<Json<RoleDef>> {
     let (mine, _) = require(&st, space, auth.user, perm::MANAGE_ROLES).await?;
-    let name = clean(&req.name, MAX_NAME_LEN, "role name")?;
+    let name = clean(&req.name, MAX_NAME_LEN, "role_name")?;
     let permissions = req.permissions & perm::ALL;
     if permissions & !mine != 0 {
         return Err(forbidden("role_perms_above_own", "a new role can't have permissions you don't have"));
@@ -899,7 +900,7 @@ pub async fn update_role(
     Json(req): Json<UpdateRole>,
 ) -> R<StatusCode> {
     let (r, mine, _) = manageable_role(&st, space, auth.user, role).await?;
-    let name = req.name.as_deref().map(|n| clean(n, MAX_NAME_LEN, "role name")).transpose()?;
+    let name = req.name.as_deref().map(|n| clean(n, MAX_NAME_LEN, "role_name")).transpose()?;
     let color = req.color.as_deref().map(role_color).transpose()?;
     let emoji = req.emoji.as_deref().map(role_emoji).transpose()?;
     let permissions = req.permissions.map(|p| p & perm::ALL);
@@ -1119,7 +1120,7 @@ fn channel_name(kind: ChannelKind, name: &str) -> R<String> {
         }
         Ok(slug)
     } else {
-        clean(name, MAX_NAME_LEN, "channel name")
+        clean(name, MAX_NAME_LEN, "channel_name")
     }
 }
 
@@ -1526,7 +1527,7 @@ pub async fn create_thread(
         return Err(forbidden("create_threads_required", "that takes the Create threads permission"));
     }
     let custom = (!req.name.trim().is_empty())
-        .then(|| clean(&req.name, MAX_NAME_LEN, "thread name"))
+        .then(|| clean(&req.name, MAX_NAME_LEN, "thread_name"))
         .transpose()?;
     let (starter, name) = match req.message_id {
         Some(mid) => {

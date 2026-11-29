@@ -103,16 +103,19 @@ pub(crate) async fn create_session(
 }
 
 /// Trimmed, non-empty, at most `max` characters, no control characters.
-pub fn clean(s: &str, max: usize, what: &str) -> R<String> {
+/// `what` is a `field.*` locale key suffix (e.g. `space_name`).
+pub fn clean(s: &str, max: usize, what: &'static str) -> R<String> {
     let s = s.trim();
+    let key = format!("field.{what}");
+    let what = what.replace('_', " ");
     if s.is_empty() {
-        return Err(bad("field_empty", format!("{what} can't be empty")).arg("what", what));
+        return Err(bad("field_empty", format!("{what} can't be empty")).arg("what_key", &key));
     }
     if s.chars().count() > max {
-        return Err(bad("field_too_long", format!("{what} is longer than {max} characters")).arg("what", what).arg("max", max));
+        return Err(bad("field_too_long", format!("{what} is longer than {max} characters")).arg("what_key", &key).arg("max", max));
     }
     if s.chars().any(char::is_control) {
-        return Err(bad("field_control_chars", format!("{what} contains control characters")).arg("what", what));
+        return Err(bad("field_control_chars", format!("{what} contains control characters")).arg("what_key", &key));
     }
     Ok(s.to_string())
 }
@@ -191,7 +194,7 @@ pub async fn register(State(st): State<St>, ClientIp(ip): ClientIp, Json(req): J
     let display_name = clean(
         req.display_name.as_deref().unwrap_or(&username),
         32,
-        "display name",
+        "display_name",
     )?;
     let invite = req
         .invite
@@ -251,12 +254,11 @@ pub async fn register(State(st): State<St>, ClientIp(ip): ClientIp, Json(req): J
     .await;
     match res {
         Err(sqlx::Error::Database(e)) if e.is_unique_violation() => {
-            let (code, msg) = if e.message().contains("email") {
-                ("email_taken", "that e-mail address belongs to another account")
+            return Err(if e.message().contains("email") {
+                conflict("email_taken", "that e-mail address belongs to another account")
             } else {
-                ("username_taken", "that username is taken")
-            };
-            return Err(conflict(code, msg));
+                conflict("username_taken", "that username is taken")
+            });
         }
         r => r?,
     };
@@ -886,7 +888,7 @@ pub async fn update_me(
 ) -> R<Json<User>> {
     let me = auth.user;
     if let Some(name) = &req.display_name {
-        let name = clean(name, 32, "display name")?;
+        let name = clean(name, 32, "display_name")?;
         sqlx::query("UPDATE users SET display_name = ? WHERE id = ?")
             .bind(name)
             .bind(me)
@@ -910,7 +912,7 @@ pub async fn update_me(
         let custom = if custom.trim().is_empty() {
             None
         } else {
-            Some(clean(custom, 128, "custom status")?)
+            Some(clean(custom, 128, "custom_status")?)
         };
         sqlx::query("UPDATE users SET custom_status = ? WHERE id = ?")
             .bind(custom)

@@ -164,7 +164,14 @@ pub async fn guess(State(st): State<St>, auth: Auth, Json(req): Json<GuessReq>) 
     if p.hard {
         let earlier: Vec<word::Guess> = p.guesses.iter().map(|g| word::Guess { word: g.clone(), marks: word::score(g, answer) }).collect();
         if let Some(miss) = word::hard_mode_miss(&req.lang, &word, &earlier) {
-            return Err(bad("hard_mode_miss", format!("hard mode: {miss}")).arg("miss", miss));
+            return Err(match miss {
+                word::HardMiss::Letter { pos, letter } => {
+                    bad("hard_mode_letter", format!("hard mode: letter {pos} must be {letter}")).arg("pos", pos).arg("letter", letter)
+                }
+                word::HardMiss::Has { letter } => {
+                    bad("hard_mode_has", format!("hard mode: the word has {letter}")).arg("letter", letter)
+                }
+            });
         }
     }
     p.guesses.push(word.clone());
