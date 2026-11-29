@@ -317,7 +317,7 @@ fn ChannelRow(channel: Channel, dnd: Dnd, draggable: impl Fn() -> &'static str +
             }
             on:contextmenu=move |e| s.open_menu(&e, menu::channel_menu(id))>
             <span class="unread-pill"></span>
-            <Icon name=icon size=20/>
+            <span class="ch-icon"><Icon name=icon size=20/>{channel.bot_trap.then(|| view! { <i class="trap-mark">"!"</i> })}</span>
             <span class="ellipsis name">{name}</span>
             {move || s.is_private(id).then(|| view! { <span class="private-lock" title="Private channel"><Icon name="lock" size=12/></span> })}
             {move || (mentions() > 0).then(|| view! { <span class="badge">{mentions()}</span> })}

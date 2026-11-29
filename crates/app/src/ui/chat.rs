@@ -151,7 +151,7 @@ fn ChannelHeader(channel: Id, show_chat: Option<RwSignal<bool>>) -> impl IntoVie
             <Show when=move || s.mobile.get()>
                 <button class="icon-btn back" title="Back" on:click=|_| crate::store::go_back()><Icon name="arrow-left"/></button>
             </Show>
-            {move || view! { <Icon name=icon()/> }}
+            {move || view! { <span class="ch-icon"><Icon name=icon()/>{c().is_some_and(|c| c.bot_trap).then(|| view! { <i class="trap-mark">"!"</i> })}</span> }}
             <span class="title ellipsis">{move || c().map(|c| s.channel_title(&c)).unwrap_or_default()}</span>
             {move || c().and_then(|c| s.dm_partner(&c)).map(|u| view! { <super::StatusDot user=u/> })}
             {move || c().filter(|c| !c.topic.is_empty()).map(|c| view! {
@@ -401,6 +401,10 @@ pub fn ChatPane(channel: Id) -> impl IntoView {
                     <button on:click=move |_| ack(channel, None)>"Mark as read"</button>
                 </div>
             </Show>
+            {move || s.channel(channel).filter(|c| c.bot_trap).map(|_| {
+                let sp = space.and_then(|sp| s.space(sp)).map(|sp| sp.name).unwrap_or_default();
+                view! { <div class="trap-banner"><Icon name="warn"/><span><b>"Don't post here."</b><br/>{format!("This channel catches spam bots. Posting gets you banned from {sp}.")}</span></div> }
+            })}
             <div class="messages scroll" node_ref=list_ref on:scroll=on_scroll>
                 <For each=move || rows.get() key=|r| r.key() let:row>
                     {match row {
@@ -443,6 +447,7 @@ fn ChannelStart(channel: Id) -> impl IntoView {
             let by = c.thread.as_ref().map(|t| s.name(t.owner_id, c.space_id)).unwrap_or_default();
             (c.name.clone(), format!("Started by {by}."))
         }
+        Some(c) if c.bot_trap => (format!("Welcome to #{}!", c.name), "No messages. That's how it should look.".to_string()),
         Some(c) => (format!("Welcome to #{}!", c.name), format!("This is the start of the #{} channel.", c.name)),
         None => (String::new(), String::new()),
     };

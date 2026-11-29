@@ -249,6 +249,23 @@ pub fn decode_mentions(text: &str) -> String {
     out
 }
 
+/// Posting in a bot trap bans you (unless you have Manage messages): ask first, with Cancel focused.
+fn trap_guard(channel: Id, f: impl Fn() + Send + Sync + 'static) {
+    let s = store();
+    match s.channel(channel).filter(|c| c.bot_trap && !s.can_in(c.id, perm::MANAGE_MESSAGES)) {
+        Some(c) => {
+            let space = c.space_id.and_then(|sp| s.space(sp)).map(|sp| sp.name).unwrap_or_default();
+            s.confirm_risky(
+                "Post anyway? You'll be banned.",
+                &format!("This channel catches spam bots. Posting bans you from {space} and deletes your messages from the last hour."),
+                "Post and get banned",
+                f,
+            );
+        }
+        None => f(),
+    }
+}
+
 #[component]
 pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
     let s = store();
@@ -265,6 +282,7 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
         s.can_in(c.id, perm::SEND_MESSAGES) && (!c.read_only || s.can_in(c.id, perm::MANAGE_MESSAGES))
     };
     let placeholder = move || match s.channel(channel) {
+        Some(c) if c.bot_trap => "Posting here bans you".to_string(),
         Some(c) if c.kind.is_dm() => format!("Message @{}", s.channel_title(&c)),
         Some(c) => format!("Message #{}", c.name),
         None => String::new(),
@@ -420,7 +438,7 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
             // On phones Enter is a new line and the send button sends (as in Discord's app).
             "Enter" if !e.shift_key() && !s.mobile.get_untracked() => {
                 e.prevent_default();
-                send();
+                trap_guard(channel, send);
             }
             "Escape" => {
                 if open {
@@ -583,8 +601,10 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
                             // A GIF goes out as its own message; what's typed stays (as in Discord).
                             <button class="icon-btn gif-btn" title="GIFs" on:click=move |e| {
                                 gif::open_picker(&e, move |g| {
-                                    crate::store::send_message(channel, g.url, vec![], false, ping_reply.get_untracked());
-                                    ping_reply.set(true);
+                                    trap_guard(channel, move || {
+                                        crate::store::send_message(channel, g.url.clone(), vec![], false, ping_reply.get_untracked());
+                                        ping_reply.set(true);
+                                    });
                                 });
                             }><span>"GIF"</span></button>
                         </Show>
@@ -601,7 +621,7 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
                             });
                         }><Icon name="smile" size=22/></button>
                         <Show when=move || s.mobile.get()>
-                            <button class="icon-btn send" title="Send" on:mousedown=|e| e.prevent_default() on:click=move |_| send()><Icon name="send" size=20/></button>
+                            <button class="icon-btn send" title="Send" on:mousedown=|e| e.prevent_default() on:click=move |_| trap_guard(channel, send)><Icon name="send" size=20/></button>
                         </Show>
                         <input type="file" multiple=true class="hidden" node_ref=file_input on:change=move |e| {
                             let input: web_sys::HtmlInputElement = event_target(&e);

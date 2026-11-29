@@ -613,7 +613,7 @@ const APP_ICONS: [(&str, &str); 10] = [
 ];
 
 /// A settings row with a label, a hint and a switch on the right.
-fn switch(
+pub(super) fn switch(
     label: &'static str,
     hint: &'static str,
     get: impl Fn() -> bool + Send + Sync + 'static,

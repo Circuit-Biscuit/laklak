@@ -39,7 +39,7 @@ pub fn ModalHost() -> impl IntoView {
                 Modal::GoLive => view! { <super::call::GoLive/> }.into_any(),
                 Modal::ResetPassword(u) => view! { <ResetPassword user=u/> }.into_any(),
                 Modal::Report { channel, message } => view! { <ReportDialog channel=channel message=message/> }.into_any(),
-                Modal::Confirm { title, body, ok, action } => view! { <Confirm title=title body=body ok=ok action=action/> }.into_any(),
+                Modal::Confirm { title, body, ok, action, focus_cancel } => view! { <Confirm title=title body=body ok=ok action=action focus_cancel=focus_cancel/> }.into_any(),
                 Modal::WhatsNew(seen) => view! { <WhatsNew seen=seen/> }.into_any(),
             };
             view! {
@@ -162,13 +162,13 @@ fn SpaceProfile(space: Id) -> impl IntoView {
 }
 
 #[component]
-fn Confirm(title: String, body: String, ok: String, action: crate::store::Action) -> impl IntoView {
+fn Confirm(title: String, body: String, ok: String, action: crate::store::Action, focus_cancel: bool) -> impl IntoView {
     view! {
         <h2>{title}</h2>
         <p class="modal-text">{body}</p>
         <div class="modal-foot">
-            <button class="btn link" on:click=|_| close()>"Cancel"</button>
-            <button class="btn danger" autofocus=true on:click=move |_| { close(); action(); }>{ok}</button>
+            <button class="btn link" autofocus=focus_cancel on:click=|_| close()>"Cancel"</button>
+            <button class="btn danger" autofocus=!focus_cancel on:click=move |_| { close(); action(); }>{ok}</button>
         </div>
     }
 }
@@ -497,6 +497,7 @@ fn EditChannel(id: Id) -> impl IntoView {
     let topic = RwSignal::new(c.topic.clone());
     let ctype = RwSignal::new(c.channel_type);
     let slow = RwSignal::new(c.slow_mode);
+    let trap = RwSignal::new(c.bot_trap);
     let parent = RwSignal::new(c.parent_id.unwrap_or(0));
     let error = RwSignal::new(None::<String>);
     let category = c.kind == ChannelKind::Category;
@@ -511,6 +512,7 @@ fn EditChannel(id: Id) -> impl IntoView {
             position: None,
             archived: None,
             slow_mode: (slow.get_untracked() != c.slow_mode).then(|| slow.get_untracked()),
+            bot_trap: (trap.get_untracked() != c.bot_trap).then(|| trap.get_untracked()),
             ..Default::default()
         };
         spawn_local(async move {
@@ -564,6 +566,18 @@ fn EditChannel(id: Id) -> impl IntoView {
                         {SLOW_MODES.iter().map(|&(n, l)| view! { <option value=n.to_string() selected=c.slow_mode == n>{l}</option> }).collect_view()}
                     </select>
                 </label>
+            })}
+            // Arming needs Ban members (server rule); an armed trap can always be switched off.
+            {(c.kind == ChannelKind::Text && c.space_id.is_some() && (c.bot_trap || s.can_in(id, perm::BAN_MEMBERS))).then(|| view! {
+                {super::settings::switch("Bot trap", "Anyone who posts here is banned right away.", move || trap.get(), move |v| trap.set(v))}
+                <Show when=move || trap.get()>
+                    <div class="trap-info">
+                        <div class="muted small">"What happens"</div>
+                        <div>"Ban and delete their messages from the last hour."</div>
+                        <div class="muted small">"Who is safe"</div>
+                        <div>"People with the "<b>"“Manage messages”"</b>" permission are never caught."</div>
+                    </div>
+                </Show>
             })}
             {(c.space_id.is_some() && s.can_in(id, perm::MANAGE_ROLES)).then(|| view! {
                 <button type="button" class="btn" on:click=move |_| s.modal.set(Some(Modal::ChannelPermissions(id)))>

@@ -300,7 +300,7 @@ pub enum Modal {
     ResetPassword(Id),
     /// Report a message to the server's admins.
     Report { channel: Id, message: Id },
-    Confirm { title: String, body: String, ok: String, action: Action },
+    Confirm { title: String, body: String, ok: String, action: Action, focus_cancel: bool },
     /// What's new after an update; holds the version seen before this start.
     WhatsNew(String),
 }
@@ -770,11 +770,21 @@ impl Store {
     }
 
     pub fn confirm(&self, title: &str, body: &str, ok: &str, f: impl Fn() + Send + Sync + 'static) {
+        self.confirm_with(title, body, ok, false, f);
+    }
+
+    /// Like `confirm`, with Cancel focused so a second Enter backs out.
+    pub fn confirm_risky(&self, title: &str, body: &str, ok: &str, f: impl Fn() + Send + Sync + 'static) {
+        self.confirm_with(title, body, ok, true, f);
+    }
+
+    fn confirm_with(&self, title: &str, body: &str, ok: &str, focus_cancel: bool, f: impl Fn() + Send + Sync + 'static) {
         self.modal.set(Some(Modal::Confirm {
             title: title.into(),
             body: body.into(),
             ok: ok.into(),
             action: Arc::new(f),
+            focus_cancel,
         }));
     }
 
