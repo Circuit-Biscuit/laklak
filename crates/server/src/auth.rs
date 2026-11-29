@@ -787,9 +787,10 @@ pub async fn delete_me(
     ] {
         sqlx::query(sql).bind(me).execute(&st.db).await?;
     }
-    // What's left is the avatar and files never sent. Space icons they set stay: those belong to the space.
+    // What's left is the avatar and files never sent. Space icons and sounds they added stay: those belong to the space.
     let tokens: Vec<String> = sqlx::query_scalar(
         "DELETE FROM uploads WHERE owner_id = ? AND id NOT IN (SELECT icon_id FROM spaces WHERE icon_id IS NOT NULL)
+         AND id NOT IN (SELECT upload_id FROM sounds WHERE upload_id IS NOT NULL)
          RETURNING token",
     )
     .bind(me)

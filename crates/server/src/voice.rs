@@ -333,6 +333,16 @@ fn cooldown(ready: Option<Instant>, now: Instant, ms: u32) -> Result<Instant, Du
     }
 }
 
+fn too_soon(wait: Duration) -> ApiErr {
+    ApiErr {
+        status: StatusCode::TOO_MANY_REQUESTS,
+        msg: "wait a moment before the next sound".into(),
+        retry_after_ms: Some(wait.as_millis() as u64),
+        code: "sound_cooldown",
+        args: Vec::new(),
+    }
+}
+
 /// Play a soundboard sound in your call. Every app that sees the channel hears of it; the ones in the call play it.
 pub async fn play_sound(State(st): State<St>, auth: Auth, Json(req): Json<PlaySound>) -> R<StatusCode> {
     let me = auth.user;
@@ -348,6 +358,9 @@ pub async fn play_sound(State(st): State<St>, auth: Auth, Json(req): Json<PlaySo
     if muted {
         return Err(forbidden("soundboard_muted", "a moderator muted you, so you can't play sounds"));
     }
+    // Spam is refused before any database work (checked again below, under the lock, with the sound's length).
+    let early = st.voice.sound_ready.lock().unwrap().get(&me).copied();
+    cooldown(early, Instant::now(), 0).map_err(too_soon)?;
     if !db::access(&st.db, me, channel).await?.has(perm::USE_SOUNDBOARD) {
         return Err(forbidden("soundboard_denied", "you can't use the soundboard here"));
     }
@@ -358,18 +371,8 @@ pub async fn play_sound(State(st): State<St>, auth: Auth, Json(req): Json<PlaySo
         .ok_or_else(|| not_found("sound_not_found", "sound"))?;
     {
         let mut ready = st.voice.sound_ready.lock().unwrap();
-        match cooldown(ready.get(&me).copied(), Instant::now(), sound.duration_ms.min(MAX_SOUND_MS)) {
-            Ok(next) => ready.insert(me, next),
-            Err(wait) => {
-                return Err(ApiErr {
-                    status: StatusCode::TOO_MANY_REQUESTS,
-                    msg: "wait a moment before the next sound".into(),
-                    retry_after_ms: Some(wait.as_millis() as u64),
-                    code: "sound_cooldown",
-                    args: Vec::new(),
-                });
-            }
-        };
+        let next = cooldown(ready.get(&me).copied(), Instant::now(), sound.duration_ms.min(MAX_SOUND_MS)).map_err(too_soon)?;
+        ready.insert(me, next);
     }
     broadcast(&st, channel, &Event::SoundPlay { channel_id: channel, user_id: me, sound }).await?;
     Ok(StatusCode::NO_CONTENT)

@@ -1870,7 +1870,7 @@ async fn fold_migration_upgrades_existing_messages() {
 }
 
 /// Uploads some bytes without a channel and returns its upload id.
-async fn upload_bytes(app: &Router, token: &str, bytes: &'static [u8], ct: &str) -> Id {
+async fn upload_bytes(app: &Router, token: &str, bytes: Vec<u8>, ct: &str) -> Id {
     let req = Request::post("/api/uploads")
         .header("authorization", format!("Bearer {token}"))
         .header("content-type", ct)
@@ -1883,7 +1883,14 @@ async fn upload_bytes(app: &Router, token: &str, bytes: &'static [u8], ct: &str)
     att["id"].as_i64().unwrap()
 }
 
-const WAV: &[u8] = b"RIFF\x24\0\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x80\x3e\0\0\x80\x3e\0\0\x01\0\x08\0data\0\0\0\0";
+/// An 8-bit mono 8 kHz WAV of `ms` milliseconds.
+fn wav(ms: usize) -> Vec<u8> {
+    let len = ms * 8;
+    let mut b = b"RIFF\0\0\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x40\x1f\0\0\x01\0\x08\0data".to_vec();
+    b.extend((len as u32).to_le_bytes());
+    b.resize(b.len() + len, 128);
+    b
+}
 
 #[tokio::test]
 async fn sounds_in_space_settings() {
@@ -1897,19 +1904,20 @@ async fn sounds_in_space_settings() {
     assert_eq!((res.status(), res.headers()["content-type"].to_str().unwrap()), (StatusCode::OK, "audio/wav"));
 
     let path = format!("/api/spaces/{}/sounds", t.sid);
-    let wav = upload_bytes(&t.app, &t.owner, WAV, "audio/wav").await;
+    let clip = upload_bytes(&t.app, &t.owner, wav(1000), "audio/wav").await;
+    let long = upload_bytes(&t.app, &t.owner, wav(5200), "audio/wav").await;
     let body = |up: Id, ms: u32| json!({"upload_id": up, "name": "Bruh", "duration_ms": ms});
-    assert_eq!(call(&t.app, "POST", &path, Some(&t.bob), Some(body(wav, 1000))).await.0, StatusCode::FORBIDDEN, "no Manage sounds");
+    assert_eq!(call(&t.app, "POST", &path, Some(&t.bob), Some(body(clip, 1000))).await.0, StatusCode::FORBIDDEN, "no Manage sounds");
     let png = upload_png(&t.app, &t.owner).await;
     let (s, e) = call(&t.app, "POST", &path, Some(&t.owner), Some(body(png, 1000))).await;
     assert_eq!((s, e["code"].as_str()), (StatusCode::BAD_REQUEST, Some("sound_bad_type")));
-    let (s, e) = call(&t.app, "POST", &path, Some(&t.owner), Some(body(wav, 6000))).await;
-    assert_eq!((s, e["code"].as_str()), (StatusCode::BAD_REQUEST, Some("sound_too_long")));
-    let (s, snd) = call(&t.app, "POST", &path, Some(&t.owner), Some(body(wav, 1000))).await;
+    let (s, e) = call(&t.app, "POST", &path, Some(&t.owner), Some(body(long, 2000))).await;
+    assert_eq!((s, e["code"].as_str()), (StatusCode::BAD_REQUEST, Some("sound_too_long")), "the server measures; the claim doesn't count");
+    let (s, snd) = call(&t.app, "POST", &path, Some(&t.owner), Some(body(clip, 4000))).await;
     assert_eq!(s, StatusCode::OK, "{snd}");
     let id = snd["id"].as_i64().unwrap();
-    assert_eq!((snd["volume"].as_u64(), snd["added_by"].as_i64().is_some()), (Some(100), true));
-    let (s, e) = call(&t.app, "POST", &path, Some(&t.owner), Some(body(wav, 1000))).await;
+    assert_eq!((snd["volume"].as_u64(), snd["added_by"].as_i64().is_some(), snd["duration_ms"].as_u64()), (Some(100), true, Some(1000)));
+    let (s, e) = call(&t.app, "POST", &path, Some(&t.owner), Some(body(clip, 1000))).await;
     assert_eq!((s, e["code"].as_str()), (StatusCode::BAD_REQUEST, Some("upload_unknown")), "an upload makes one sound");
 
     let one = format!("{path}/{id}");
@@ -1921,12 +1929,12 @@ async fn sounds_in_space_settings() {
     for i in 0..17 {
         sqlx::query("INSERT INTO sounds (space_id, starter, created_at) VALUES (?, 'applause', ?)").bind(t.sid).bind(i).execute(&t.st.db).await.unwrap();
     }
-    let wav2 = upload_bytes(&t.app, &t.owner, WAV, "audio/wav").await;
+    let wav2 = upload_bytes(&t.app, &t.owner, wav(1000), "audio/wav").await;
     let (s, e) = call(&t.app, "POST", &path, Some(&t.owner), Some(body(wav2, 1000))).await;
     assert_eq!((s, e["code"].as_str()), (StatusCode::CONFLICT, Some("sounds_full")));
 
     assert_eq!(call(&t.app, "DELETE", &one, Some(&t.owner), None).await.0, StatusCode::NO_CONTENT);
-    let used: i64 = sqlx::query_scalar("SELECT used FROM uploads WHERE id = ?").bind(wav).fetch_one(&t.st.db).await.unwrap();
+    let used: i64 = sqlx::query_scalar("SELECT used FROM uploads WHERE id = ?").bind(clip).fetch_one(&t.st.db).await.unwrap();
     assert_eq!(used, 0, "the file goes to the upload GC");
     assert_eq!(call(&t.app, "DELETE", &one, Some(&t.owner), None).await.0, StatusCode::NOT_FOUND);
     let _ = std::fs::remove_dir_all(&t.data);
@@ -1993,5 +2001,36 @@ async fn soundboard_in_a_call() {
     assert!(s.is_success(), "{e}");
     let (s, e) = play(t.bob.clone(), starter(1)).await;
     assert_eq!((s, e["code"].as_str()), (StatusCode::FORBIDDEN, Some("soundboard_muted")));
+    let _ = std::fs::remove_dir_all(&t.data);
+}
+
+/// Someone who added sounds deletes their account: the sounds stay, play and count once.
+#[tokio::test]
+async fn sounds_outlive_their_uploader() {
+    let t = two_members().await;
+    let all = perm::EVERYONE_DEFAULT | perm::MANAGE_SOUNDS;
+    let (s, e) = call(&t.app, "PATCH", &format!("/api/spaces/{}", t.sid), Some(&t.owner), Some(json!({"everyone_permissions": all}))).await;
+    assert!(s.is_success(), "{e}");
+    let path = format!("/api/spaces/{}/sounds", t.sid);
+    let up = upload_bytes(&t.app, &t.bob, wav(1000), "audio/wav").await;
+    let (s, snd) = call(&t.app, "POST", &path, Some(&t.bob), Some(json!({"upload_id": up, "name": "Bob's", "duration_ms": 1000}))).await;
+    assert_eq!(s, StatusCode::OK, "{snd}");
+    let (s, e) = call(&t.app, "DELETE", "/api/me", Some(&t.bob), Some(json!({"password": "hunter2hunter2"}))).await;
+    assert!(s.is_success(), "{e}");
+    let res = t.app.clone().oneshot(Request::get(snd["url"].as_str().unwrap()).body(Body::empty()).unwrap()).await.unwrap();
+    assert_eq!(res.status(), StatusCode::OK, "the clip is still there");
+    // 6 starters + Bob's: 17 more fill the space, and the 25th is refused.
+    for _ in 0..17 {
+        let up = upload_bytes(&t.app, &t.owner, wav(500), "audio/wav").await;
+        let (s, e) = call(&t.app, "POST", &path, Some(&t.owner), Some(json!({"upload_id": up, "name": "x", "duration_ms": 500}))).await;
+        assert_eq!(s, StatusCode::OK, "{e}");
+    }
+    let up = upload_bytes(&t.app, &t.owner, wav(500), "audio/wav").await;
+    let (s, e) = call(&t.app, "POST", &path, Some(&t.owner), Some(json!({"upload_id": up, "name": "x", "duration_ms": 500}))).await;
+    assert_eq!((s, e["code"].as_str()), (StatusCode::CONFLICT, Some("sounds_full")));
+    // A row whose file is gone anyway doesn't use up a place.
+    sqlx::query("UPDATE sounds SET upload_id = NULL WHERE id = ?").bind(snd["id"].as_i64().unwrap()).execute(&t.st.db).await.unwrap();
+    let (s, e) = call(&t.app, "POST", &path, Some(&t.owner), Some(json!({"upload_id": up, "name": "x", "duration_ms": 500}))).await;
+    assert_eq!(s, StatusCode::OK, "{e}");
     let _ = std::fs::remove_dir_all(&t.data);
 }
