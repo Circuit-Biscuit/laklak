@@ -66,9 +66,10 @@ fn wav_ms(b: &[u8]) -> Option<u64> {
 }
 
 /// Opus: the sum of every packet's duration (from its TOC byte) minus the pre-skip, which granule positions can't
-/// fake. Vorbis: the highest granule position ÷ the sample rate.
-// ponytail: a Vorbis file with lying granule positions isn't caught; count samples per packet from the setup
-// header's modes if that ever matters.
+/// fake. Vorbis: the highest granule position ÷ the sample rate, refused (as too long) when that implies more than
+/// `MAX_VORBIS_BPS`: real Vorbis stays well under it even at q10, a file whose granules understate it doesn't.
+// ponytail: a very low-bitrate Vorbis stream that understates its length by less than that bound still passes;
+// the real fix is counting samples per packet from the setup header's modes and block sizes.
 fn ogg_ms(b: &[u8]) -> Option<u64> {
     let (mut i, mut packet, mut first) = (0, Vec::new(), true);
     let (mut opus, mut rate, mut pre_skip, mut samples, mut granule) = (false, 0u64, 0u64, 0u64, 0u64);
@@ -110,9 +111,15 @@ fn ogg_ms(b: &[u8]) -> Option<u64> {
     if rate == 0 {
         return None;
     }
-    let total = if opus { samples.saturating_sub(pre_skip) } else { granule };
-    Some(total * 1000 / rate)
+    let ms = if opus { samples.saturating_sub(pre_skip) } else { granule } * 1000 / rate;
+    if !opus && ms > 0 && b.len() as u64 * 8 * 1000 / ms > MAX_VORBIS_BPS {
+        return Some(u64::MAX);
+    }
+    Some(ms)
 }
+
+/// Above this, a Vorbis file's granule positions understate its length (bits per second).
+const MAX_VORBIS_BPS: u64 = 640_000;
 
 /// Samples (at 48 kHz) in one Opus packet, from its TOC byte (RFC 6716 §3.1).
 fn opus_samples(p: &[u8]) -> u64 {
@@ -437,6 +444,11 @@ mod tests {
         assert_eq!(measure(&opus(100, 960)), Some(1993), "100 × 20 ms minus the pre-skip");
         assert_eq!(measure(&opus(1000, 960)), Some(19993), "packets count, not the (lying) granule positions");
         assert_eq!(measure(&vorbis(44100, 88200)), Some(2000));
+        let mut lying = vorbis(44100, 44100);
+        for _ in 0..4 {
+            lying.extend(ogg_page(44100, &[vec![0; 60_000]]));
+        }
+        assert!(measure(&lying) > Some(5100), "240 KB said to last 1 s: its granules understate it");
         assert_eq!(measure(&mp3(77)), Some(2011));
         let mut tagged = b"ID3\x04\0\0\0\0\0\x0a".to_vec();
         tagged.extend([0; 10]);
