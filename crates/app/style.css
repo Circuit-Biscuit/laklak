@@ -220,13 +220,14 @@ a:hover { text-decoration: underline; }
 .mc-btn.off { background: color-mix(in srgb, var(--danger-text) 9%, transparent); color: var(--danger-text); }
 .mc-btn.leave { background: color-mix(in srgb, var(--danger-text) 15%, transparent); color: var(--danger-text); }
 .mc-btn.on:hover, .mc-btn.off:hover, .mc-btn.leave:hover { filter: brightness(1.2); }
+.mc-btn.lit { background: var(--lk-2); color: #0c0c22; }
 /* Row 1 mic + headset: fold away in a call, pop back after leaving. */
 .mc-r1 { display: inline-flex; width: 30px; overflow: hidden; flex: none;
   transition: width .2s cubic-bezier(.34, 1.56, .64, 1) .2s, margin .2s cubic-bezier(.34, 1.56, .64, 1) .2s, opacity .15s .2s, transform .2s cubic-bezier(.34, 1.56, .64, 1) .2s; }
 .me-card.calling .mc-r1 { width: 0; margin-left: -8px; opacity: 0; transform: scale(.5); transition-duration: .15s; transition-delay: 0s; transition-timing-function: ease; }
 .mc-row2 { height: 0; overflow: hidden; transition: height .2s cubic-bezier(.4, 0, .2, 1) .1s; }
 .me-card.calling .mc-row2 { height: 38px; transition: height .25s cubic-bezier(.2, .9, .3, 1.15) .05s; }
-.mc-row2 > div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding-top: 8px; }
+.mc-row2 > div { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding-top: 8px; }
 .mc-row2 > div > span { display: grid; }
 .mc-row2 .mc-btn { width: 100%; opacity: 0; transform: translateY(6px) scale(.4); transition: opacity .15s, transform .15s ease-in, background-color .15s, color .15s; }
 .me-card.calling .mc-row2 .mc-btn {
@@ -613,6 +614,7 @@ a:hover { text-decoration: underline; }
   position: relative; flex: 1 1 300px; max-width: 640px; aspect-ratio: 16 / 9; background: #232428; border-radius: 8px;
   overflow: hidden; display: grid; place-items: center; cursor: pointer; box-shadow: 0 0 0 2px transparent; transition: box-shadow .1s;
 }
+.tile.sounding { box-shadow: 0 0 0 3px var(--lk-2); }
 .tile.speaking { box-shadow: 0 0 0 3px var(--ok); }
 .tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .tile.screen video { object-fit: contain; background: #000; }
@@ -1427,3 +1429,35 @@ html.pip .call-focus .tile > :not(video) { display: none; }
 .lang-mi:hover { background: var(--hover); }
 .lang-mi.on { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .lang-mi .icon { color: var(--accent); }
+
+/* Soundboard: the voice card popover (a bottom sheet on phones) and the chip on whoever is playing a sound. */
+.sb-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.sb-head span { text-transform: none; letter-spacing: 0; font-weight: 400; min-width: 0; }
+.sb-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 2px 2px 6px; }
+.sb-cell { position: relative; min-width: 0; }
+.sb-tile {
+  position: relative; overflow: hidden; width: 100%; height: 52px; border-radius: 8px; padding: 6px 8px; text-align: left;
+  display: flex; flex-direction: column; justify-content: center; gap: 2px; background: color-mix(in srgb, var(--muted) 10%, transparent);
+}
+.sb-tile:hover { background: var(--hover); }
+.sb-name { font-size: 13px; font-weight: 600; color: var(--strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-len { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 20px; }
+.sb-tile.play { box-shadow: inset 0 0 0 1px var(--ok); }
+.sb-tile.play .sb-len { color: var(--ok); }
+.sb-cell.cool .sb-tile { opacity: .5; cursor: default; }
+.sb-progress { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--ok); animation: sb-progress linear forwards; }
+@keyframes sb-progress { to { width: 100%; } }
+.sb-ear { position: absolute; right: 4px; bottom: 4px; width: 22px; height: 22px; border-radius: 6px; display: none; place-items: center; color: var(--muted); }
+.sb-cell:hover .sb-ear, .mobile .sb-ear { display: grid; }
+.sb-ear:hover { background: var(--hover); color: var(--strong); }
+.sb-empty { padding: 12px 8px; color: var(--muted); }
+.sb-vol { padding: 0 8px 4px; }
+.sb-chip {
+  display: inline-flex; align-items: center; gap: 3px; flex: none; max-width: 50%; min-width: 0;
+  background: var(--lk-2); color: #0c0c22; border-radius: 4px; padding: 0 6px; font-size: 11px; font-weight: 600;
+}
+.sb-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mobile .sb-pop {
+  left: 0 !important; right: 0; top: auto !important; bottom: 0 !important; width: auto !important; max-height: 70dvh !important;
+  border-radius: 12px 12px 0 0; padding-bottom: calc(8px + env(safe-area-inset-bottom));
+}

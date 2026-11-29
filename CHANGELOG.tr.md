@@ -7,6 +7,14 @@
 
 ## Unreleased
 
+### Yeni
+
+- **Ses kartında ses tahtası.** Ekran paylaşımı ile ayrılma arasındaki yeni düğme alanının seslerini açar: birine
+  tıkla, aramadaki herkes kendi ses tahtası ses seviyesinde duysun; kulak simgesi önce yalnızca sana çalar. Favori
+  yapmak için bir sese sağ tıkla. Aynı anda bir ses, sonra 3 saniye bekleme. Ses çalan kişinin kutucuğunda ve kanal
+  listesinde sesin adı görünür. Ayarlar › Ses ve görüntü'de "Ses tahtası seslerini duy" ve ses tahtası ses seviyesi
+  var; birini kendin için susturursan onun sesleri de susar.
+
 ### Laklak'ı kuranlar ve geliştirenler için
 
 - **Ses tahtası depolaması.** 0017 geçişi `sounds` tablosunu ekler, mevcut her alana altı Laklak başlangıç sesini

@@ -8,6 +8,15 @@
 
 ## Unreleased
 
+### Neu
+
+- **Soundboard in deiner Sprachchat-Karte.** Der neue Button zwischen Bildschirmfreigabe und Auflegen öffnet die
+  Sounds deines Space: Klick einen an und alle in deinem Anruf hören ihn, jeder mit seiner eigenen
+  Soundboard-Lautstärke; das Ohr spielt ihn vorher nur für dich ab. Rechtsklick auf einen Sound macht ihn zum
+  Favoriten. Ein Sound nach dem anderen, danach 3 Sekunden Pause. Wer einen Sound abspielt, zeigt dessen Namen auf
+  seiner Kachel und in der Kanalliste. Unter Einstellungen › Sprachchat & Video findest du „Soundboard-Sounds hören“
+  und die Soundboard-Lautstärke; wenn du jemanden für dich stummschaltest, verstummen auch seine Sounds.
+
 ### Für alle, die Laklak betreiben oder bauen
 
 - **Soundboard-Speicher.** Migration 0017 legt die Tabelle `sounds` an, gibt jedem bestehenden Space die sechs

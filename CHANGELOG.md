@@ -6,6 +6,14 @@
 
 ## Unreleased
 
+### New
+
+- **Soundboard in your voice card.** The new button between screen share and leave opens your Space's sounds: click
+  one and everyone in your call hears it, each at their own soundboard volume; the ear plays it only for you first.
+  Right-click a sound to make it a favorite. One sound at a time, then a 3 second wait. Whoever plays a sound shows
+  its name on their tile and in the channel list. Settings › Voice & video has "Hear soundboard sounds" and the
+  soundboard volume; muting someone for you silences their sounds too.
+
 ### For people who run or build Laklak
 
 - **Soundboard storage.** Migration 0017 adds the `sounds` table, gives every existing Space the six Laklak starter

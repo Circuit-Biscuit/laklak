@@ -374,6 +374,7 @@ pub fn VoiceMembers(channel: Id) -> impl IntoView {
                             on:contextmenu=move |e| super::volume::open_user_menu(&e, u, s.nav.get_untracked().space)>
                             <Avatar user=u size=24 ring=true space=s.nav.get_untracked().space/>
                             <span class="ellipsis" class:speaking=move || s.call.with(|c| c.speaking.contains(&u))>{move || s.name(u, s.nav.get().space)}</span>
+                            <super::soundboard::SoundChip user=u/>
                             // Click to watch: the badge turns into "WATCH" under the pointer.
                             {v.screen.then(|| view! {
                                 <button class="live watch" title=move || t_string!(i18n, sidebar.watch_stream) on:click=move |e| { e.stop_propagation(); voice::watch(channel, u, "screen"); }>
@@ -575,7 +576,8 @@ fn MeCard() -> impl IntoView {
                     <span style="--i:3">
                         <super::share::ShareButton class="mc-btn soft" size=18/>
                     </span>
-                    <span style="--i:4">
+                    {move || crate::soundboard::available().is_some().then(|| view! { <span style="--i:4"><super::soundboard::SoundboardButton/></span> })}
+                    <span style="--i:5">
                         <button class="mc-btn leave" title=move || t_string!(i18n, sidebar.leave_call) on:click=|_| voice::leave()><Icon name="hangup" size=18/></button>
                     </span>
                 </div>

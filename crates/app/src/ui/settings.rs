@@ -38,12 +38,20 @@ const PRIVACY_URL: &str = "https://circuit-biscuit.com/privacy/laklak/";
 thread_local! {
     /// The tab the settings open on next.
     static START_TAB: std::cell::Cell<&'static str> = const { std::cell::Cell::new("account") };
+    /// The tab the next Space settings open on (if you may see it).
+    static SPACE_TAB: std::cell::Cell<Option<&'static str>> = const { std::cell::Cell::new(None) };
 }
 
 /// Open the user settings on a tab.
 pub fn open_at(tab: &'static str) {
     START_TAB.set(tab);
     store().modal.set(Some(Modal::UserSettings));
+}
+
+/// Open a Space's settings on a tab.
+pub fn open_space_at(space: Id, tab: &'static str) {
+    SPACE_TAB.set(Some(tab));
+    store().modal.set(Some(Modal::SpaceSettings(space)));
 }
 
 #[component]
@@ -1232,14 +1240,16 @@ fn DevicesTab() -> impl IntoView {
 pub fn SpaceSettings(space: Id) -> impl IntoView {
     let s = store();
     let can = move |p: u64| s.can(Some(space), p);
-    let tab = RwSignal::new(if can(perm::MANAGE_SPACE) { "overview" } else if can(perm::MANAGE_ROLES) { "roles" } else { "members" });
+    let tabs = [("overview", "settings.space.overview", perm::MANAGE_SPACE), ("roles", "settings.space.roles", perm::MANAGE_ROLES), ("members", "settings.space.members", 0),
+        ("invites", "settings.space.invites", 0), ("bans", "settings.space.bans", perm::BAN_MEMBERS)];
+    let asked = SPACE_TAB.take().filter(|t| tabs.iter().any(|(id, _, need)| id == t && can(*need)));
+    let tab = RwSignal::new(asked.unwrap_or(if can(perm::MANAGE_SPACE) { "overview" } else if can(perm::MANAGE_ROLES) { "roles" } else { "members" }));
     let owner = move || s.space(space).is_some_and(|sp| sp.owner_id == s.me_id());
     view! {
         <div class="settings">
             <nav class="settings-nav">
                 <div class="settings-group ellipsis">{move || s.space(space).map(|sp| upper(&sp.name, crate::i18n::current())).unwrap_or_default()}</div>
-                {[("overview", "settings.space.overview", perm::MANAGE_SPACE), ("roles", "settings.space.roles", perm::MANAGE_ROLES), ("members", "settings.space.members", 0),
-                  ("invites", "settings.space.invites", 0), ("bans", "settings.space.bans", perm::BAN_MEMBERS)].into_iter().map(|(id, label, need)| view! {
+                {tabs.into_iter().map(|(id, label, need)| view! {
                     <Show when=move || can(need)>
                         <button class:active=move || tab.get() == id on:click=move |_| tab.set(id)>{move || tx(label)}</button>
                     </Show>

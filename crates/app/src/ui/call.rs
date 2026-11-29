@@ -180,7 +180,8 @@ fn TileView(t: Tile, big: bool) -> impl IntoView {
         s.call.update(|c| c.focus = if c.focus.as_deref() == Some(&k) { None } else { Some(k) });
     };
     view! {
-        <div class="tile" class:big=big class:speaking=speaking class:screen=kind == "screen" class:mirror=user == me && kind == "cam"
+        <div class="tile" class:big=big class:speaking=speaking class:screen=kind == "screen"
+            class:sounding=move || kind != "screen" && crate::soundboard::playing().with(|m| m.contains_key(&user)) class:mirror=user == me && kind == "cam"
             on:click=toggle_focus title=move || tt("call.click_focus", &[])
             on:contextmenu=move |e| if user != me { super::volume::open_user_menu(&e, user, s.nav.get_untracked().space) }
             on:mouseenter=move |_| hovered.set(true) on:mouseleave=move |_| hovered.set(false)>
@@ -251,6 +252,7 @@ fn TileView(t: Tile, big: bool) -> impl IntoView {
             <div class="tile-name">
                 {t.muted.then(|| view! { <Icon name="mic-off" size=14/> })}
                 <span>{move || s.name(user, s.nav.get().space)}</span>
+                {(kind != "screen").then(|| view! { <super::soundboard::SoundChip user=user/> })}
                 {(user != me).then(|| view! { <super::quality::TileBadge user=user/> })}
                 {(kind == "screen").then(|| view! { <span class="live" class:hidden=carded>{move || live_tag()}</span> })}
             </div>

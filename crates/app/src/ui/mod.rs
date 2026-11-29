@@ -18,6 +18,7 @@ mod rail;
 mod settings;
 mod share;
 mod sidebar;
+mod soundboard;
 mod volume;
 mod word;
 
