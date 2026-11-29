@@ -1230,6 +1230,7 @@
       "toggle_screen": "Ekran paylaşımını aç / kapat",
       "leave_call": "Aramadan ayrıl",
       "toggle_window": "Laklak'ı göster / gizle",
+      "overlay_unlock": "Oyun içi arayüz: kilidi aç",
       "next_preset": "Sonraki cihaz ön ayarı",
       "preset": "Ön ayara geç: {{ name }}",
       "keybind": "Tuş ataması",

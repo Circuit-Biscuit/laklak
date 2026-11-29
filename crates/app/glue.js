@@ -755,6 +755,11 @@ export async function tauriInvoke(cmd, argsJson) {
   }
 }
 
+// "main" or "overlay" (the in-game overlay window loads this same app); empty outside the desktop app.
+export function windowLabel() {
+  return isTauri() && window.__TAURI__.window ? window.__TAURI__.window.getCurrentWindow().label : "";
+}
+
 export function tauriListen(event, cb) {
   if (isTauri()) window.__TAURI__.event.listen(event, (e) => cb(JSON.stringify(e.payload)));
 }

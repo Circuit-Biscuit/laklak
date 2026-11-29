@@ -1230,6 +1230,7 @@
       "toggle_screen": "Bildschirmfreigabe umschalten",
       "leave_call": "Anruf verlassen",
       "toggle_window": "Laklak ein-/ausblenden",
+      "overlay_unlock": "Overlay: entsperren",
       "next_preset": "Nächstes Geräte-Preset",
       "preset": "Zu Preset wechseln: {{ name }}",
       "keybind": "Tastenkürzel",

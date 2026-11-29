@@ -939,7 +939,7 @@ fn KeybindsTab() -> impl IntoView {
                 <div class="keybind-row">
                     <label class="grow">{move || tx("settings.keys.action")}
                         <select on:change=move |e| { let v = event_target_value(&e); save(Box::new(move |k| if let Some(b) = k.get_mut(i) { b.action = v })) }>
-                            {desktop::KEYBIND_ACTIONS.into_iter().filter(|id| *id != "toggle_window" || desktop::is_desktop()).map(|id| view! {
+                            {desktop::KEYBIND_ACTIONS.into_iter().filter(|id| !matches!(*id, "toggle_window" | "overlay_unlock") || desktop::is_desktop()).map(|id| view! {
                                 <option value=id selected=action == id>{move || tx(&format!("settings.keys.{id}"))}</option>
                             }).collect_view()}
                             {prefs.with_untracked(|p| p.presets.clone()).into_iter().map(|p| {

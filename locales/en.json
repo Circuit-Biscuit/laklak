@@ -1230,6 +1230,7 @@
       "toggle_screen": "Toggle screen share",
       "leave_call": "Leave call",
       "toggle_window": "Show / hide Laklak",
+      "overlay_unlock": "Overlay: unlock",
       "next_preset": "Next device preset",
       "preset": "Switch to preset: {{ name }}",
       "keybind": "Keybind",

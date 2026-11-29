@@ -98,6 +98,23 @@ pub struct Settings {
     pub lang: String,
     /// The language this device last showed (`i18n` keeps it current), for server-side text.
     pub ui_lang: String,
+    // overlay
+    /// Show the in-game overlay (desktop app only; other devices just keep the settings).
+    pub overlay: bool,
+    /// Your call in the overlay: "all", "talking" (only people talking) or "off".
+    pub overlay_call: String,
+    /// DM and @mention toasts in the overlay.
+    pub overlay_messages: bool,
+    /// Corner of each box: "tl", "tr", "bl" or "br".
+    pub overlay_call_corner: String,
+    pub overlay_msg_corner: String,
+    /// Where a box was dragged: its corner's point, as fractions of the screen. None = in its corner.
+    pub overlay_call_at: Option<(f64, f64)>,
+    pub overlay_msg_at: Option<(f64, f64)>,
+    /// "s", "m" or "l".
+    pub overlay_size: String,
+    /// See-through in % (0-80).
+    pub overlay_see_through: u8,
 }
 
 impl Settings {
@@ -174,6 +191,16 @@ impl Default for Settings {
             dm_blocked_spaces: vec![],
             lang: String::new(),
             ui_lang: String::new(),
+            // overlay
+            overlay: false,
+            overlay_call: "all".into(),
+            overlay_messages: true,
+            overlay_call_corner: "tl".into(),
+            overlay_msg_corner: "br".into(),
+            overlay_call_at: None,
+            overlay_msg_at: None,
+            overlay_size: "m".into(),
+            overlay_see_through: 30,
         }
     }
 }

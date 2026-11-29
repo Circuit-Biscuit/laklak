@@ -7,6 +7,7 @@ mod gateway;
 #[allow(deprecated)] // load_locales! is the documented way without a build script
 mod i18n;
 mod markdown;
+mod overlay;
 mod presets;
 mod search;
 mod sound;
