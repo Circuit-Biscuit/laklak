@@ -17,6 +17,11 @@
 - **Ein Profilfoto melden.** In der Fotoansicht schickt ⋯ › Foto melden… es an die Admins des Servers. In
   Einstellungen › Meldungen sehen sie das Foto und können genau dieses entfernen, ohne den Rest des Profils anzufassen.
 
+### Behoben
+
+- **Hochgeladene GIFs bleiben auch stehen.** Ist GIFs automatisch abspielen aus, warten hochgeladene GIFs im Chat jetzt
+  wie GIFs aus Links und der GIF-Auswahl, bis man darauf zeigt.
+
 ### Für alle, die Laklak betreiben oder bauen
 
 - **Datenbankmigration 0018** fügt `profile_photos` und `reports.photo` hinzu. `GET /api/users/{id}/photos` listet die

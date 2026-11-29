@@ -16,6 +16,11 @@
   gönderir. Ayarlar › Şikayetler'de fotoğrafı görürler ve profilin geri kalanına dokunmadan yalnızca onu
   kaldırabilirler.
 
+### Düzeltilenler
+
+- **Yüklediğin GIF'ler de duruyor.** GIF'leri otomatik oynat kapalıyken sohbete yüklenen GIF'ler artık, bağlantılardan
+  ve GIF seçiciden gelenler gibi, üzerine gelinene kadar bekler.
+
 ### Laklak'ı kuranlar ve geliştirenler için
 
 - **0018 numaralı veritabanı geçişi** `profile_photos` tablosunu ve `reports.photo` sütununu ekler.

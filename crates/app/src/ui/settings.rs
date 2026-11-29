@@ -644,16 +644,18 @@ fn ProfileTab() -> impl IntoView {
     let saved = RwSignal::new(false);
     let nc = s.nextcloud_session.get_untracked();
     let save = move |body: UpdateMe| {
+        // Taken now: Settings may be closed (its signals gone) by the time the server answers.
+        let sent = body.photos.is_some().then(|| photos.get_untracked());
         spawn_local(async move {
             match api::call::<_, User>("PATCH", "/api/me", &body).await {
                 Ok(u) => {
-                    if body.photos.is_some() {
-                        saved_photos.set(photos.get_untracked());
+                    if let Some(p) = sent {
+                        saved_photos.try_set(p);
                     }
                     store().me.set(Some(u.clone()));
                     store().users.update(|m| { m.insert(u.id, u); });
-                    saved.set(true);
-                    set_timeout(move || saved.set(false), std::time::Duration::from_millis(2000));
+                    saved.try_set(true);
+                    set_timeout(move || { saved.try_set(false); }, std::time::Duration::from_millis(2000));
                 }
                 Err(e) => store().error(e),
             }
@@ -684,7 +686,7 @@ fn ProfileTab() -> impl IntoView {
                     display_name: Some(display.get_untracked()),
                     about: Some(about.get_untracked()),
                     custom_status: Some(custom.get_untracked()),
-                    photos: photos.with_untracked(|p| super::photos::save_ids(super::photos::photos_on(), loaded.get_untracked().then_some(p))),
+                    photos: photos.with_untracked(|p| saved_photos.with_untracked(|sp| super::photos::save_ids(super::photos::photos_on(), loaded.get_untracked().then_some(p), sp))),
                     ..Default::default()
                 });
             }>

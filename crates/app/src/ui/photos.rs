@@ -54,10 +54,11 @@ pub fn step(i: usize, len: usize, forward: bool) -> usize {
     }
 }
 
-/// What Settings › Profile's Save sends as `UpdateMe::photos`: nothing unless the server has photos and your list
-/// loaded (`loaded`), since `[]` would remove them all.
-pub fn save_ids(on: bool, loaded: Option<&[Photo]>) -> Option<Vec<Id>> {
-    loaded.filter(|_| on).map(|p| p.iter().map(|p| p.id).collect())
+/// What Settings › Profile's Save sends as `UpdateMe::photos`: nothing unless the server has photos, your list
+/// loaded (`loaded`; else `[]` would remove them all) and you changed it from `saved` (else an old list in a
+/// Settings left open would overwrite photos changed since, or bring back one an admin removed).
+pub fn save_ids(on: bool, loaded: Option<&[Photo]>, saved: &[Photo]) -> Option<Vec<Id>> {
+    loaded.filter(|p| on && *p != saved).map(|p| p.iter().map(|p| p.id).collect())
 }
 
 /// Someone's photos; none on any error (callers check `photos_on()`).
@@ -286,8 +287,10 @@ mod tests {
     #[test]
     fn photos_sent_only_once_loaded() {
         let p = vec![Photo { id: 7, url: "/files/t/a.png".into() }];
-        assert_eq!(save_ids(true, Some(&p)), Some(vec![7]));
-        assert_eq!(save_ids(true, None), None, "the list never loaded: saving [] would wipe them");
-        assert_eq!(save_ids(false, Some(&p)), None, "a server without photos");
+        assert_eq!(save_ids(true, Some(&p), &[]), Some(vec![7]));
+        assert_eq!(save_ids(true, Some(&[]), &p), Some(vec![]), "all removed");
+        assert_eq!(save_ids(true, Some(&p), &p), None, "unchanged: a stale list never overwrites newer photos");
+        assert_eq!(save_ids(true, None, &[]), None, "the list never loaded: saving [] would wipe them");
+        assert_eq!(save_ids(false, Some(&p), &[]), None, "a server without photos");
     }
 }

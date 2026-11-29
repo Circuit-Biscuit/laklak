@@ -14,6 +14,11 @@
 - **Report a profile photo.** In the photo viewer, ⋯ › Report photo… sends it to the server's admins. In Settings ›
   Reports they see the photo and can remove just that one, without touching the rest of the profile.
 
+### Fixed
+
+- **GIFs you upload stay still too.** With Play GIFs automatically off, uploaded GIFs in chat now wait to be pointed at,
+  like GIFs from links and the GIF picker.
+
 ### For people who run or build Laklak
 
 - **Database migration 0018** adds `profile_photos` and `reports.photo`. `GET /api/users/{id}/photos` lists someone's
