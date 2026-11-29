@@ -19,6 +19,8 @@
   pinned it and anyone with Manage messages can. Unpinning a message now removes its note too.
 - **People in voice channels are listed A–Z**, so nobody jumps around when they join, talk or go live. In a call
   your own tile stays first.
+- **Bigger status badges.** The dot on avatars is larger, so its shape (dot, moon, bar, ring) reads at a glance,
+  not only its colour.
 
 ### Fixed
 
