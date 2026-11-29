@@ -23,7 +23,10 @@ let pttDown = false;
 const local = { mic: null, cam: null, screen: null, screenAudio: null };
 const senders = {};
 const remote = new Map(); // "uid:kind" -> { stream, track }
-const audioEls = new Map(); // "uid:kind" -> <audio>
+const audioEls = new Map(); // "uid:kind" -> <audio>, always muted: Chromium only feeds a remote stream to WebAudio while one plays it
+const gainNodes = new Map(); // "uid:kind" -> { src, gain }: what you hear goes through these
+// master 0..1 (your overall volume); gains "<user>:<kind>" -> 0..2 (missing = 1).
+let volumes = { master: 1, gains: {} };
 let actx = null;
 const meters = new Map(); // "uid:kind" or "local" -> { analyser, buf, speaking, lastLoud }
 let meterTimer = null;
@@ -109,6 +112,30 @@ function ensureAudioContext() {
   return actx;
 }
 
+function gainFor(key) {
+  return opts.deafened ? 0 : volumes.master * (volumes.gains[key] ?? 1);
+}
+
+function applyGains() {
+  for (const [key, n] of gainNodes) n.gain.gain.value = gainFor(key);
+}
+
+function dropAudio(key) {
+  audioEls.get(key)?.remove();
+  audioEls.delete(key);
+  const n = gainNodes.get(key);
+  if (n) {
+    n.src.disconnect();
+    n.gain.disconnect();
+  }
+  gainNodes.delete(key);
+}
+
+export function voiceSetVolumes(json) {
+  volumes = JSON.parse(json);
+  applyGains();
+}
+
 function addMeter(key, track) {
   try {
     const ctx = ensureAudioContext();
@@ -158,12 +185,17 @@ function onRemoteTrack(e) {
     const el = document.createElement("audio");
     el.autoplay = true;
     el.srcObject = new MediaStream([track]);
-    el.muted = opts.deafened;
-    if (opts.output && el.setSinkId) el.setSinkId(opts.output).catch(() => {});
+    el.muted = true;
     el.style.display = "none";
     document.body.appendChild(el);
-    audioEls.get(key)?.remove();
+    dropAudio(key);
     audioEls.set(key, el);
+    const ctx = ensureAudioContext();
+    const gain = ctx.createGain();
+    gain.gain.value = gainFor(key);
+    const src = ctx.createMediaStreamSource(new MediaStream([track]));
+    src.connect(gain).connect(ctx.destination);
+    gainNodes.set(key, { src, gain });
     if (key.endsWith(":mic")) addMeter(key, track);
   }
   const changed = () => emit({ type: "tracks" });
@@ -171,8 +203,7 @@ function onRemoteTrack(e) {
   track.onunmute = changed;
   track.onended = () => {
     remote.delete(key);
-    audioEls.get(key)?.remove();
-    audioEls.delete(key);
+    dropAudio(key);
     meters.delete(key);
     changed();
   };
@@ -204,6 +235,8 @@ export async function voiceJoin(base, token, channel, myId, optsJson) {
   delete o.cam;
   delete o.layers;
   delete o.watching;
+  if (o.volumes) volumes = o.volumes;
+  delete o.volumes;
   opts = Object.assign(opts, o);
   ensureAudioContext();
   local.mic = await getMic();
@@ -264,8 +297,7 @@ export function voiceLeave() {
     if (local[k]) local[k].stop();
     local[k] = null;
   }
-  for (const el of audioEls.values()) el.remove();
-  audioEls.clear();
+  for (const key of [...audioEls.keys()]) dropAudio(key);
   remote.clear();
   if (dc) dc.close();
   if (pc) pc.close();
@@ -281,7 +313,7 @@ export function voiceSetMuted(m) {
 
 export function voiceSetDeafened(d) {
   opts.deafened = d;
-  for (const el of audioEls.values()) el.muted = d;
+  applyGains();
   applyMicEnabled();
 }
 
@@ -580,8 +612,7 @@ export async function voiceSetDevices(input, output, noise) {
   opts.input = input;
   opts.output = output;
   opts.noise = noise;
-  for (const el of audioEls.values()) if (el.setSinkId) el.setSinkId(output).catch(() => {});
-  // UI sounds too; "" is the system default. WebKit has no AudioContext.setSinkId: they stay on the default.
+  // Calls and UI sounds both play through `actx`; "" is the system default. WebKit has no AudioContext.setSinkId: they stay on the default.
   if (actx && actx.setSinkId) actx.setSinkId(output).catch(() => {});
   if (pc && changed) {
     const old = local.mic;

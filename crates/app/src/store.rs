@@ -71,6 +71,11 @@ pub struct Settings {
     pub auto_watch: bool,
     /// A sound and a "Watch" card when someone in your call starts streaming.
     pub stream_alerts: bool,
+    /// Per-person volume in % (0-200; missing = 100): their voice, and their stream's sound.
+    pub user_volumes: HashMap<Id, u16>,
+    pub stream_volumes: HashMap<Id, u16>,
+    /// People muted for you only (voice and stream).
+    pub local_mutes: Vec<Id>,
 }
 
 impl Settings {
@@ -134,6 +139,9 @@ impl Default for Settings {
             // voice
             auto_watch: false,
             stream_alerts: true,
+            user_volumes: HashMap::new(),
+            stream_volumes: HashMap::new(),
+            local_mutes: vec![],
         }
     }
 }
@@ -176,6 +184,8 @@ pub struct VoicePrefs {
     pub preset: Option<u32>,
     /// Show the preset line in the voice card.
     pub preset_chip: bool,
+    /// Overall volume of the call in %, 0-100.
+    pub output_volume: u16,
 }
 
 /// Screen share quality. `height` 0 = the screen's own size; `kbps` 0 = auto (from size and frame rate).
@@ -241,6 +251,7 @@ impl Default for VoicePrefs {
             presets: vec![],
             preset: None,
             preset_chip: true,
+            output_volume: 100,
         }
     }
 }

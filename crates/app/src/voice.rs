@@ -5,7 +5,7 @@ use leptos::task::spawn_local;
 use laklak_proto::{Id, VoiceState, VoiceUpdate};
 use serde::Deserialize;
 use std::cell::Cell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use wasm_bindgen::prelude::*;
 
 use crate::sound::{self, Sound};
@@ -24,6 +24,8 @@ extern "C" {
     fn js_muted(on: bool);
     #[wasm_bindgen(js_name = voiceSetDeafened)]
     fn js_deafened(on: bool);
+    #[wasm_bindgen(js_name = voiceSetVolumes)]
+    fn js_volumes(json: &str);
     #[wasm_bindgen(js_name = voiceSetPtt)]
     fn js_ptt_mode(on: bool);
     #[wasm_bindgen(js_name = voicePtt)]
@@ -58,6 +60,32 @@ extern "C" {
     async fn js_conn() -> JsValue;
     #[wasm_bindgen(js_name = voiceSetLayer)]
     fn js_set_layer(key: &str, want: &str);
+}
+
+/// Playback gain of each person's voice and stream sound ("<user>:mic" / "<user>:screen_audio"): percent / 100,
+/// capped at 200%; 0 if muted for you, and for a stream you don't watch.
+pub fn gains(st: &crate::store::Settings, watched: &HashSet<Id>, people: &[Id]) -> HashMap<String, f64> {
+    let g = |m: &HashMap<Id, u16>, u: Id| if st.local_mutes.contains(&u) { 0.0 } else { f64::from(m.get(&u).copied().unwrap_or(100).min(200)) / 100.0 };
+    let mut out = HashMap::new();
+    for &u in people {
+        out.insert(format!("{u}:mic"), g(&st.user_volumes, u));
+        out.insert(format!("{u}:screen_audio"), if watched.contains(&u) { g(&st.stream_volumes, u) } else { 0.0 });
+    }
+    out
+}
+
+fn volumes() -> serde_json::Value {
+    let s = store();
+    let c = s.call.get_untracked();
+    let people: Vec<Id> = c.channel.map(|ch| s.voice_in(ch).into_iter().map(|v| v.user_id).collect()).unwrap_or_default();
+    let gains = s.settings.with_untracked(|st| gains(st, &c.watched, &people));
+    let master = f64::from(s.prefs.with_untracked(|p| p.output_volume.min(100))) / 100.0;
+    serde_json::json!({ "master": master, "gains": gains })
+}
+
+/// Hand the saved volumes to the media code (call again whenever they, or who is in the call, change).
+pub fn apply_volumes() {
+    js_volumes(&volumes().to_string());
 }
 
 /// Pick the quality of someone's camera or screen you receive ("<user>:<kind>"): "auto", "h" (as sent), "m"
@@ -219,6 +247,15 @@ pub fn init() {
     });
     set_handler(&cb);
     cb.forget();
+    // Volumes, mutes, who is in the call and who you watch: keep the audio gains in step.
+    Effect::new(move |_| {
+        let s = store();
+        s.settings.with(|x| (x.user_volumes.clone(), x.stream_volumes.clone(), x.local_mutes.clone()));
+        s.prefs.with(|p| p.output_volume);
+        s.call.with(|c| (c.channel, c.watched.clone()));
+        s.voice.track();
+        apply_volumes();
+    });
     // UI sounds play on the chosen output from start-up, not only once a call set the devices.
     apply_devices();
 }
@@ -238,7 +275,7 @@ fn opts_json() -> String {
     let c = s.call.get_untracked();
     serde_json::json!({
         "muted": c.muted, "deafened": c.deafened, "input": p.input, "output": p.output, "camera": p.camera,
-        "ptt": p.push_to_talk, "noise": noise_mode(&p), "stream": p.stream, "cam": p.cam, "layers": c.layers, "watching": c.watched,
+        "ptt": p.push_to_talk, "noise": noise_mode(&p), "stream": p.stream, "cam": p.cam, "layers": c.layers, "watching": c.watched, "volumes": volumes(),
         "v": env!("CARGO_PKG_VERSION"),
     })
     .to_string()
@@ -558,6 +595,20 @@ mod tests {
         assert_eq!(screen_change(Some(&vs(true)), &vs(false)), Some(false));
         assert_eq!(screen_change(Some(&vs(true)), &vs(true)), None);
         assert_eq!(screen_change(None, &vs(false)), None, "joining isn't sharing");
+    }
+
+    #[test]
+    fn gains_per_person() {
+        let mut st = crate::store::Settings::default();
+        st.user_volumes.insert(7, 140);
+        st.stream_volumes.insert(7, 80);
+        st.user_volumes.insert(9, 250);
+        st.local_mutes.push(8);
+        let g = gains(&st, &[7, 8].into(), &[7, 8, 9]);
+        assert_eq!((g["7:mic"], g["7:screen_audio"]), (1.4, 0.8));
+        assert_eq!((g["8:mic"], g["8:screen_audio"]), (0.0, 0.0), "muted for you: voice and stream");
+        assert_eq!(g["9:mic"], 2.0, "capped at 200%");
+        assert_eq!(g["9:screen_audio"], 0.0, "a stream you don't watch stays silent (old servers forward it anyway)");
     }
 
     #[test]
