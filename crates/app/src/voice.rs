@@ -62,6 +62,8 @@ extern "C" {
     pub async fn pop_out(el: &web_sys::HtmlVideoElement) -> JsValue;
     #[wasm_bindgen(js_name = voicePopIn)]
     pub fn pop_in();
+    #[wasm_bindgen(js_name = androidSetWatching)]
+    pub fn android_set_watching(on: bool);
 }
 
 /// Pick the quality of someone's camera or screen you receive ("<user>:<kind>"): "auto", "h" (as sent), "m"

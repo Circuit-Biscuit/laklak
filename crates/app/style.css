@@ -1330,3 +1330,9 @@ label.switch-row.off-limits { opacity: .55; cursor: not-allowed; }
 .watch-name { font-weight: 600; display: flex; align-items: center; gap: 6px; }
 .tile-unwatch { position: absolute; right: 8px; top: 8px; z-index: 2; display: flex; gap: 6px; }
 .watch-card.popped { z-index: 3; }
+
+/* Android picture-in-picture: only the watched video, full window (class set by MainActivity). */
+html.pip body * { visibility: hidden; }
+html.pip .call-focus, html.pip .call-focus .tile, html.pip .call-focus video { visibility: visible; }
+html.pip .call-focus { position: fixed; inset: 0; z-index: 99999; background: #000; }
+html.pip .call-focus .tile > :not(video) { display: none; }

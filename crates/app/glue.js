@@ -854,3 +854,10 @@ export async function voicePopOut(el) {
 export function voicePopIn() {
   if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
 }
+
+// Tells the Android activity a watched stream is focused, so leaving the app opens the system's small window.
+export function androidSetWatching(on) {
+  try {
+    if (window.LaklakAndroid && window.LaklakAndroid.setWatching) window.LaklakAndroid.setWatching(on);
+  } catch (e) {}
+}

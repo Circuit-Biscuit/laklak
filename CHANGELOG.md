@@ -23,7 +23,7 @@
   nothing downloads until then; Stop watching sits top right. When someone starts streaming you hear a short sound and
   get a card with Watch. Both are switches in Settings › Voice & video ("Open screen shares automatically", off by
   default).
-- **Pop out a stream:** while you watch someone's screen, Pop out moves it into a small window that stays on top of your game, and a card in Laklak brings it back.
+- **Pop out a stream:** while you watch someone's screen, Pop out moves it into a small window that stays on top of your game, and a card in Laklak brings it back. On Android, leave the app while watching and the system's small window takes over.
 
 ### Changed
 

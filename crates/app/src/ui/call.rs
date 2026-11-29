@@ -61,6 +61,12 @@ pub fn CallView(channel: Id) -> impl IntoView {
         let f = s.call.with(|c| c.focus.clone());
         f.filter(|k| list.with(|l| l.iter().any(|t| &t.key == k)))
     });
+    // Android shows the focused watched stream in the system's small window when you leave the app.
+    Effect::new(move |_| {
+        let on = focus.get().and_then(|k| k.strip_suffix(":screen").and_then(|u| u.parse::<Id>().ok())).is_some_and(|u| s.call.with(|c| c.watched.contains(&u)));
+        voice::android_set_watching(on);
+    });
+    on_cleanup(|| voice::android_set_watching(false));
     let others = move || -> Vec<Tile> {
         let f = focus.get();
         list.get().into_iter().filter(|t| Some(&t.key) != f.as_ref()).collect()
