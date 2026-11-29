@@ -354,6 +354,10 @@ pub enum Modal {
     ResetPassword(Id),
     /// Report a message to the server's admins.
     Report { channel: Id, message: Id },
+    /// Report someone's profile photo to the server's admins.
+    ReportPhoto { user: Id, photo: Id },
+    /// Someone's profile photos, big, from photo `index`.
+    Photos { user: Id, photos: Vec<laklak_proto::Photo>, index: usize },
     Confirm { title: String, body: String, ok: String, action: Action, focus_cancel: bool },
     /// What's new after an update; holds the version seen before this start.
     WhatsNew(String),

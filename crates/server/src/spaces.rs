@@ -215,15 +215,15 @@ pub async fn update_space(
             .await?;
     }
     if let Some(icon) = req.icon {
-        let new = if icon == 0 {
-            None
-        } else {
-            Some(own_image_upload(&st, me, icon).await?)
-        };
         let old: Option<Id> = sqlx::query_scalar("SELECT icon_id FROM spaces WHERE id = ?")
             .bind(id)
             .fetch_one(&st.db)
             .await?;
+        let new = if icon == 0 {
+            None
+        } else {
+            Some(own_image_upload(&st, me, icon, old).await?)
+        };
         if old != new {
             release_upload(&st, old).await?;
             if let Some(n) = new {
@@ -623,16 +623,16 @@ pub async fn update_member(
             .await?;
     }
     if let Some(avatar) = req.avatar {
-        let new = if avatar == 0 {
-            None
-        } else {
-            Some(own_image_upload(&st, auth.user, avatar).await?)
-        };
         let old: Option<Id> = sqlx::query_scalar("SELECT avatar_id FROM members WHERE space_id = ? AND user_id = ?")
             .bind(space)
             .bind(target)
             .fetch_one(&st.db)
             .await?;
+        let new = if avatar == 0 {
+            None
+        } else {
+            Some(own_image_upload(&st, auth.user, avatar, old).await?)
+        };
         if old != new {
             release_upload(&st, old).await?;
             if let Some(id) = new {

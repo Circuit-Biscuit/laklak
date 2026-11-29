@@ -14,7 +14,7 @@ use laklak_proto::{
 };
 
 use crate::auth::Auth;
-use crate::{ApiErr, R, St, auth, bad, db, forbidden, messages, not_found, now_ms, voice};
+use crate::{ApiErr, R, St, auth, bad, db, forbidden, messages, not_found, now_ms, photos, voice};
 
 /// Reports a person may file in an hour.
 const REPORTS_PER_HOUR: i64 = 20;
@@ -58,12 +58,53 @@ pub async fn report(
     if author == auth.user {
         return Err(bad("report_own_message", "that's your own message"));
     }
-    let reason = req.reason.trim();
+    file_report(&st, auth.user, author, ch, mid, &content, &req.reason, false).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Report someone's profile photo (not your own) to the server's admins.
+pub async fn report_photo(
+    State(st): State<St>,
+    auth: Auth,
+    Path((user, photo)): Path<(Id, Id)>,
+    Json(req): Json<ReportReq>,
+) -> R<StatusCode> {
+    if !photos::can_see(&st, auth.user, user).await? {
+        return Err(not_found("user_not_found", "user"));
+    }
+    if user == auth.user {
+        return Err(bad("report_own_photo", "that's your own photo"));
+    }
+    let listed: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM profile_photos WHERE user_id = ? AND upload_id = ?)")
+        .bind(user)
+        .bind(photo)
+        .fetch_one(&st.db)
+        .await?;
+    if !listed {
+        return Err(not_found("photo_not_found", "photo"));
+    }
+    file_report(&st, auth.user, user, 0, photo, "", &req.reason, true).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// File a report of `item` (a message, or a profile photo's upload id) once per reporter, and tell the admins.
+#[allow(clippy::too_many_arguments)]
+async fn file_report(
+    st: &St,
+    reporter: Id,
+    author: Id,
+    channel: Id,
+    item: Id,
+    content: &str,
+    reason: &str,
+    photo: bool,
+) -> R<()> {
+    let reason = reason.trim();
     if reason.is_empty() || reason.chars().count() > 1000 {
         return Err(bad("report_reason_invalid", "say what's wrong with it, in up to 1,000 characters"));
     }
     let recent: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM reports WHERE reporter_id = ? AND created_at > ?")
-        .bind(auth.user)
+        .bind(reporter)
         .bind(now_ms() - 3600 * 1000)
         .fetch_one(&st.db)
         .await?;
@@ -71,25 +112,26 @@ pub async fn report(
         return Err(ApiErr::new(StatusCode::TOO_MANY_REQUESTS, "reports_rate_limit", "that's a lot of reports: try again in an hour"));
     }
     let added = sqlx::query(
-        "INSERT OR IGNORE INTO reports (id, reporter_id, author_id, channel_id, message_id, content, reason, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT OR IGNORE INTO reports (id, reporter_id, author_id, channel_id, message_id, content, reason, created_at, photo)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
     .bind(st.id())
-    .bind(auth.user)
+    .bind(reporter)
     .bind(author)
-    .bind(ch)
-    .bind(mid)
-    .bind(&content)
+    .bind(channel)
+    .bind(item)
+    .bind(content)
     .bind(reason)
     .bind(now_ms())
+    .bind(photo)
     .execute(&st.db)
     .await?
     .rows_affected();
     if added == 1 {
-        tracing::info!("user {} reported message {mid} by user {author}", auth.user);
-        notify_admins(&st).await?;
+        tracing::info!("user {reporter} reported {} {item} by user {author}", if photo { "photo" } else { "message" });
+        notify_admins(st).await?;
     }
-    Ok(StatusCode::NO_CONTENT)
+    Ok(())
 }
 
 /// Server admins: open reports first (oldest first), then the latest 50 resolved ones, and who's suspended.
@@ -99,12 +141,34 @@ pub async fn list(State(st): State<St>, auth: Auth) -> R<Json<ReportList>> {
         .bind(now_ms() - KEEP_RESOLVED.as_millis() as i64)
         .execute(&st.db)
         .await?;
-    type Row = (Id, Option<Id>, Option<Id>, Id, Id, bool, String, String, i64, Option<i64>, Option<Id>, Option<String>);
+    #[derive(sqlx::FromRow)]
+    struct Row {
+        id: Id,
+        reporter_id: Option<Id>,
+        author_id: Option<Id>,
+        channel_id: Id,
+        message_id: Id,
+        message_exists: bool,
+        content: String,
+        reason: String,
+        created_at: i64,
+        resolved_at: Option<i64>,
+        resolved_by: Option<Id>,
+        resolution: Option<String>,
+        photo: bool,
+        token: Option<String>,
+        filename: Option<String>,
+        url: Option<String>,
+    }
     let rows: Vec<Row> = sqlx::query_as(
         "SELECT r.id, r.reporter_id, r.author_id, r.channel_id, r.message_id,
-                EXISTS(SELECT 1 FROM messages m WHERE m.id = r.message_id), r.content, r.reason, r.created_at,
-                r.resolved_at, r.resolved_by, r.resolution
+                CASE WHEN r.photo = 1 THEN p.upload_id IS NOT NULL
+                     ELSE EXISTS(SELECT 1 FROM messages m WHERE m.id = r.message_id) END AS message_exists,
+                r.content, r.reason, r.created_at, r.resolved_at, r.resolved_by, r.resolution, r.photo,
+                u.token, u.filename, u.url
          FROM reports r
+         LEFT JOIN profile_photos p ON r.photo = 1 AND p.upload_id = r.message_id
+         LEFT JOIN uploads u ON u.id = p.upload_id
          WHERE r.resolved_at IS NULL OR r.id IN (SELECT id FROM reports WHERE resolved_at IS NOT NULL ORDER BY resolved_at DESC LIMIT 50)
          ORDER BY r.resolved_at IS NOT NULL, CASE WHEN r.resolved_at IS NULL THEN r.created_at ELSE -r.resolved_at END",
     )
@@ -113,18 +177,23 @@ pub async fn list(State(st): State<St>, auth: Auth) -> R<Json<ReportList>> {
     let reports: Vec<Report> = rows
         .into_iter()
         .map(|r| Report {
-            id: r.0,
-            reporter_id: r.1,
-            author_id: r.2,
-            channel_id: r.3,
-            message_id: r.4,
-            message_exists: r.5,
-            content: r.6,
-            reason: r.7,
-            created_at: r.8,
-            resolved_at: r.9,
-            resolved_by: r.10,
-            resolution: r.11,
+            photo_url: match (r.token, r.filename) {
+                (Some(token), Some(filename)) => Some(r.url.unwrap_or_else(|| db::file_url(&token, &filename))),
+                _ => None,
+            },
+            id: r.id,
+            reporter_id: r.reporter_id,
+            author_id: r.author_id,
+            channel_id: r.channel_id,
+            message_id: r.message_id,
+            message_exists: r.message_exists,
+            content: r.content,
+            reason: r.reason,
+            created_at: r.created_at,
+            resolved_at: r.resolved_at,
+            resolved_by: r.resolved_by,
+            resolution: r.resolution,
+            photo: r.photo,
         })
         .collect();
     let mut ids: Vec<Id> =
@@ -147,14 +216,20 @@ pub async fn resolve(
     Json(req): Json<ResolveReport>,
 ) -> R<StatusCode> {
     require_admin(&st, auth.user).await?;
-    let (author, ch, mid): (Option<Id>, Id, Id) =
-        sqlx::query_as("SELECT author_id, channel_id, message_id FROM reports WHERE id = ?")
+    let (author, ch, mid, photo): (Option<Id>, Id, Id, bool) =
+        sqlx::query_as("SELECT author_id, channel_id, message_id, photo FROM reports WHERE id = ?")
             .bind(id)
             .fetch_optional(&st.db)
             .await?
             .ok_or_else(|| not_found("report_not_found", "report"))?;
     let resolution = match req.action {
         ReportAction::Dismiss => "dismissed",
+        ReportAction::Delete if photo => {
+            if let Some(a) = author {
+                photos::remove(&st, a, mid).await?;
+            }
+            "photo_removed"
+        }
         ReportAction::Delete => {
             if let Ok(channel) = db::channel(&st.db, ch).await {
                 messages::purge(&st, &channel, &[mid]).await?;

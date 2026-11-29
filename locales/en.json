@@ -72,7 +72,9 @@
       "other": "Something else",
       "what": "What's wrong with it?",
       "button": "Report",
-      "thanks": "Thanks. The server's admins will look at it."
+      "thanks": "Thanks. The server's admins will look at it.",
+      "photo_title": "Report photo",
+      "photo_note": "The server's admins see the photo and what you write here. Its owner isn't told who reported it."
     },
     "cs": {
       "title": "Create a space",
@@ -541,7 +543,8 @@
     "err_open_dm": "Couldn't open the conversation.",
     "remove_role": "Remove role",
     "add_role": "Add role",
-    "no_roles": "No roles"
+    "no_roles": "No roles",
+    "photos": "Photos"
   },
   "menu": {
     "add_reaction": "Add Reaction",
@@ -985,7 +988,7 @@
     "pinned": "Message pinned.",
     "unpinned": "Message unpinned.",
     "marked_unread": "Marked as unread.",
-    "reported": "Someone reported a message: Settings › Reports",
+    "reported": "New report: Settings › Reports",
     "blocked": "Blocked. Their messages are hidden, and they can't message or ring you.",
     "unblocked": "Unblocked."
   },
@@ -1056,7 +1059,7 @@
     },
     "reports": {
       "someone": "someone",
-      "hint": "Messages people reported to this server's admins. Resolved reports go after 90 days.",
+      "hint": "Messages and profile photos people reported to this server's admins. Resolved reports go after 90 days.",
       "none": "Nothing to look at.",
       "line": "{{ reporter }} reported {{ author }} · {{ time }}",
       "reason": "Reason:",
@@ -1069,7 +1072,12 @@
       "suspended": "Suspended accounts",
       "lift": "Lift suspension",
       "resolved": "Resolved",
-      "done_line": "{{ time }} · {{ resolution }}: “{{ content }}” ({{ author }})"
+      "done_line": "{{ time }} · {{ resolution }}: “{{ content }}” ({{ author }})",
+      "photo": "Profile photo",
+      "photo_gone": "The photo is no longer on their profile.",
+      "remove_photo": "Remove photo",
+      "res_photo_removed": "Photo removed",
+      "done_photo": "{{ time }} · {{ resolution }}: a profile photo ({{ author }})"
     },
     "tf": {
       "title": "Two-factor sign-in",
@@ -1111,7 +1119,13 @@
       "nextcloud_name": "Comes from Nextcloud and is refreshed each time you sign in.",
       "custom_status": "Custom status",
       "status_example": "In a meeting until 3",
-      "about": "About me"
+      "about": "About me",
+      "photos": "Photos",
+      "photos_count": "{{ n }} of {{ max }}",
+      "add_photo": "Add photo",
+      "remove_photo": "Remove photo {{ n }}",
+      "photos_hint": "JPG, PNG, WebP or GIF, up to {{ size }} each. The small squares are cut from the middle; the big view shows the whole photo.",
+      "reset": "Reset"
     },
     "appearance": {
       "theme": "Theme",
@@ -1507,6 +1521,10 @@
     "path_invalid": "That path isn't valid.",
     "permission_required": "That needs the {{ perm }} permission.",
     "perms_above_own": "You can only change permissions you have yourself.",
+    "photo_not_found": "Photo not found.",
+    "photo_too_large": "A photo can be at most {{ max }} MB.",
+    "photo_type": "Photos can be JPG, PNG, WebP or GIF.",
+    "photos_too_many": "At most {{ max }} photos.",
     "pick_file_not_folder": "Pick a file, not a folder.",
     "pin_denied": "Pinning needs the Manage messages permission.",
     "pin_system": "System messages can't be pinned.",
@@ -1522,6 +1540,7 @@
     "reply_invalid": "You can't reply to that message.",
     "report_not_found": "Report not found.",
     "report_own_message": "That's your own message.",
+    "report_own_photo": "That's your own photo.",
     "report_reason_invalid": "Say what's wrong with it, in up to 1,000 characters.",
     "reports_rate_limit": "That's a lot of reports. Try again in an hour.",
     "role_color_invalid": "Role colours look like #5d68ec.",
@@ -1683,5 +1702,17 @@
     "too_long": "{{ name }} is {{ secs }} seconds long. Sounds can be at most 5 seconds: cut it shorter and upload it again.",
     "too_big": "{{ name }} is larger than 1 MB.",
     "bad_type": "{{ name }} isn't an MP3, OGG or WAV file that can be played."
+  },
+  "photos": {
+    "close": "Close",
+    "copied": "Photo copied.",
+    "copy": "Copy photo",
+    "copy_failed": "Couldn't copy the photo.",
+    "more": "More",
+    "next": "Next photo",
+    "of": "Photo {{ n }} of {{ count }}",
+    "prev": "Previous photo",
+    "report": "Report photo…",
+    "save": "Save photo"
   }
 }

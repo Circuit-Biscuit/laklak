@@ -217,6 +217,7 @@ pub async fn ready(st: &St, user: Id, session: Id) -> R<Ready> {
             totp: true,
             moderation: true,
             email_confirm: crate::auth::email_confirm(&st),
+            photos: true,
         },
         nextcloud: nextcloud::is_nc_session(st, session).await,
         email,

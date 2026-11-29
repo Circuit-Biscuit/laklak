@@ -12,6 +12,7 @@ mod login;
 mod members;
 mod menu;
 mod modals;
+mod photos;
 mod presets;
 mod quality;
 mod rail;
@@ -247,7 +248,7 @@ fn Shell() -> impl IntoView {
         let (dx, dy) = (t.client_x() - x0, t.client_y() - y0);
         // A quick, mostly sideways stroke; not a scroll, a long press or a text selection.
         let selecting = util::window().get_selection().ok().flatten().is_some_and(|sel| !sel.is_collapsed());
-        if dx.abs() >= 60 && dy.abs() * 2 < dx.abs() && util::now() - t0 < 800 && !selecting {
+        if util::is_swipe(dx, dy, util::now() - t0) && !selecting {
             swipe(dx > 0);
         }
     });

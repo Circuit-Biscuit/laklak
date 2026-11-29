@@ -20,6 +20,17 @@
   WAV-Clips hoch (bis 5 Sekunden und 1 MB, 24 pro Space), benennt sie um, stellt die Lautstärke jedes Sounds für alle
   ein und löscht sie. Jeder Space startet mit sechs Laklak-Startsounds. Soundboard benutzen (für alle an) lässt sich
   unter Rollen › Sprachchat pro Rolle oder Kanal ausschalten.
+- **Fotos in deinem Profil.** Füge in Einstellungen › Profil unter Über mich bis zu fünf Fotos hinzu und zieh sie in die
+  richtige Reihenfolge. Sie erscheinen als Reihe in deiner Profilkarte, in jedem Space gleich; ein Klick zeigt ein Foto
+  ganz, mit Pfeilen (oder ← →) zu den anderen, Foto speichern und Foto kopieren. Leute, die du blockiert hast, sehen sie
+  nicht.
+- **Ein Profilfoto melden.** In der Fotoansicht schickt ⋯ › Foto melden… es an die Admins des Servers. In
+  Einstellungen › Meldungen sehen sie das Foto und können genau dieses entfernen, ohne den Rest des Profils anzufassen.
+
+### Behoben
+
+- **Hochgeladene GIFs bleiben auch stehen.** Ist GIFs automatisch abspielen aus, warten hochgeladene GIFs im Chat jetzt
+  wie GIFs aus Links und der GIF-Auswahl, bis man darauf zeigt.
 
 ### Für alle, die Laklak betreiben oder bauen
 
@@ -27,6 +38,15 @@
   Laklak-Startsounds und schaltet die neue Berechtigung Soundboard benutzen für @everyone ein. Die Startclips sind in
   den Server eingebaut; hochgeladene Sounds sind normale Dateien im Datenordner und verschwinden mit der üblichen
   Aufräumung, wenn ein Sound gelöscht wird.
+- **Datenbankmigration 0018** fügt `profile_photos` und `reports.photo` hinzu. `GET /api/users/{id}/photos` listet die
+  Profilfotos einer Person (für alle, die mit ihr einen Space oder eine DM teilen; leer für Leute, die sie blockiert
+  hat), `PATCH /api/me` nimmt `photos` (Upload-IDs in Reihenfolge, höchstens 5, JPG/PNG/WebP/GIF bis 8 MB), und
+  `ServerInfo.photos` sagt den Apps, dass der Server Fotos kann. Entfernte Fotos gehen wie ersetzte Avatare an die
+  Upload-Bereinigung.
+- **Fotomeldungen:** `POST /api/users/{id}/photos/{photo}/report` (Body wie bei einer Nachrichtenmeldung) legt eine
+  Meldung mit `photo: true` und der Upload-ID des Fotos als `message_id` an; `Report.photo_url` ist gesetzt, solange das
+  Foto noch im Profil ist. Mit `delete` erledigt, wird genau dieses Foto entfernt (Erledigung `photo_removed`).
+  Admin-Apps vor 0.15 zeigen sie als leere Nachrichtenmeldung, deren Löschen das Foto entfernt.
 
 ## [0.14.0] — 2026-11-29
 

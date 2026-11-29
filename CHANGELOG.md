@@ -17,12 +17,30 @@
   seconds and 1 MB, 24 per Space), rename them, set each one's level for everyone and delete them. Every Space starts
   with six Laklak starter sounds. Use soundboard (on for everyone) can be turned off per role or per channel in Roles
   › Voice.
+- **Photos on your profile.** Add up to five photos under About me in Settings › Profile and drag them into order.
+  They show as a row in your profile card, the same in every space; click one to see it whole, with arrows (or ← →) to
+  the others, Save photo and Copy photo. People you blocked don't see them.
+- **Report a profile photo.** In the photo viewer, ⋯ › Report photo… sends it to the server's admins. In Settings ›
+  Reports they see the photo and can remove just that one, without touching the rest of the profile.
+
+### Fixed
+
+- **GIFs you upload stay still too.** With Play GIFs automatically off, uploaded GIFs in chat now wait to be pointed at,
+  like GIFs from links and the GIF picker.
 
 ### For people who run or build Laklak
 
 - **Soundboard storage.** Migration 0017 adds the `sounds` table, gives every existing Space the six Laklak starter
   sounds and turns on the new Use soundboard permission for @everyone. The starter clips are built into the server;
   uploaded sounds are ordinary files in the data folder and go with the usual clean-up when a sound is deleted.
+- **Database migration 0018** adds `profile_photos` and `reports.photo`. `GET /api/users/{id}/photos` lists someone's
+  profile photos (for people who share a space or a DM with them; an empty list for people they blocked), `PATCH /api/me`
+  takes `photos` (upload ids in order, at most 5, JPG/PNG/WebP/GIF up to 8 MB) and `ServerInfo.photos` tells apps the
+  server has them. Removed photos go to the uploads clean-up like replaced avatars.
+- **Photo reports:** `POST /api/users/{id}/photos/{photo}/report` (same body as a message report) files a report with
+  `photo: true` and the photo's upload id as `message_id`; `Report.photo_url` is set while the photo is still on the
+  profile. Resolving it with `delete` removes just that photo (resolution `photo_removed`). Admin apps before 0.15 show
+  it as an empty message report whose Delete removes the photo.
 
 ## [0.14.0] — 2026-11-29
 

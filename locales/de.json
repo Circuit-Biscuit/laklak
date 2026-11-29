@@ -72,7 +72,9 @@
       "other": "Etwas anderes",
       "what": "Was stimmt damit nicht?",
       "button": "Melden",
-      "thanks": "Danke. Die Admins des Servers schauen es sich an."
+      "thanks": "Danke. Die Admins des Servers schauen es sich an.",
+      "photo_title": "Foto melden",
+      "photo_note": "Die Admins des Servers sehen das Foto und deinen Text hier. Wem das Foto gehört, erfährt nicht, wer es gemeldet hat."
     },
     "cs": {
       "title": "Space erstellen",
@@ -541,7 +543,8 @@
     "err_open_dm": "Die Unterhaltung konnte nicht geöffnet werden.",
     "remove_role": "Rolle entfernen",
     "add_role": "Rolle hinzufügen",
-    "no_roles": "Keine Rollen"
+    "no_roles": "Keine Rollen",
+    "photos": "Fotos"
   },
   "menu": {
     "add_reaction": "Reaktion hinzufügen",
@@ -985,7 +988,7 @@
     "pinned": "Nachricht angeheftet.",
     "unpinned": "Nachricht nicht mehr angeheftet.",
     "marked_unread": "Als ungelesen markiert.",
-    "reported": "Jemand hat eine Nachricht gemeldet: Einstellungen › Meldungen",
+    "reported": "Neue Meldung: Einstellungen › Meldungen",
     "blocked": "Blockiert. Die Nachrichten der Person sind ausgeblendet, und sie kann dir weder schreiben noch dich anrufen.",
     "unblocked": "Blockierung aufgehoben."
   },
@@ -1056,7 +1059,7 @@
     },
     "reports": {
       "someone": "jemand",
-      "hint": "Nachrichten, die Leute den Admins dieses Servers gemeldet haben. Erledigte Meldungen werden nach 90 Tagen entfernt.",
+      "hint": "Nachrichten und Profilfotos, die Leute den Admins dieses Servers gemeldet haben. Erledigte Meldungen werden nach 90 Tagen entfernt.",
       "none": "Nichts zu prüfen.",
       "line": "{{ reporter }} hat {{ author }} gemeldet · {{ time }}",
       "reason": "Grund:",
@@ -1069,7 +1072,12 @@
       "suspended": "Gesperrte Konten",
       "lift": "Sperre aufheben",
       "resolved": "Erledigt",
-      "done_line": "{{ time }} · {{ resolution }}: „{{ content }}“ ({{ author }})"
+      "done_line": "{{ time }} · {{ resolution }}: „{{ content }}“ ({{ author }})",
+      "photo": "Profilfoto",
+      "photo_gone": "Das Foto ist nicht mehr im Profil.",
+      "remove_photo": "Foto entfernen",
+      "res_photo_removed": "Foto entfernt",
+      "done_photo": "{{ time }} · {{ resolution }}: ein Profilfoto ({{ author }})"
     },
     "tf": {
       "title": "Zwei-Faktor-Anmeldung",
@@ -1111,7 +1119,13 @@
       "nextcloud_name": "Kommt von Nextcloud und wird bei jeder Anmeldung aktualisiert.",
       "custom_status": "Eigener Status",
       "status_example": "Bis 15 Uhr im Meeting",
-      "about": "Über mich"
+      "about": "Über mich",
+      "photos": "Fotos",
+      "photos_count": "{{ n }} von {{ max }}",
+      "add_photo": "Foto hinzufügen",
+      "remove_photo": "Foto {{ n }} entfernen",
+      "photos_hint": "JPG, PNG, WebP oder GIF, je bis zu {{ size }}. Die kleinen Quadrate sind aus der Mitte geschnitten; die große Ansicht zeigt das ganze Foto.",
+      "reset": "Zurücksetzen"
     },
     "appearance": {
       "theme": "Design",
@@ -1507,6 +1521,10 @@
     "path_invalid": "Dieser Pfad ist ungültig.",
     "permission_required": "Dafür brauchst du die Berechtigung {{ perm }}.",
     "perms_above_own": "Du kannst nur Berechtigungen ändern, die du selbst hast.",
+    "photo_not_found": "Foto nicht gefunden.",
+    "photo_too_large": "Ein Foto darf höchstens {{ max }} MB groß sein.",
+    "photo_type": "Fotos können JPG, PNG, WebP oder GIF sein.",
+    "photos_too_many": "Höchstens {{ max }} Fotos.",
     "pick_file_not_folder": "Wähl eine Datei, keinen Ordner.",
     "pin_denied": "Fürs Anpinnen brauchst du die Berechtigung Nachrichten verwalten.",
     "pin_system": "Systemnachrichten lassen sich nicht anpinnen.",
@@ -1522,6 +1540,7 @@
     "reply_invalid": "Auf diese Nachricht kannst du nicht antworten.",
     "report_not_found": "Meldung nicht gefunden.",
     "report_own_message": "Das ist deine eigene Nachricht.",
+    "report_own_photo": "Das ist dein eigenes Foto.",
     "report_reason_invalid": "Sag, was damit nicht stimmt, in höchstens 1.000 Zeichen.",
     "reports_rate_limit": "Das sind viele Meldungen. Versuch es in einer Stunde nochmal.",
     "role_color_invalid": "Rollenfarben sehen so aus: #5d68ec.",
@@ -1683,5 +1702,17 @@
     "too_long": "{{ name }} ist {{ secs }} Sekunden lang. Sounds dürfen höchstens 5 Sekunden lang sein: kürz ihn und lade ihn neu hoch.",
     "too_big": "{{ name }} ist größer als 1 MB.",
     "bad_type": "{{ name }} ist keine abspielbare MP3-, OGG- oder WAV-Datei."
+  },
+  "photos": {
+    "close": "Schließen",
+    "copied": "Foto kopiert.",
+    "copy": "Foto kopieren",
+    "copy_failed": "Das Foto konnte nicht kopiert werden.",
+    "more": "Mehr",
+    "next": "Nächstes Foto",
+    "of": "Foto {{ n }} von {{ count }}",
+    "prev": "Vorheriges Foto",
+    "report": "Foto melden…",
+    "save": "Foto speichern"
   }
 }

@@ -18,12 +18,32 @@
   saniye ve 1 MB, alan başına 24), yeniden adlandırır, her birinin seviyesini herkes için ayarlar ve siler. Her alan
   altı Laklak başlangıç sesiyle başlar. Ses tahtasını kullan (herkes için açık) Roller › Ses'te rol ya da kanal başına
   kapatılabilir.
+- **Profilinde fotoğraflar.** Ayarlar › Profil'de Hakkımda'nın altına en fazla beş fotoğraf ekle ve sürükleyerek
+  sırala. Profil kartında bir sıra halinde görünürler, her alanda aynı; birine tıklayınca tamamını görürsün, oklarla
+  (ya da ← →) diğerlerine geçersin, Fotoğrafı kaydet ve Fotoğrafı kopyala da orada. Engellediğin kişiler onları görmez.
+- **Profil fotoğrafını bildir.** Fotoğraf görüntüleyicide ⋯ › Fotoğrafı bildir… onu sunucunun yöneticilerine
+  gönderir. Ayarlar › Şikayetler'de fotoğrafı görürler ve profilin geri kalanına dokunmadan yalnızca onu
+  kaldırabilirler.
+
+### Düzeltilenler
+
+- **Yüklediğin GIF'ler de duruyor.** GIF'leri otomatik oynat kapalıyken sohbete yüklenen GIF'ler artık, bağlantılardan
+  ve GIF seçiciden gelenler gibi, üzerine gelinene kadar bekler.
 
 ### Laklak'ı kuranlar ve geliştirenler için
 
 - **Ses tahtası depolaması.** 0017 geçişi `sounds` tablosunu ekler, mevcut her alana altı Laklak başlangıç sesini
   verir ve @everyone için yeni Ses tahtasını kullan iznini açar. Başlangıç klipleri sunucunun içinde gelir; yüklenen
   sesler veri klasöründe sıradan dosyalardır ve bir ses silinince olağan temizlikle gider.
+- **0018 numaralı veritabanı geçişi** `profile_photos` tablosunu ve `reports.photo` sütununu ekler.
+  `GET /api/users/{id}/photos` birinin profil fotoğraflarını listeler (onunla bir alanı ya da DM'i paylaşanlara;
+  engellediği kişilere boş liste), `PATCH /api/me` `photos` alır (sıralı yükleme kimlikleri, en fazla 5, 8 MB'a kadar
+  JPG/PNG/WebP/GIF) ve `ServerInfo.photos` uygulamalara sunucuda fotoğraf olduğunu söyler. Kaldırılan fotoğraflar,
+  değiştirilen avatarlar gibi yükleme temizliğine gider.
+- **Fotoğraf şikayetleri:** `POST /api/users/{id}/photos/{photo}/report` (gövdesi mesaj şikayetindekiyle aynı),
+  `photo: true` olan ve fotoğrafın yükleme kimliğini `message_id` olarak taşıyan bir şikayet açar; fotoğraf profilde
+  durdukça `Report.photo_url` dolu gelir. `delete` ile çözmek yalnızca o fotoğrafı kaldırır (çözüm `photo_removed`).
+  0.15 öncesi yönetici uygulamaları onu boş bir mesaj şikayeti olarak gösterir; oradaki Sil fotoğrafı kaldırır.
 
 ## [0.14.0] — 2026-11-29
 

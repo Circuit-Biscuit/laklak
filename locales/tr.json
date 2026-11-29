@@ -72,7 +72,9 @@
       "other": "Başka bir şey",
       "what": "Sorun ne?",
       "button": "Bildir",
-      "thanks": "Sağ ol. Sunucunun yöneticileri bakacak."
+      "thanks": "Sağ ol. Sunucunun yöneticileri bakacak.",
+      "photo_title": "Fotoğrafı bildir",
+      "photo_note": "Sunucunun yöneticileri fotoğrafı ve burada yazdıklarını görür. Fotoğrafın sahibine kimin bildirdiği söylenmez."
     },
     "cs": {
       "title": "Bir alan oluştur",
@@ -541,7 +543,8 @@
     "err_open_dm": "Sohbet açılamadı.",
     "remove_role": "Rolü kaldır",
     "add_role": "Rol ekle",
-    "no_roles": "Rol yok"
+    "no_roles": "Rol yok",
+    "photos": "Fotoğraflar"
   },
   "menu": {
     "add_reaction": "Tepki ekle",
@@ -985,7 +988,7 @@
     "pinned": "Mesaj sabitlendi.",
     "unpinned": "Mesajın sabitlemesi kaldırıldı.",
     "marked_unread": "Okunmadı olarak işaretlendi.",
-    "reported": "Biri bir mesajı bildirdi: Ayarlar › Şikayetler",
+    "reported": "Yeni şikayet: Ayarlar › Şikayetler",
     "blocked": "Engellendi. Mesajları gizlenir ve sana mesaj atamaz ya da seni arayamaz.",
     "unblocked": "Engel kaldırıldı."
   },
@@ -1056,7 +1059,7 @@
     },
     "reports": {
       "someone": "biri",
-      "hint": "İnsanların bu sunucunun yöneticilerine bildirdiği mesajlar. Çözülen şikayetler 90 gün sonra silinir.",
+      "hint": "İnsanların bu sunucunun yöneticilerine bildirdiği mesajlar ve profil fotoğrafları. Çözülen şikayetler 90 gün sonra silinir.",
       "none": "Bakılacak bir şey yok.",
       "line": "{{ reporter }}, {{ author }} kullanıcısını bildirdi · {{ time }}",
       "reason": "Sebep:",
@@ -1069,7 +1072,12 @@
       "suspended": "Askıya alınan hesaplar",
       "lift": "Askıyı kaldır",
       "resolved": "Çözülenler",
-      "done_line": "{{ time }} · {{ resolution }}: “{{ content }}” ({{ author }})"
+      "done_line": "{{ time }} · {{ resolution }}: “{{ content }}” ({{ author }})",
+      "photo": "Profil fotoğrafı",
+      "photo_gone": "Fotoğraf artık profilinde değil.",
+      "remove_photo": "Fotoğrafı kaldır",
+      "res_photo_removed": "Fotoğraf kaldırıldı",
+      "done_photo": "{{ time }} · {{ resolution }}: bir profil fotoğrafı ({{ author }})"
     },
     "tf": {
       "title": "İki adımlı giriş",
@@ -1111,7 +1119,13 @@
       "nextcloud_name": "Nextcloud'dan gelir ve her girişte yenilenir.",
       "custom_status": "Özel durum",
       "status_example": "Saat 3'e kadar toplantıdayım",
-      "about": "Hakkımda"
+      "about": "Hakkımda",
+      "photos": "Fotoğraflar",
+      "photos_count": "{{ n }}/{{ max }}",
+      "add_photo": "Fotoğraf ekle",
+      "remove_photo": "{{ n }}. fotoğrafı kaldır",
+      "photos_hint": "JPG, PNG, WebP veya GIF, her biri en fazla {{ size }}. Küçük kareler ortadan kırpılır; büyük görünüm fotoğrafın tamamını gösterir.",
+      "reset": "Sıfırla"
     },
     "appearance": {
       "theme": "Tema",
@@ -1507,6 +1521,10 @@
     "path_invalid": "Bu yol geçerli değil.",
     "permission_required": "Bunun için {{ perm }} iznine ihtiyacın var.",
     "perms_above_own": "Sadece sahip olduğun izinleri değiştirebilirsin.",
+    "photo_not_found": "Fotoğraf bulunamadı.",
+    "photo_too_large": "Bir fotoğraf en fazla {{ max }} MB olabilir.",
+    "photo_type": "Fotoğraflar JPG, PNG, WebP veya GIF olabilir.",
+    "photos_too_many": "En fazla {{ max }} fotoğraf.",
     "pick_file_not_folder": "Klasör değil, dosya seç.",
     "pin_denied": "Sabitlemek için Mesajları yönet iznine ihtiyacın var.",
     "pin_system": "Sistem mesajları sabitlenemez.",
@@ -1522,6 +1540,7 @@
     "reply_invalid": "Bu mesaja cevap veremezsin.",
     "report_not_found": "Şikayet bulunamadı.",
     "report_own_message": "Bu senin kendi mesajın.",
+    "report_own_photo": "Bu senin kendi fotoğrafın.",
     "report_reason_invalid": "Neyin yanlış olduğunu en fazla 1.000 karakterle yaz.",
     "reports_rate_limit": "Çok fazla şikayet ettin. Bir saat sonra tekrar dene.",
     "role_color_invalid": "Rol renkleri #5d68ec gibi yazılır.",
@@ -1683,5 +1702,17 @@
     "too_long": "{{ name }} {{ secs }} saniye. Sesler en fazla 5 saniye olabilir: kısalt ve tekrar yükle.",
     "too_big": "{{ name }} 1 MB'tan büyük.",
     "bad_type": "{{ name }} çalınabilen bir MP3, OGG ya da WAV dosyası değil."
+  },
+  "photos": {
+    "close": "Kapat",
+    "copied": "Fotoğraf kopyalandı.",
+    "copy": "Fotoğrafı kopyala",
+    "copy_failed": "Fotoğraf kopyalanamadı.",
+    "more": "Daha fazla",
+    "next": "Sonraki fotoğraf",
+    "of": "Fotoğraf {{ n }}/{{ count }}",
+    "prev": "Önceki fotoğraf",
+    "report": "Fotoğrafı bildir…",
+    "save": "Fotoğrafı kaydet"
   }
 }

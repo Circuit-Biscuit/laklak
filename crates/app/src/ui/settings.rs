@@ -406,15 +406,25 @@ fn ReportsTab() -> impl IntoView {
                 {open.into_iter().map(|r| {
                     let id = r.id;
                     let author = r.author_id;
+                    let delete_key = if r.photo { "settings.reports.remove_photo" } else { "settings.reports.delete_message" };
+                    let item = if r.photo {
+                        let pic = match r.photo_url.clone() {
+                            Some(u) => view! { <img class="report-photo" src=api::url(&u) alt=""/> }.into_any(),
+                            None => view! { <div class="muted">{move || tx("settings.reports.photo_gone")}</div> }.into_any(),
+                        };
+                        view! { <div class="muted small">{move || tx("settings.reports.photo")}</div>{pic} }.into_any()
+                    } else {
+                        view! { <blockquote class="report-content">{r.content.clone()}</blockquote> }.into_any()
+                    };
                     view! {
                         <div class="report-card">
                             <div class="muted small">{move || i18n::text("settings.reports.line", &[("reporter", &name(r.reporter_id)), ("author", &name(author)), ("time", &util::long_time(r.created_at))])}</div>
-                            <blockquote class="report-content">{r.content.clone()}</blockquote>
+                            {item}
                             <div><b>{move || tx("settings.reports.reason")}" "</b>{r.reason.clone()}</div>
                             <div class="row">
                                 <button class="btn" on:click=move |_| act(format!("/api/reports/{id}/resolve"), serde_json::json!({"action": "dismiss"}))>{move || tx("settings.reports.dismiss")}</button>
                                 {r.message_exists.then(|| view! {
-                                    <button class="btn" on:click=move |_| act(format!("/api/reports/{id}/resolve"), serde_json::json!({"action": "delete"}))>{move || tx("settings.reports.delete_message")}</button>
+                                    <button class="btn" on:click=move |_| act(format!("/api/reports/{id}/resolve"), serde_json::json!({"action": "delete"}))>{move || tx(delete_key)}</button>
                                 })}
                                 {author.map(|_| view! {
                                     <button class="btn danger" on:click=move |_| act(format!("/api/reports/{id}/resolve"), serde_json::json!({"action": "suspend"}))>{move || tx("settings.reports.suspend")}</button>
@@ -439,7 +449,7 @@ fn ReportsTab() -> impl IntoView {
                     <h3>{move || tx("settings.reports.resolved")}</h3>
                     {done.into_iter().map(|r| view! {
                         <div class="report-done muted small">
-                            {let r = r.clone(); move || i18n::text("settings.reports.done_line", &[("time", &util::long_time(r.resolved_at.unwrap_or_default())), ("resolution", &resolution_label(r.resolution.as_deref().unwrap_or_default())), ("content", &r.content.chars().take(80).collect::<String>()), ("author", &name(r.author_id))])}
+                            {let r = r.clone(); move || i18n::text(if r.photo { "settings.reports.done_photo" } else { "settings.reports.done_line" }, &[("time", &util::long_time(r.resolved_at.unwrap_or_default())), ("resolution", &resolution_label(r.resolution.as_deref().unwrap_or_default())), ("content", &r.content.chars().take(80).collect::<String>()), ("author", &name(r.author_id))])}
                         </div>
                     }).collect_view()}
                 })}
@@ -624,16 +634,36 @@ fn ProfileTab() -> impl IntoView {
     let display = RwSignal::new(me.display_name.clone());
     let about = RwSignal::new(me.about.clone());
     let custom = RwSignal::new(me.custom_status.clone().unwrap_or_default());
+    let photos = RwSignal::new(Vec::<Photo>::new());
+    let saved_photos = RwSignal::new(Vec::<Photo>::new());
+    let uploading = RwSignal::new(0u32);
+    let me_id = me.id;
+    // Until your list loads, Save leaves your photos alone.
+    let loaded = RwSignal::new(false);
+    if super::photos::photos_on() {
+        spawn_local(async move {
+            if let Ok(p) = api::get::<Vec<Photo>>(&format!("/api/users/{me_id}/photos")).await {
+                photos.try_set(p.clone());
+                saved_photos.try_set(p);
+                loaded.try_set(true);
+            }
+        });
+    }
     let saved = RwSignal::new(false);
     let nc = s.nextcloud_session.get_untracked();
     let save = move |body: UpdateMe| {
+        // Taken now: Settings may be closed (its signals gone) by the time the server answers.
+        let sent = body.photos.is_some().then(|| photos.get_untracked());
         spawn_local(async move {
             match api::call::<_, User>("PATCH", "/api/me", &body).await {
                 Ok(u) => {
+                    if let Some(p) = sent {
+                        saved_photos.try_set(p);
+                    }
                     store().me.set(Some(u.clone()));
                     store().users.update(|m| { m.insert(u.id, u); });
-                    saved.set(true);
-                    set_timeout(move || saved.set(false), std::time::Duration::from_millis(2000));
+                    saved.try_set(true);
+                    set_timeout(move || { saved.try_set(false); }, std::time::Duration::from_millis(2000));
                 }
                 Err(e) => store().error(e),
             }
@@ -664,6 +694,7 @@ fn ProfileTab() -> impl IntoView {
                     display_name: Some(display.get_untracked()),
                     about: Some(about.get_untracked()),
                     custom_status: Some(custom.get_untracked()),
+                    photos: photos.with_untracked(|p| saved_photos.with_untracked(|sp| super::photos::save_ids(super::photos::photos_on(), loaded.get_untracked().then_some(p), sp))),
                     ..Default::default()
                 });
             }>
@@ -671,8 +702,17 @@ fn ProfileTab() -> impl IntoView {
                 {nc.then(|| view! { <div class="muted small">{move || tx("settings.profile.nextcloud_name")}</div> })}
                 <label>{move || tx("settings.profile.custom_status")}<input maxlength="128" placeholder=move || tx("settings.profile.status_example") prop:value=move || custom.get() on:input=move |e| custom.set(event_target_value(&e))/></label>
                 <label>{move || tx("settings.profile.about")}<textarea rows="4" maxlength="190" prop:value=move || about.get() on:input=move |e| about.set(event_target_value(&e))></textarea></label>
+                <Show when=move || super::photos::photos_on() && loaded.get()><super::photos::PhotoSlots photos uploading/></Show>
                 <div class="row gap">
-                    <button class="btn primary" type="submit">{move || tx("settings.common.save")}</button>
+                    <button class="btn" type="button" on:click=move |_| {
+                        if let Some(m) = store().me.get_untracked() {
+                            display.set(m.display_name);
+                            custom.set(m.custom_status.unwrap_or_default());
+                            about.set(m.about);
+                        }
+                        photos.set(saved_photos.get_untracked());
+                    }>{move || tx("settings.profile.reset")}</button>
+                    <button class="btn primary" type="submit" disabled=move || uploading.get() != 0>{move || tx("settings.common.save")}</button>
                     <Show when=move || saved.get()><span class="form-ok">{move || tx("settings.common.saved")}</span></Show>
                 </div>
             </form>

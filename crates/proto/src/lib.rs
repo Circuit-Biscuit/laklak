@@ -72,6 +72,9 @@ pub fn search_terms(q: &str) -> Vec<SearchTerm> {
 pub const MAX_MESSAGE_LEN: usize = 4000;
 pub const MAX_NAME_LEN: usize = 100;
 pub const MAX_ABOUT_LEN: usize = 190;
+/// Profile photos per account, and the most one may weigh (or the server's upload limit, if smaller).
+pub const MAX_PHOTOS: usize = 5;
+pub const MAX_PHOTO_BYTES: u64 = 8 * 1024 * 1024;
 pub const MAX_TOPIC_LEN: usize = 1024;
 pub const MAX_ATTACHMENTS: usize = 10;
 
@@ -110,6 +113,13 @@ pub struct User {
 pub struct Presence {
     pub user_id: Id,
     pub status: Status,
+}
+
+/// A profile photo (`GET /api/users/{id}/photos`), in the owner's order. `id` is its upload id; `url` as `User.avatar`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Photo {
+    pub id: Id,
+    pub url: String,
 }
 
 // ---------------------------------------------------------------- spaces
@@ -936,6 +946,9 @@ pub struct ServerInfo {
     /// sends e-mail. A try without the code e-mails one and answers with error code `email_code_sent`.
     #[serde(default)]
     pub email_confirm: bool,
+    /// Profile photos (`GET /api/users/{id}/photos`, `UpdateMe::photos`).
+    #[serde(default)]
+    pub photos: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1038,8 +1051,15 @@ pub struct Report {
     pub created_at: Millis,
     pub resolved_at: Option<Millis>,
     pub resolved_by: Option<Id>,
-    /// `dismissed`, `deleted` or `suspended`.
+    /// `dismissed`, `deleted`, `suspended` or `photo_removed`.
     pub resolution: Option<String>,
+    /// A profile photo: `message_id` is the photo's upload id, `channel_id` is 0, and `message_exists` means it's
+    /// still on the profile.
+    #[serde(default)]
+    pub photo: bool,
+    /// The photo, while it is still on the profile.
+    #[serde(default)]
+    pub photo_url: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1104,6 +1124,9 @@ pub struct UpdateMe {
     pub status: Option<Status>,
     /// `Some("")` clears it.
     pub custom_status: Option<String>,
+    /// Your profile photos, in order (upload ids, at most `MAX_PHOTOS`); `Some([])` removes them all.
+    #[serde(default)]
+    pub photos: Option<Vec<Id>>,
 }
 
 /// `POST /api/users/{id}/password` (server admins): the new, temporary password, shown to the admin once.

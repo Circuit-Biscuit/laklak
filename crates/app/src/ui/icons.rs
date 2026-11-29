@@ -43,7 +43,10 @@ fn paths(name: &str) -> &'static [&'static str] {
         // Drawn here (box with an arrow leaving its top-right corner), not the board's SVG.
         "pop-out" => &["M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6", "M15 3h6v6", "M10 14 21 3"],
         "x" => &["M18 6 6 18", "M6 6l12 12"],
+        "image" => &["M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z", "M11 9a2 2 0 1 1-4 0 2 2 0 0 1 4 0z", "m21 15-5-5L5 21"],
         "chevron" => &["M6 9l6 6 6-6"],
+        "chevron-left" => &["m15 18-6-6 6-6"],
+        "chevron-right" => &["m9 18 6-6-6-6"],
         "bell" => &["M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9", "M13.7 21a2 2 0 0 1-3.4 0"],
         "bell-off" => &["M13.7 21a2 2 0 0 1-3.4 0", "M18.6 13A17.9 17.9 0 0 1 18 8", "M6.3 6.3A6 6 0 0 0 6 8c0 7-3 9-3 9h14", "M18 8a6 6 0 0 0-9.3-5", "M1 1l22 22"],
         "upload" => &["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", "M17 8l-5-5-5 5", "M12 3v12"],

@@ -19,12 +19,14 @@ fn open(url: String) -> impl Fn(leptos::ev::MouseEvent) + Clone {
 
 /// GIFs, and WebPs from KLIPY (its GIF picker serves animated WebP; other .webp files are usually photos).
 pub fn is_animated(url: &str) -> bool {
-    let path = url.split(['?', '#']).next().unwrap_or("").to_ascii_lowercase();
+    // Upload URLs carry the file name percent-encoded, dot included ("anim%2Egif").
+    let path = url.split(['?', '#']).next().unwrap_or("").to_ascii_lowercase().replace("%2e", ".");
     let host = path.split("://").nth(1).and_then(|r| r.split('/').next()).unwrap_or("");
     path.ends_with(".gif") || (path.ends_with(".webp") && (host == "klipy.com" || host.ends_with(".klipy.com")))
 }
 
-/// An image that, if animated and autoplay is off, shows its first frame until hovered. Click opens the viewer.
+/// An image that, if animated and autoplay is off, shows its first frame until hovered. Click opens the viewer,
+/// or runs `on_open` instead.
 #[component]
 pub fn StillImage(
     src: String,
@@ -32,12 +34,16 @@ pub fn StillImage(
     #[prop(optional)] width: Option<u32>,
     #[prop(optional)] height: Option<u32>,
     #[prop(optional, into)] alt: String,
+    #[prop(optional)] on_open: Option<Callback<()>>,
 ) -> impl IntoView {
     use wasm_bindgen::{JsCast, closure::Closure};
     let s = store();
     let open_full = {
         let full = src.clone();
-        move |_| s.modal.set(Some(Modal::Image(full.clone())))
+        move |_| match on_open {
+            Some(f) => f.run(()),
+            None => s.modal.set(Some(Modal::Image(full.clone()))),
+        }
     };
     let img = {
         let src = src.clone();
@@ -223,6 +229,7 @@ mod tests {
     fn animated() {
         assert!(super::is_animated("https://static.klipy.com/ii/a/cat.webp"));
         assert!(super::is_animated("/files/tok/Party.GIF?x=1"));
+        assert!(super::is_animated("http://h/files/tok/anim%2Egif"), "uploads: the server encodes the dot");
         assert!(!super::is_animated("https://x.org/photo.webp"));
         assert!(!super::is_animated("https://x.org/a.png"));
         assert!(!super::is_animated("https://x.org/gif"));
