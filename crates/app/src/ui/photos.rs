@@ -4,10 +4,13 @@ use leptos::prelude::*;
 use leptos::task::spawn_local;
 use laklak_proto::{Id, MAX_PHOTO_BYTES, MAX_PHOTOS, Photo};
 
+use wasm_bindgen::prelude::*;
+
+use super::Avatar;
 use super::embed::StillImage;
 use super::icons::Icon;
 use crate::i18n::text;
-use crate::store::store;
+use crate::store::{Menu, MenuItem, Modal, store};
 use crate::{api, util};
 
 /// The server has profile photos (reactive).
@@ -121,6 +124,129 @@ pub fn PhotoSlots(photos: RwSignal<Vec<Photo>>, uploading: RwSignal<u32>) -> imp
             </Show>
         </div>
         <div class="muted small">{move || text("settings.profile.photos_hint", &[("size", &util::file_size(photo_limit(max_upload)))])}</div>
+    }
+}
+
+#[wasm_bindgen(module = "/glue.js")]
+extern "C" {
+    #[wasm_bindgen(js_name = copyImage)]
+    async fn copy_image(url: &str) -> JsValue;
+}
+
+/// The profile card's row of photos; a click opens the viewer there.
+#[component]
+pub fn PhotoRow(user: Id) -> impl IntoView {
+    let s = store();
+    let photos = RwSignal::new(Vec::<Photo>::new());
+    // ponytail: fetched per open, no live updates
+    spawn_local(async move {
+        let p = load(user).await;
+        photos.try_set(p);
+    });
+    move || {
+        let list = photos.get();
+        let count = list.len();
+        (count > 0).then(|| view! {
+            <div class="profile-section">
+                <div class="profile-label photos-head">{move || text("members.photos", &[])}<span class="muted">{count}</span></div>
+                <div class="photo-row">
+                    {list.iter().enumerate().map(|(i, p)| {
+                        let all = list.clone();
+                        let alt = text("photos.of", &[("n", &(i + 1).to_string()), ("count", &count.to_string())]);
+                        view! {
+                            <StillImage src=api::url(&p.url) class="photo-thumb" alt=alt on_open=Callback::new(move |_| {
+                                s.popout.set(None);
+                                s.modal.set(Some(Modal::Photos { user, photos: all.clone(), index: i }));
+                            })/>
+                        }
+                    }).collect_view()}
+                </div>
+            </div>
+        })
+    }
+}
+
+/// Someone's photos, big and whole, from photo `index`: arrows, ← →, the strip or a swipe move between them.
+#[component]
+pub fn PhotoViewer(user: Id, photos: Vec<Photo>, index: usize) -> impl IntoView {
+    let s = store();
+    let len = photos.len();
+    let at = RwSignal::new(index.min(len.saturating_sub(1)));
+    let photos = StoredValue::new(photos);
+    let current = move || photos.with_value(|p| p.get(at.get()).cloned());
+    let go = move |forward: bool| at.update(|i| *i = step(*i, len, forward));
+    let of = move || text("photos.of", &[("n", &(at.get() + 1).to_string()), ("count", &len.to_string())]);
+    let keys = window_event_listener(leptos::ev::keydown, move |e| {
+        if e.ctrl_key() || e.alt_key() || e.meta_key() || e.shift_key() {
+            return;
+        }
+        match e.key().as_str() {
+            "ArrowLeft" => go(false),
+            "ArrowRight" => go(true),
+            _ => {}
+        }
+    });
+    on_cleanup(move || keys.remove());
+    let touch = StoredValue::new(None::<(i32, i32, laklak_proto::Millis)>);
+    let open_menu = move |e: leptos::ev::MouseEvent| {
+        use wasm_bindgen::JsCast;
+        e.stop_propagation();
+        let Some(p) = photos.with_value(|p| p.get(at.get_untracked()).cloned()) else { return };
+        let Some(el) = e.current_target().and_then(|t| t.dyn_into::<web_sys::Element>().ok()) else { return };
+        let r = el.get_bounding_client_rect();
+        let url = api::url(&p.url);
+        let copy_url = url.clone();
+        let items = vec![
+            Some(MenuItem::new(text("photos.save", &[]), move || util::save_url(&url))),
+            Some(MenuItem::new(text("photos.copy", &[]), move || {
+                let url = copy_url.clone();
+                spawn_local(async move {
+                    if copy_image(&url).await.as_bool() == Some(true) {
+                        store().toast(text("photos.copied", &[]), false);
+                    } else {
+                        store().toast(text("photos.copy_failed", &[]), true);
+                    }
+                });
+            })),
+        ];
+        s.menu.set(Some(Menu { x: r.left() as i32, y: r.bottom() as i32 + 4, items, head: None }));
+    };
+    view! {
+        <div class="photo-viewer"
+            on:touchstart=move |e| touch.set_value(e.touches().get(0).map(|t| (t.client_x(), t.client_y(), util::now())))
+            on:touchend=move |e| {
+                let (Some((x0, y0, t0)), Some(t)) = (touch.get_value(), e.changed_touches().get(0)) else { return };
+                touch.set_value(None);
+                let dx = t.client_x() - x0;
+                if len > 1 && util::is_swipe(dx, t.client_y() - y0, util::now() - t0) {
+                    // Finger moving left = the next photo.
+                    go(dx < 0);
+                }
+            }>
+            <div class="pv-who">
+                <Avatar user=user size=32/>
+                <div><b>{move || s.user(user).map(|u| u.display_name).unwrap_or_default()}</b><div class="pv-of">{of}</div></div>
+            </div>
+            <div class="pv-tools">
+                <button aria-label=move || text("photos.more", &[]) on:click=open_menu><Icon name="more" size=18/></button>
+                <button aria-label=move || text("photos.close", &[]) on:click=move |_| s.modal.set(None)><Icon name="x" size=18/></button>
+            </div>
+            {move || current().map(|p| view! { <img class="pv-photo" src=api::url(&p.url) alt=of()/> })}
+            {(len > 1).then(|| view! {
+                <button class="pv-prev" aria-label=move || text("photos.prev", &[]) on:click=move |_| go(false)><Icon name="chevron-left" size=20/></button>
+                <button class="pv-next" aria-label=move || text("photos.next", &[]) on:click=move |_| go(true)><Icon name="chevron-right" size=20/></button>
+                <div class="pv-strip">
+                    {photos.with_value(|ps| ps.iter().enumerate().map(|(i, p)| {
+                        let alt = text("photos.of", &[("n", &(i + 1).to_string()), ("count", &len.to_string())]);
+                        view! {
+                            <span class:sel=move || at.get() == i>
+                                <StillImage src=api::url(&p.url) class="pv-thumb" alt=alt on_open=Callback::new(move |_| at.set(i))/>
+                            </span>
+                        }
+                    }).collect_view())}
+                </div>
+            })}
+        </div>
     }
 }
 

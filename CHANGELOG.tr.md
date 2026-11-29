@@ -7,6 +7,12 @@
 
 ## Unreleased
 
+### Yeni
+
+- **Profilinde fotoğraflar.** Ayarlar › Profil'de Hakkımda'nın altına en fazla beş fotoğraf ekle ve sürükleyerek
+  sırala. Profil kartında bir sıra halinde görünürler, her alanda aynı; birine tıklayınca tamamını görürsün, oklarla
+  (ya da ← →) diğerlerine geçersin, Fotoğrafı kaydet ve Fotoğrafı kopyala da orada. Engellediğin kişiler onları görmez.
+
 ### Laklak'ı kuranlar ve geliştirenler için
 
 - **0018 numaralı veritabanı geçişi** `profile_photos` tablosunu ve `reports.photo` sütununu ekler.

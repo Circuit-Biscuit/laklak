@@ -952,3 +952,25 @@ export function highlightWords(root, words) {
   }
   CSS.highlights.set("search", new Highlight(...ranges));
 }
+
+// Profile photos: copy an image to the clipboard as PNG (a GIF's first frame). The PNG goes in as a promise, so
+// the click's user activation still counts when it resolves. true = copied.
+export async function copyImage(url) {
+  try {
+    const png = fetch(url)
+      .then((r) => r.blob())
+      .then(async (blob) => {
+        if (blob.type === "image/png") return blob;
+        const bmp = await createImageBitmap(blob);
+        const c = document.createElement("canvas");
+        c.width = bmp.width;
+        c.height = bmp.height;
+        c.getContext("2d").drawImage(bmp, 0, 0);
+        return new Promise((ok, fail) => c.toBlob((b) => (b ? ok(b) : fail()), "image/png"));
+      });
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+    return true;
+  } catch {
+    return false;
+  }
+}

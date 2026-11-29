@@ -6,6 +6,12 @@
 
 ## Unreleased
 
+### New
+
+- **Photos on your profile.** Add up to five photos under About me in Settings › Profile and drag them into order.
+  They show as a row in your profile card, the same in every space; click one to see it whole, with arrows (or ← →) to
+  the others, Save photo and Copy photo. People you blocked don't see them.
+
 ### For people who run or build Laklak
 
 - **Database migration 0018** adds `profile_photos` and `reports.photo`. `GET /api/users/{id}/photos` lists someone's

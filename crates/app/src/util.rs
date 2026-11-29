@@ -129,6 +129,26 @@ pub fn same_day(a: Millis, b: Millis) -> bool {
     day_key(&date_parts(a)) == day_key(&date_parts(b))
 }
 
+/// A quick, mostly sideways stroke on a touch screen: at least 60 px across, under half that up or down, under 800 ms.
+pub fn is_swipe(dx: i32, dy: i32, ms: i64) -> bool {
+    dx.abs() >= 60 && dy.abs() * 2 < dx.abs() && ms < 800
+}
+
+/// Save a file: the browser downloads it; the desktop and Android apps open it in the system browser.
+pub fn save_url(url: &str) {
+    use wasm_bindgen::JsCast;
+    if crate::desktop::is_tauri() {
+        crate::desktop::open_url(url);
+        return;
+    }
+    let Some(a) = window().document().and_then(|d| d.create_element("a").ok()) else { return };
+    let _ = a.set_attribute("href", url);
+    let _ = a.set_attribute("download", "");
+    if let Ok(a) = a.dyn_into::<web_sys::HtmlElement>() {
+        a.click();
+    }
+}
+
 pub fn file_size(bytes: u64) -> String {
     fmt_size(cur(), bytes)
 }
@@ -355,6 +375,14 @@ fn pop_style(left: f64, top: f64, bottom: f64, width: f64, vw: f64, vh: f64) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn swipes() {
+        assert!(is_swipe(-80, 10, 300));
+        assert!(!is_swipe(40, 0, 100), "too short");
+        assert!(!is_swipe(80, 50, 300), "too steep");
+        assert!(!is_swipe(80, 0, 900), "too slow");
+    }
 
     #[test]
     fn dates_sizes_plurals_per_language() {

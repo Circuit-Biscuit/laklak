@@ -541,7 +541,8 @@
     "err_open_dm": "Die Unterhaltung konnte nicht geöffnet werden.",
     "remove_role": "Rolle entfernen",
     "add_role": "Rolle hinzufügen",
-    "no_roles": "Keine Rollen"
+    "no_roles": "Keine Rollen",
+    "photos": "Fotos"
   },
   "menu": {
     "add_reaction": "Reaktion hinzufügen",
@@ -1645,5 +1646,16 @@
     "share": "Daily Word {{ flag }} #{{ day }} · {{ tries }}/6{{ hard }}",
     "hard": " · schwer",
     "recap": "**Daily Word #{{ day }}** — die Ergebnisse von gestern\n{{ lines }}\nDie heutigen Rätsel sind online. Viel Glück!"
+  },
+  "photos": {
+    "close": "Schließen",
+    "copied": "Foto kopiert.",
+    "copy": "Foto kopieren",
+    "copy_failed": "Das Foto konnte nicht kopiert werden.",
+    "more": "Mehr",
+    "next": "Nächstes Foto",
+    "of": "Foto {{ n }} von {{ count }}",
+    "prev": "Vorheriges Foto",
+    "save": "Foto speichern"
   }
 }

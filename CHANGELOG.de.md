@@ -8,6 +8,13 @@
 
 ## Unreleased
 
+### Neu
+
+- **Fotos in deinem Profil.** Füge in Einstellungen › Profil unter Über mich bis zu fünf Fotos hinzu und zieh sie in die
+  richtige Reihenfolge. Sie erscheinen als Reihe in deiner Profilkarte, in jedem Space gleich; ein Klick zeigt ein Foto
+  ganz, mit Pfeilen (oder ← →) zu den anderen, Foto speichern und Foto kopieren. Leute, die du blockiert hast, sehen sie
+  nicht.
+
 ### Für alle, die Laklak betreiben oder bauen
 
 - **Datenbankmigration 0018** fügt `profile_photos` und `reports.photo` hinzu. `GET /api/users/{id}/photos` listet die

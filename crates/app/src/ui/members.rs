@@ -113,7 +113,7 @@ fn Profile(user: Id, x: i32, y: i32) -> impl IntoView {
     let win = util::window();
     let vw = win.inner_width().ok().and_then(|v| v.as_f64()).unwrap_or(1200.0) as i32;
     let vh = win.inner_height().ok().and_then(|v| v.as_f64()).unwrap_or(800.0) as i32;
-    let (w, h) = (320, 420);
+    let (w, h) = (320, 500);
     let left = if x + w + 16 > vw { (x - w - 16).max(8) } else { x + 16 };
     let top = (y - 60).clamp(8, (vh - h - 8).max(8));
     let u = move || s.user(user);
@@ -159,6 +159,7 @@ fn Profile(user: Id, x: i32, y: i32) -> impl IntoView {
                         <div class="profile-about">{crate::markdown::render(&about, None)}</div>
                     </div>
                 })}
+                <Show when=super::photos::photos_on><super::photos::PhotoRow user=user/></Show>
                 <div class="profile-section">
                     <div class="profile-label">{t!(i18n, members.since)}</div>
                     <div class="muted">

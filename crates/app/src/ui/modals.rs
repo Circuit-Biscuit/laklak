@@ -17,7 +17,7 @@ pub fn ModalHost() -> impl IntoView {
     view! {
         {move || s.modal.get().map(|m| {
             let wide = matches!(m, Modal::UserSettings | Modal::SpaceSettings(_) | Modal::ChannelPermissions(_));
-            let image = matches!(m, Modal::Image(_));
+            let image = matches!(m, Modal::Image(_) | Modal::Photos { .. });
             let game = matches!(m, Modal::WordGame(_));
             let body = match m {
                 Modal::CreateSpace => view! { <CreateSpace/> }.into_any(),
@@ -41,6 +41,7 @@ pub fn ModalHost() -> impl IntoView {
                 Modal::GoLive => view! { <super::call::GoLive/> }.into_any(),
                 Modal::ResetPassword(u) => view! { <ResetPassword user=u/> }.into_any(),
                 Modal::Report { channel, message } => view! { <ReportDialog channel=channel message=message/> }.into_any(),
+                Modal::Photos { user, photos, index } => view! { <super::photos::PhotoViewer user photos index/> }.into_any(),
                 Modal::Confirm { title, body, ok, action, focus_cancel } => view! { <Confirm title=title body=body ok=ok action=action focus_cancel=focus_cancel/> }.into_any(),
                 Modal::WhatsNew(seen) => view! { <WhatsNew seen=seen/> }.into_any(),
             };

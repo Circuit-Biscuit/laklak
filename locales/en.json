@@ -541,7 +541,8 @@
     "err_open_dm": "Couldn't open the conversation.",
     "remove_role": "Remove role",
     "add_role": "Add role",
-    "no_roles": "No roles"
+    "no_roles": "No roles",
+    "photos": "Photos"
   },
   "menu": {
     "add_reaction": "Add Reaction",
@@ -1645,5 +1646,16 @@
     "share": "Daily Word {{ flag }} #{{ day }} · {{ tries }}/6{{ hard }}",
     "hard": " · hard",
     "recap": "**Daily Word #{{ day }}** — yesterday's results\n{{ lines }}\nToday's puzzles are up. Good luck!"
+  },
+  "photos": {
+    "close": "Close",
+    "copied": "Photo copied.",
+    "copy": "Copy photo",
+    "copy_failed": "Couldn't copy the photo.",
+    "more": "More",
+    "next": "Next photo",
+    "of": "Photo {{ n }} of {{ count }}",
+    "prev": "Previous photo",
+    "save": "Save photo"
   }
 }

@@ -541,7 +541,8 @@
     "err_open_dm": "Sohbet açılamadı.",
     "remove_role": "Rolü kaldır",
     "add_role": "Rol ekle",
-    "no_roles": "Rol yok"
+    "no_roles": "Rol yok",
+    "photos": "Fotoğraflar"
   },
   "menu": {
     "add_reaction": "Tepki ekle",
@@ -1645,5 +1646,16 @@
     "share": "Daily Word {{ flag }} #{{ day }} · {{ tries }}/6{{ hard }}",
     "hard": " · zor",
     "recap": "**Daily Word #{{ day }}** — dünün sonuçları\n{{ lines }}\nBugünün bulmacaları hazır. Bol şans!"
+  },
+  "photos": {
+    "close": "Kapat",
+    "copied": "Fotoğraf kopyalandı.",
+    "copy": "Fotoğrafı kopyala",
+    "copy_failed": "Fotoğraf kopyalanamadı.",
+    "more": "Daha fazla",
+    "next": "Sonraki fotoğraf",
+    "of": "Fotoğraf {{ n }}/{{ count }}",
+    "prev": "Önceki fotoğraf",
+    "save": "Fotoğrafı kaydet"
   }
 }
