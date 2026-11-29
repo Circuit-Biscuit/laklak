@@ -4,6 +4,8 @@
 //! REST bodies are JSON; gateway frames are JSON text over a WebSocket.
 //! See `docs/ARCHITECTURE.md` for the route table.
 
+pub mod i18n;
+
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
