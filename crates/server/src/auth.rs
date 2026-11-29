@@ -848,13 +848,15 @@ pub async fn put_settings(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// An unused image upload of `user`, for avatars and icons. Returns its id.
-pub async fn own_image_upload(st: &St, user: Id, upload: Id) -> R<Id> {
+/// An unused image upload of `user` (or `current`, the one already there), for avatars and icons. Returns its id.
+/// Unused, so a profile photo or another picture can't double as it and be released under it later.
+pub async fn own_image_upload(st: &St, user: Id, upload: Id, current: Option<Id>) -> R<Id> {
     let width: Option<Option<i64>> = sqlx::query_scalar(
-        "SELECT width FROM uploads WHERE id = ? AND owner_id = ? AND message_id IS NULL",
+        "SELECT width FROM uploads WHERE id = ? AND owner_id = ? AND message_id IS NULL AND (used = 0 OR id IS ?)",
     )
     .bind(upload)
     .bind(user)
+    .bind(current)
     .fetch_optional(&st.db)
     .await?;
     match width {
@@ -881,6 +883,11 @@ pub async fn update_me(
     Json(req): Json<UpdateMe>,
 ) -> R<Json<User>> {
     let me = auth.user;
+    // Checked first, so a refused photo list changes nothing.
+    let photos = match &req.photos {
+        Some(ids) => Some(crate::photos::check(&st, me, ids).await?),
+        None => None,
+    };
     if let Some(name) = &req.display_name {
         let name = clean(name, 32, "display_name")?;
         sqlx::query("UPDATE users SET display_name = ? WHERE id = ?")
@@ -915,15 +922,15 @@ pub async fn update_me(
             .await?;
     }
     if let Some(avatar) = req.avatar {
-        let new = if avatar == 0 {
-            None
-        } else {
-            Some(own_image_upload(&st, me, avatar).await?)
-        };
         let old: Option<Id> = sqlx::query_scalar("SELECT avatar_id FROM users WHERE id = ?")
             .bind(me)
             .fetch_one(&st.db)
             .await?;
+        let new = if avatar == 0 {
+            None
+        } else {
+            Some(own_image_upload(&st, me, avatar, old).await?)
+        };
         if old != new {
             release_upload(&st, old).await?;
             if let Some(id) = new {
@@ -939,7 +946,7 @@ pub async fn update_me(
                 .await?;
         }
     }
-    if let Some(ids) = &req.photos {
+    if let Some(ids) = &photos {
         crate::photos::set(&st, me, ids).await?;
     }
     if let Some(status) = req.status {

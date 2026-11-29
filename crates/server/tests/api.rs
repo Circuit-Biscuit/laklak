@@ -1638,6 +1638,7 @@ async fn profile_photos() {
     assert_eq!(set(json!([p[2], p[0], p[2]])).await.0, StatusCode::OK);
     assert_eq!(ids(&photos(ta.clone()).await.1), [p[2], p[0]], "duplicates dropped");
     assert_eq!(used(p[1]).await, (0, 0));
+    assert_eq!(code(set(json!([p[2], p[0], p[1]])).await), bad("upload_unknown"), "a released photo can't come back (a stale list)");
     // What can't be a photo; a refused save changes nothing.
     let txt = upload_raw(&app, &tb, "text/plain", b"hello").await;
     assert_eq!(code(set(json!([txt])).await), bad("upload_not_image"));
@@ -1648,6 +1649,16 @@ async fn profile_photos() {
     assert_eq!((s, e["code"].as_str(), e["args"]["max"].as_str()), (StatusCode::BAD_REQUEST, Some("photo_too_large"), Some("8")));
     assert_eq!(call(&app, "PATCH", "/api/me", Some(&tb), Some(json!({"avatar": p[4]}))).await.0, StatusCode::OK);
     assert_eq!(code(set(json!([p[4]])).await), bad("upload_unknown"), "the avatar can't double as a photo");
+    assert_eq!(call(&app, "PATCH", "/api/me", Some(&tb), Some(json!({"avatar": p[4]}))).await.0, StatusCode::OK, "re-saving the same avatar");
+    assert_eq!(code(call(&app, "PATCH", "/api/me", Some(&tb), Some(json!({"avatar": p[2]}))).await), bad("upload_unknown"), "a photo can't double as the avatar");
+    let (_, sp2) = call(&app, "POST", "/api/spaces", Some(&tb), Some(json!({"name": "Bob's"}))).await;
+    let r = call(&app, "PATCH", &format!("/api/spaces/{}", sp2["id"]), Some(&tb), Some(json!({"icon": p[2]}))).await;
+    assert_eq!(code(r), bad("upload_unknown"), "nor as a space icon");
+    assert_eq!(call(&app, "DELETE", &format!("/api/spaces/{}", sp2["id"]), Some(&tb), None).await.0, StatusCode::NO_CONTENT);
+    // A refused photo list changes nothing else in the same save.
+    assert_eq!(code(call(&app, "PATCH", "/api/me", Some(&tb), Some(json!({"about": "changed", "photos": [txt]}))).await), bad("upload_not_image"));
+    let about: String = sqlx::query_scalar("SELECT about FROM users WHERE id = ?").bind(bob).fetch_one(&st.db).await.unwrap();
+    assert_ne!(about, "changed");
     let a1 = upload_png(&app, &ta).await;
     assert_eq!(code(set(json!([a1])).await), bad("upload_unknown"), "someone else's upload");
     assert_eq!(ids(&photos(ta.clone()).await.1), [p[2], p[0]]);
@@ -1700,6 +1711,11 @@ async fn photo_reports() {
     assert_eq!(call(&app, "POST", &format!("/api/reports/{rid}/resolve"), Some(&ta), Some(json!({"action": "delete"}))).await.0, StatusCode::NO_CONTENT);
     let (_, v) = call(&app, "GET", &format!("/api/users/{bob}/photos"), Some(&tc), None).await;
     assert_eq!(v.as_array().unwrap().iter().map(|x| x["id"].as_i64().unwrap()).collect::<Vec<_>>(), [p1], "only that photo goes");
+    // bob's app still holds the old list: saving it can't bring the removed photo back.
+    let (s, e) = call(&app, "PATCH", "/api/me", Some(&tb), Some(json!({"photos": [p0, p1]}))).await;
+    assert_eq!((s, e["code"].as_str()), (StatusCode::BAD_REQUEST, Some("upload_unknown")));
+    let (_, v) = call(&app, "GET", &format!("/api/users/{bob}/photos"), Some(&tc), None).await;
+    assert_eq!(v.as_array().unwrap().len(), 1);
     let used: i64 = sqlx::query_scalar("SELECT used FROM uploads WHERE id = ?").bind(p0).fetch_one(&st.db).await.unwrap();
     assert_eq!(used, 0);
     // The owner removed it before an admin looked.

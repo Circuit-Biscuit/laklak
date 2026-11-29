@@ -48,8 +48,17 @@ pub async fn list(State(st): State<St>, auth: Auth, Path(user): Path<Id>) -> R<J
     Ok(Json(rows.into_iter().map(|(id, token, filename, url)| Photo { id, url: url.unwrap_or_else(|| db::file_url(&token, &filename)) }).collect()))
 }
 
-/// Replace `me`'s photos with `ids` (in order). Checks everything before writing; released photos go to the GC.
-pub async fn set(st: &St, me: Id, ids: &[Id]) -> R<()> {
+/// Which uploads `me` may list as photos: theirs, not in a message, and unused (not an avatar or space picture, not
+/// released to the GC, e.g. a photo an admin removed) unless already one of their photos.
+macro_rules! can_list {
+    () => {
+        "owner_id = ?2 AND message_id IS NULL
+         AND ((used = 0 AND created_at > 0) OR id IN (SELECT upload_id FROM profile_photos WHERE user_id = ?2))"
+    };
+}
+
+/// Check `ids` as `me`'s new photo list, writing nothing. Returns it without duplicates, for `set`.
+pub async fn check(st: &St, me: Id, ids: &[Id]) -> R<Vec<Id>> {
     let mut new: Vec<Id> = vec![];
     for &id in ids {
         if !new.contains(&id) {
@@ -60,15 +69,12 @@ pub async fn set(st: &St, me: Id, ids: &[Id]) -> R<()> {
         return Err(bad("photos_too_many", format!("at most {MAX_PHOTOS} photos")).arg("max", MAX_PHOTOS));
     }
     for &id in &new {
-        // Yours, not in a message, and not in use elsewhere (an avatar or space picture) unless already a photo.
-        let row: Option<(String, i64, Option<i64>)> = sqlx::query_as(
-            "SELECT content_type, size, width FROM uploads WHERE id = ?1 AND owner_id = ?2 AND message_id IS NULL
-             AND (used = 0 OR id IN (SELECT upload_id FROM profile_photos WHERE user_id = ?2))",
-        )
-        .bind(id)
-        .bind(me)
-        .fetch_optional(&st.db)
-        .await?;
+        let row: Option<(String, i64, Option<i64>)> =
+            sqlx::query_as(concat!("SELECT content_type, size, width FROM uploads WHERE id = ?1 AND ", can_list!()))
+                .bind(id)
+                .bind(me)
+                .fetch_optional(&st.db)
+                .await?;
         let Some((content_type, size, width)) = row else {
             return Err(bad("upload_unknown", "unknown upload"));
         };
@@ -82,7 +88,24 @@ pub async fn set(st: &St, me: Id, ids: &[Id]) -> R<()> {
             return Err(bad("photo_too_large", "a photo is at most 8 MB").arg("max", MAX_PHOTO_BYTES / (1024 * 1024)));
         }
     }
+    Ok(new)
+}
+
+/// Replace `me`'s photos with a list from `check` (in order); released ones go to the GC. Each upload is claimed
+/// inside the transaction, so one a message took since `check` is refused and nothing changes.
+pub async fn set(st: &St, me: Id, new: &[Id]) -> R<()> {
     let mut tx = st.db.begin().await?;
+    for &id in new {
+        let claimed = sqlx::query(concat!("UPDATE uploads SET used = 1 WHERE id = ?1 AND ", can_list!()))
+            .bind(id)
+            .bind(me)
+            .execute(&mut *tx)
+            .await?
+            .rows_affected();
+        if claimed != 1 {
+            return Err(bad("upload_unknown", "unknown upload"));
+        }
+    }
     let old: Vec<Id> = sqlx::query_scalar("SELECT upload_id FROM profile_photos WHERE user_id = ?")
         .bind(me)
         .fetch_all(&mut *tx)
@@ -95,7 +118,6 @@ pub async fn set(st: &St, me: Id, ids: &[Id]) -> R<()> {
             .bind(position as i64)
             .execute(&mut *tx)
             .await?;
-        sqlx::query("UPDATE uploads SET used = 1 WHERE id = ?").bind(id).execute(&mut *tx).await?;
     }
     for id in old.into_iter().filter(|id| !new.contains(id)) {
         // As `auth::release_upload`, inside the transaction.
