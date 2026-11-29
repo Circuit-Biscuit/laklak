@@ -369,7 +369,7 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
         let c = s.channel(channel).filter(|c| c.slow_mode > 0)?;
         let w = slow_wait();
         Some(if w == 0 {
-            let l = super::modals::SLOW_MODES.iter().find(|m| m.0 == c.slow_mode).map_or_else(|| tt("composer.slow.seconds", &[("n", &c.slow_mode.to_string())]), |m| m.1.to_string());
+            let l = super::modals::slow_label(c.slow_mode);
             tt("composer.slow.label", &[("label", &l)])
         } else {
             tt("composer.slow.wait", &[("s", &w.div_ceil(1000).to_string())])

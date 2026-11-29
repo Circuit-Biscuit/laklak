@@ -639,7 +639,6 @@
     "video_call": "Videoanruf starten",
     "show_chat": "Chat anzeigen",
     "threads": "Threads",
-    "daily_word": "Daily Word",
     "pins": "Angeheftete Nachrichten (Strg+P)",
     "members": "Mitgliederliste",
     "remove": "Entfernen",
@@ -772,7 +771,6 @@
     },
     "slow": {
       "label": "Langsamer Modus: {{ label }}",
-      "seconds": "{{ n }} Sekunden",
       "wait": "Langsamer Modus: {{ s }} s warten",
       "toast": "Langsamer Modus: Du kannst in {{ s }} s wieder senden."
     },
@@ -974,15 +972,6 @@
       "title": "Jetzt aktualisieren?",
       "text": "Laklak startet zum Aktualisieren neu, wodurch dein Anruf endet.",
       "ok": "Neu starten und aktualisieren"
-    },
-    "keybind": {
-      "toggle_mute": "Stummschaltung umschalten",
-      "toggle_deafen": "Taubschaltung umschalten",
-      "toggle_camera": "Kamera umschalten",
-      "toggle_screen": "Bildschirmfreigabe umschalten",
-      "leave_call": "Anruf verlassen",
-      "toggle_window": "Laklak ein-/ausblenden",
-      "next_preset": "Nächstes Geräte-Preset"
     }
   },
   "notify": {
@@ -1009,7 +998,6 @@
   "voice": {
     "lost": "Anrufverbindung verloren — verbinde neu…",
     "udp": "Der Medienport (UDP) des Anrufservers ist nicht erreichbar. Prüfe die Firewall.",
-    "join_failed": "Dem Anruf konnte nicht beigetreten werden",
     "watch": "Ansehen",
     "camera_failed": "Die Kamera konnte nicht gestartet werden. Wird sie benutzt oder ist sie blockiert?",
     "camera_switch_failed": "Wechsel zu dieser Kamera nicht möglich. Nutzt eine andere App sie?"
@@ -1239,8 +1227,8 @@
       "browser_hint": "Im Browser funktionieren Tastenkürzel, solange Laklak im Fokus ist. In der Desktop-App funktionieren sie überall.",
       "add": "Tastenkürzel hinzufügen",
       "action": "Aktion",
-      "toggle_mute": "Stummschalten umschalten",
-      "toggle_deafen": "Taub schalten umschalten",
+      "toggle_mute": "Stummschaltung umschalten",
+      "toggle_deafen": "Taubschaltung umschalten",
       "toggle_camera": "Kamera umschalten",
       "toggle_screen": "Bildschirmfreigabe umschalten",
       "leave_call": "Anruf verlassen",
@@ -1310,7 +1298,7 @@
       "roles": "Rollen",
       "members": "Mitglieder",
       "invites": "Einladungen",
-      "bans": "Sperren",
+      "bans": "Banns",
       "delete": "Space löschen",
       "delete_title": "„{{ name }}“ löschen",
       "delete_body": "Alle Kanäle und Nachrichten darin werden für alle gelöscht. Das lässt sich nicht rückgängig machen.",
@@ -1330,9 +1318,9 @@
       "invite_expires": "läuft {{ when }} ab",
       "invite_never": "läuft nie ab",
       "revoke": "Widerrufen",
-      "no_bans": "Niemand ist gesperrt.",
+      "no_bans": "Niemand ist gebannt.",
       "no_reason": "Kein Grund angegeben",
-      "unban": "Entsperren"
+      "unban": "Entbannen"
     },
     "roles": {
       "new_name": "neue Rolle",
@@ -1400,43 +1388,24 @@
       "allow": "Erlauben"
     },
     "perm": {
-      "administrator": "Administrator",
       "administrator_hint": "Jede Berechtigung und jeder Kanal. Vergib sie mit Bedacht.",
-      "view_channel": "Kanäle ansehen",
       "view_channel_hint": "Kanäle sehen und ihre Nachrichten lesen. In einem Kanal ausgeschaltet, wird er privat.",
-      "manage_space": "Space verwalten",
       "manage_space_hint": "Den Space umbenennen, sein Symbol ändern, die Einladungen aller sehen und widerrufen.",
-      "manage_roles": "Rollen verwalten",
       "manage_roles_hint": "Rollen unterhalb der eigenen höchsten Rolle erstellen, bearbeiten und vergeben.",
-      "manage_channels": "Kanäle verwalten",
       "manage_channels_hint": "Kanäle und Kategorien erstellen, bearbeiten, sortieren und löschen.",
-      "create_invites": "Einladungen erstellen",
       "create_invites_hint": "Neue Leute in den Space einladen.",
-      "manage_nicknames": "Spitznamen verwalten",
       "manage_nicknames_hint": "Spitznamen anderer Mitglieder ändern.",
-      "kick_members": "Mitglieder kicken",
       "kick_members_hint": "Mitglieder unter sich entfernen; sie können mit einer Einladung wieder beitreten.",
-      "ban_members": "Mitglieder sperren",
-      "ban_members_hint": "Mitglieder unter sich dauerhaft entfernen und die Sperrliste sehen.",
-      "send_messages": "Nachrichten senden",
+      "ban_members_hint": "Mitglieder unter sich dauerhaft entfernen und die Bannliste sehen.",
       "send_messages_hint": "In Textkanälen und Threads schreiben.",
-      "attach_files": "Dateien anhängen",
       "attach_files_hint": "Dateien hochladen und aus Nextcloud teilen.",
-      "add_reactions": "Reaktionen hinzufügen",
       "add_reactions_hint": "Mit Emojis auf Nachrichten reagieren.",
-      "create_threads": "Threads erstellen",
       "create_threads_hint": "Threads aus Nachrichten starten.",
-      "mention_everyone": "@everyone und @here erwähnen",
       "mention_everyone_hint": "Den ganzen Space auf einmal anpingen.",
-      "manage_messages": "Nachrichten verwalten",
       "manage_messages_hint": "Nachrichten aller löschen und anheften, in Ankündigungskanälen posten.",
-      "manage_threads": "Threads verwalten",
       "manage_threads_hint": "Threads aller umbenennen, archivieren und löschen.",
-      "connect": "Verbinden",
       "connect_hint": "Sprachkanälen beitreten.",
-      "mute_members": "Mitglieder stummschalten",
       "mute_members_hint": "Das Mikrofon von jemandem in Anrufen für alle stummschalten, bis ein Moderator es aufhebt.",
-      "move_members": "Mitglieder verschieben",
       "move_members_hint": "Leute aus Anrufen trennen."
     }
   },
@@ -1503,7 +1472,7 @@
     "invite_not_found": "Einladung nicht gefunden. Sie ist vielleicht abgelaufen.",
     "invite_required": "Du brauchst eine Einladung, um hier ein Konto zu erstellen.",
     "invite_revoke_denied": "Nur wer sie erstellt hat oder Space verwalten darf, kann eine Einladung widerrufen.",
-    "kick_denied": "Du kannst diese Person nicht rauswerfen.",
+    "kick_denied": "Du kannst diese Person nicht kicken.",
     "lang_unsupported": "Wähl eine unterstützte Sprache.",
     "leave_owner": "Übergib den Space oder lösch ihn, bevor du gehst.",
     "manage_channels_required": "Dafür brauchst du die Berechtigung Kanäle verwalten.",

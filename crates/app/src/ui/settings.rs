@@ -1743,7 +1743,7 @@ fn RoleEditor(space: Id, role: Option<Id>, editing: RwSignal<Option<Option<Id>>>
                             {perm::LIST.into_iter().filter(|(.., group)| *group == g).filter(|(f, ..)| role.is_some() || *f != perm::ADMINISTRATOR).map(|(f, ..)| view! {
                                 <label class="switch-row" class:off-limits=move || f & !mine() != 0>
                                     <div class="grow">
-                                        <div class="switch-label">{move || tx(&format!("settings.perm.{}", perm_key(f)))}</div>
+                                        <div class="switch-label">{move || tx(&format!("perm.{}", perm::key(f)))}</div>
                                         <div class="muted small">{move || tx(&format!("settings.perm.{}_hint", perm_key(f)))}</div>
                                     </div>
                                     <input type="checkbox" class="switch" prop:checked=move || perms.get() & f != 0
@@ -1909,7 +1909,7 @@ pub fn ChannelPermissions(channel: Id) -> impl IntoView {
                     view! {
                         <div class="perm-row" class:off-limits=off_limits>
                             <div class="grow">
-                                <div class="switch-label">{move || tx(&format!("settings.perm.{}", perm_key(f)))}</div>
+                                <div class="switch-label">{move || tx(&format!("perm.{}", perm::key(f)))}</div>
                                 <div class="muted small">{move || tx(&format!("settings.perm.{}_hint", perm_key(f)))}</div>
                             </div>
                             <div class="tri">

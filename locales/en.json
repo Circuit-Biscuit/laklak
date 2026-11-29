@@ -639,7 +639,6 @@
     "video_call": "Start video call",
     "show_chat": "Show chat",
     "threads": "Threads",
-    "daily_word": "Daily Word",
     "pins": "Pinned messages (Ctrl+P)",
     "members": "Member list",
     "remove": "Remove",
@@ -772,7 +771,6 @@
     },
     "slow": {
       "label": "Slow mode: {{ label }}",
-      "seconds": "{{ n }} seconds",
       "wait": "Slow mode: wait {{ s }}s",
       "toast": "Slow mode: you can send again in {{ s }}s."
     },
@@ -974,15 +972,6 @@
       "title": "Update now?",
       "text": "Laklak restarts to update, which ends your call.",
       "ok": "Restart and update"
-    },
-    "keybind": {
-      "toggle_mute": "Toggle mute",
-      "toggle_deafen": "Toggle deafen",
-      "toggle_camera": "Toggle camera",
-      "toggle_screen": "Toggle screen share",
-      "leave_call": "Leave call",
-      "toggle_window": "Show / hide Laklak",
-      "next_preset": "Next device preset"
     }
   },
   "notify": {
@@ -1009,7 +998,6 @@
   "voice": {
     "lost": "Call connection lost — reconnecting…",
     "udp": "Can't reach the call server's media port (UDP). Check the firewall.",
-    "join_failed": "Could not join the call",
     "watch": "Watch",
     "camera_failed": "Couldn't start the camera. Is it in use or blocked?",
     "camera_switch_failed": "Couldn't switch to that camera. Is another app using it?"
@@ -1400,43 +1388,24 @@
       "allow": "Allow"
     },
     "perm": {
-      "administrator": "Administrator",
       "administrator_hint": "Every permission, and every channel. Hand it out with care.",
-      "view_channel": "View channels",
       "view_channel_hint": "See channels and read their messages. Turn it off in a channel to make it private.",
-      "manage_space": "Manage space",
       "manage_space_hint": "Rename the space, change its icon, see and revoke everyone's invites.",
-      "manage_roles": "Manage roles",
       "manage_roles_hint": "Create, edit and hand out roles below their own highest role.",
-      "manage_channels": "Manage channels",
       "manage_channels_hint": "Create, edit, reorder and delete channels and categories.",
-      "create_invites": "Create invites",
       "create_invites_hint": "Invite new people to the space.",
-      "manage_nicknames": "Manage nicknames",
       "manage_nicknames_hint": "Change other members' nicknames.",
-      "kick_members": "Kick members",
       "kick_members_hint": "Remove members below them; they can rejoin with an invite.",
-      "ban_members": "Ban members",
       "ban_members_hint": "Remove members below them for good, and see the ban list.",
-      "send_messages": "Send messages",
       "send_messages_hint": "Write in text channels and threads.",
-      "attach_files": "Attach files",
       "attach_files_hint": "Upload files and share them from Nextcloud.",
-      "add_reactions": "Add reactions",
       "add_reactions_hint": "React to messages with emoji.",
-      "create_threads": "Create threads",
       "create_threads_hint": "Start threads from messages.",
-      "mention_everyone": "Mention @everyone and @here",
       "mention_everyone_hint": "Ping the whole space at once.",
-      "manage_messages": "Manage messages",
       "manage_messages_hint": "Delete and pin anyone's messages, post in announcement channels.",
-      "manage_threads": "Manage threads",
       "manage_threads_hint": "Rename, archive and delete anyone's threads.",
-      "connect": "Connect",
       "connect_hint": "Join voice channels.",
-      "mute_members": "Mute members",
       "mute_members_hint": "Mute someone's microphone in calls for everyone, until a moderator unmutes them.",
-      "move_members": "Move members",
       "move_members_hint": "Disconnect people from calls."
     }
   },

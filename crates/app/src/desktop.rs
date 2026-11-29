@@ -136,12 +136,6 @@ pub const KEYBIND_ACTIONS: [(&str, &str); 7] = [
     ("next_preset", "Next device preset"),
 ];
 
-/// A keybind action's label (`KEYBIND_ACTIONS` keeps the English one), in the language shown.
-#[allow(dead_code)] // Settings switches to it with its own translation task
-pub fn keybind_label(id: &str) -> String {
-    crate::i18n::text(&format!("desktop.keybind.{id}"), &[])
-}
-
 pub fn run_keybind(action: &str, down: bool) {
     if action == "ptt" {
         return voice::ptt(down);

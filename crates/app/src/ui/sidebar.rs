@@ -526,7 +526,7 @@ fn MeCard() -> impl IntoView {
             {move || (!connecting()).then(|| format!(" · {}", if deaf() { t_string!(i18n, sidebar.deafened).to_string() } else if muted() { t_string!(i18n, sidebar.muted).to_string() } else { elapsed() }))}
         }
         .into_any(),
-        None => view! { {move || s.status_text(me(), s.nav.get().space).unwrap_or_else(|| super::status_label(s.my_status.get()).to_string())} }.into_any(),
+        None => view! { {move || s.status_text(me(), s.nav.get().space).unwrap_or_else(|| super::status_label(s.my_status.get()))} }.into_any(),
     };
     let menu = RwSignal::new(None::<(&'static str, String)>);
     let ctx = move |kind: &'static str| move |e: leptos::ev::MouseEvent| {

@@ -97,7 +97,7 @@ fn Home() -> impl IntoView {
                                 <Avatar user=id size=36 status=true/>
                                 <div class="person-text">
                                     <span class="name">{u.display_name.clone()}</span>
-                                    <span class="sub">{move || s.user(id).and_then(|u| u.custom_status).unwrap_or_else(|| super::status_label(s.status(id)).to_string())}</span>
+                                    <span class="sub">{move || s.user(id).and_then(|u| u.custom_status).unwrap_or_else(|| super::status_label(s.status(id)))}</span>
                                 </div>
                                 <button class="icon-btn" title=move || tt("chat.message", &[]) on:click=move |e| { e.stop_propagation(); crate::store::open_dm(id); }><Icon name="send" size=18/></button>
                             </div>

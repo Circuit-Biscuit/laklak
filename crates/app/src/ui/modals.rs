@@ -590,16 +590,12 @@ fn CreateChannel(space: Id, kind: ChannelKind, parent: Option<Id>) -> impl IntoV
 const SLOW_KEYS: [(u32, &str); 8] = [(0, "modals.slow.off"), (5, "modals.slow.s5"), (10, "modals.slow.s10"), (30, "modals.slow.s30"), (60, "modals.slow.m1"), (300, "modals.slow.m5"), (900, "modals.slow.m15"), (3600, "modals.slow.h1")];
 
 /// The slow-mode delay as shown, in the language shown now.
-#[allow(dead_code)] // composer.rs still shows `SLOW_MODES`; it should call this instead
 pub fn slow_label(secs: u32) -> String {
     match SLOW_KEYS.iter().find(|m| m.0 == secs) {
         Some(m) => text(m.1, &[]),
         None => text("modals.slow.other", &[("count", &secs.to_string())]),
     }
 }
-
-/// English labels, kept for callers that haven't moved to `slow_label` yet.
-pub const SLOW_MODES: [(u32, &str); 8] = [(0, "Off"), (5, "5 seconds"), (10, "10 seconds"), (30, "30 seconds"), (60, "1 minute"), (300, "5 minutes"), (900, "15 minutes"), (3600, "1 hour")];
 
 #[component]
 fn EditChannel(id: Id) -> impl IntoView {
