@@ -7,6 +7,10 @@
 - **Copy a link to a message.** Right-click a message › Copy Message Link. Clicking the link in a chat, or opening it in a browser, goes straight to the message.
 - **Favorites.** Right-click a channel › Add to Favorites puts it at the top of its space. Settings › Notifications › Only favorites notify keeps the other channels quiet: they still show what's unread, and direct messages and @mentions always get through. Saved to your account, so your phone and PC match.
 
+### Changed
+
+- **GIFs stay still** in chat until you point at them or open them. Settings › Appearance › Play GIFs automatically brings back the old way.
+
 ### For people who run or build Laklak
 
 - **Database migration 0014** runs on start: channels get a type (`text`, `announcement`, `rules`), slow mode and a bot trap switch; link previews can be removed. Channels that were read-only become announcement channels and keep who can post in them. `CreateChannel` takes `channel_type`; `UpdateChannel` takes `channel_type`, `slow_mode` (0–21600 seconds) and `bot_trap`.

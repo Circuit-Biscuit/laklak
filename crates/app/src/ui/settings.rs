@@ -675,6 +675,8 @@ fn AppearanceTab() -> impl IntoView {
         </div>
         {switch("Show link previews", "YouTube videos, pages and pictures under the messages that link to them.",
             move || st.with(|x| x.embeds), move |on| s.update_settings(|x| x.embeds = on))}
+        {switch("Play GIFs automatically", "When off, GIFs in chat stay still until you point at them or open them.",
+            move || st.with(|x| x.gif_autoplay), move |on| s.update_settings(|x| x.gif_autoplay = on))}
         {switch("Convert emoticons", "Typing :) sends 🙂, :D sends 😃, <3 sends ❤️ and so on, as in Discord.",
             move || st.with(|x| x.emoticons), move |on| s.update_settings(|x| x.emoticons = on))}
         <h3>"Space between message groups"</h3>

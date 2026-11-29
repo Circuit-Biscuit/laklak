@@ -69,6 +69,8 @@ pub struct Settings {
     pub favorites: Vec<Id>,
     /// Only DMs, @mentions and favorite channels ring; the rest stay quiet (unread counts still show).
     pub only_favorites_notify: bool,
+    /// Play GIFs in chat right away; off = a still until pointed at or opened.
+    pub gif_autoplay: bool,
 }
 
 impl Settings {
@@ -130,6 +132,7 @@ impl Default for Settings {
             emoticons: true,
             favorites: vec![],
             only_favorites_notify: false,
+            gif_autoplay: false,
         }
     }
 }
