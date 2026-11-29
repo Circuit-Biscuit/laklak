@@ -10,6 +10,15 @@ use super::settings::own_name;
 use crate::i18n::{self, t, t_string, use_i18n};
 use crate::{api, desktop, gateway, util};
 
+/// An error held in a signal: "i18n:key" is one of ours, translated when drawn so a language switch re-renders it;
+/// anything else is server text and shown as is.
+fn shown(e: &str) -> String {
+    match e.strip_prefix("i18n:") {
+        Some(key) => i18n::text(key, &[]),
+        None => e.to_string(),
+    }
+}
+
 fn device_name() -> String {
     let ua = util::window().navigator().user_agent().unwrap_or_default();
     let os = if ua.contains("Android") {
@@ -72,6 +81,7 @@ fn server_address(input: &str) -> (String, Option<String>) {
 
 #[component]
 pub fn Login(on_done: Callback<()>) -> impl IntoView {
+    let i18n = use_i18n();
     let in_app = desktop::is_tauri();
     let server = RwSignal::new(util::storage_get("laklak.server").unwrap_or_else(api::default_server));
     let editing_server = RwSignal::new(in_app && server.get_untracked().is_empty());
@@ -118,7 +128,7 @@ pub fn Login(on_done: Callback<()>) -> impl IntoView {
     let totp_field = move || {
         view! {
             <Show when=move || totp_needed.get()>
-                <label><span>"Authentication code " <span class="muted">"(from your authenticator app, or a recovery code)"</span></span>
+                <label><span>{t!(i18n, login.code_label)}" " <span class="muted">{t!(i18n, login.code_hint)}</span></span>
                     <input required=true node_ref=totp_ref autocomplete="one-time-code" autocapitalize="none" spellcheck="false"
                         maxlength="20" placeholder="123 456"
                         prop:value=move || totp.get() on:input=move |e| totp.set(event_target_value(&e))/>
@@ -168,7 +178,7 @@ pub fn Login(on_done: Callback<()>) -> impl IntoView {
                     editing_server.set(false);
                 }
                 Err(e) => {
-                    info_error.set(Some(if e.status == 0 { "No Laklak server answered at that address.".into() } else { e.message }));
+                    info_error.set(Some(if e.status == 0 { "i18n:login.err_no_server".to_string() } else { e.message }));
                     editing_server.set(true);
                 }
             }
@@ -303,7 +313,7 @@ pub fn Login(on_done: Callback<()>) -> impl IntoView {
                         }
                     }
                     nc_waiting.set(None);
-                    error.set(Some("The Nextcloud sign-in expired. Please try again.".into()));
+                    error.set(Some("i18n:login.err_nc_expired".into()));
                 }
                 Err(e) => {
                     busy.set(false);
@@ -322,11 +332,11 @@ pub fn Login(on_done: Callback<()>) -> impl IntoView {
                         <div>
                             <div class="login-title">
                                 {move || info.get().map(|i| if mode_register.get() && i.first_run {
-                                    format!("Set up {}", i.name)
+                                    i18n::text("login.title_setup", &[("name", &i.name)])
                                 } else if mode_register.get() {
-                                    format!("Join {}", i.name)
+                                    i18n::text("login.title_join", &[("name", &i.name)])
                                 } else {
-                                    format!("Welcome back to {}", i.name)
+                                    i18n::text("login.title_welcome", &[("name", &i.name)])
                                 })}
                             </div>
                             <div class="login-sub">
@@ -335,7 +345,7 @@ pub fn Login(on_done: Callback<()>) -> impl IntoView {
                                     if s.is_empty() { util::window().location().host().unwrap_or_default() } else { s.replace("https://", "").replace("http://", "") }
                                 }}
                                 " · "
-                                <a href="#" on:click=move |e| { e.prevent_default(); editing_server.set(true); }>"Change server"</a>
+                                <a href="#" on:click=move |e| { e.prevent_default(); editing_server.set(true); }>{t!(i18n, login.change_server)}</a>
                             </div>
                         </div>
                     </div>
@@ -350,15 +360,15 @@ pub fn Login(on_done: Callback<()>) -> impl IntoView {
                         }
                         load_info();
                     }>
-                        <div class="login-title">"Connect to your Laklak server"</div>
-                        <label>"Server address"
+                        <div class="login-title">{t!(i18n, login.connect_title)}</div>
+                        <label>{t!(i18n, login.server_address)}
                             <input type="text" inputmode="url" autocapitalize="off" autocomplete="url" spellcheck="false"
-                                placeholder="chat.example.com, or an invite link" required=true autofocus=true
+                                placeholder=move || t_string!(i18n, login.server_placeholder) required=true autofocus=true
                                 prop:value=move || server.get()
                                 on:input=move |e| server.set(event_target_value(&e))/>
                         </label>
-                        {move || info_error.get().map(|e| view! { <div class="form-error">{e}</div> })}
-                        <button class="btn primary wide" type="submit">"Continue"</button>
+                        {move || info_error.get().map(|e| view! { <div class="form-error">{move || shown(&e)}</div> })}
+                        <button class="btn primary wide" type="submit">{t!(i18n, login.next)}</button>
                     </form>
                 </Show>
 
@@ -368,10 +378,10 @@ pub fn Login(on_done: Callback<()>) -> impl IntoView {
                         view! {
                             <div class="nc-wait">
                                 <div class="spinner"></div>
-                                <div>"Finish signing in to Nextcloud in your browser. This window continues by itself."</div>
+                                <div>{t!(i18n, login.nc_wait)}</div>
                                 <div class="row">
-                                    <button class="btn" on:click=move |_| desktop::open_url(&url)>"Open the page again"</button>
-                                    <button class="btn link" on:click=move |_| nc_waiting.set(None)>"Cancel"</button>
+                                    <button class="btn" on:click=move |_| desktop::open_url(&url)>{t!(i18n, login.open_again)}</button>
+                                    <button class="btn link" on:click=move |_| nc_waiting.set(None)>{t!(i18n, login.cancel)}</button>
                                 </div>
                             </div>
                         }
@@ -381,9 +391,9 @@ pub fn Login(on_done: Callback<()>) -> impl IntoView {
                             let host = nc.replace("https://", "").replace("http://", "");
                             view! {
                                 <button class="btn nextcloud wide" disabled=move || busy.get() on:click=nextcloud>
-                                    <Icon name="cloud"/>"Sign in with Nextcloud"
+                                    <Icon name="cloud"/>{t!(i18n, login.nc_sign_in)}
                                 </button>
-                                <div class="login-hint">{format!("Uses your account at {host}. Your files stay in your Nextcloud.")}</div>
+                                <div class="login-hint">{move || i18n::text("login.nc_hint", &[("host", &host)])}</div>
                                 // Someone arriving with an invite and no Nextcloud account goes straight to sign-up.
                                 <button class="btn link" on:click=move |_| {
                                     let open = !show_local.get_untracked();
@@ -391,28 +401,28 @@ pub fn Login(on_done: Callback<()>) -> impl IntoView {
                                     if open && can_join_without_nc() { mode_register.set(true); }
                                 }>
                                     {move || if show_local.get() {
-                                        "Hide Laklak account sign-in"
+                                        t_string!(i18n, login.hide_local)
                                     } else if can_join_without_nc() {
-                                        "No Nextcloud account? Use a Laklak account"
+                                        t_string!(i18n, login.no_nc)
                                     } else {
-                                        "Use a Laklak account instead"
+                                        t_string!(i18n, login.use_local)
                                     }}
                                 </button>
                             }
                         })}
                         <Show when=move || forgot.get() != 0 && (show_local.get() || info.get().is_some_and(|i| i.nextcloud.is_none()))>
                             <form class="form" on:submit=forgot_submit>
-                                <div class="login-title small">"Reset your password"</div>
-                                <Show when=email_reset fallback=|| view! {
-                                    <p class="login-hint left">"This server can't send e-mail. Ask one of its admins: they can give you a temporary password."</p>
+                                <div class="login-title small">{t!(i18n, login.reset_title)}</div>
+                                <Show when=email_reset fallback=move || view! {
+                                    <p class="login-hint left">{t!(i18n, login.no_mail)}</p>
                                 }>
                                     <Show when=move || forgot.get() == 1 fallback=move || view! {
-                                        <p class="login-hint left">"If that account has an e-mail address, a code is on its way. It works for 30 minutes; check your spam folder too."</p>
-                                        <label>"Code from the e-mail"
+                                        <p class="login-hint left">{t!(i18n, login.code_sent)}</p>
+                                        <label>{t!(i18n, login.mail_code)}
                                             <input required=true autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"
                                                 prop:value=move || code.get() on:input=move |e| code.set(event_target_value(&e))/>
                                         </label>
-                                        <label>"New password"
+                                        <label>{t!(i18n, login.new_password)}
                                             <div class="pw">
                                                 <input type=super::pw_type(show_new) required=true minlength="8" autocomplete="new-password"
                                                     prop:value=move || new_pw.get() on:input=move |e| new_pw.set(event_target_value(&e))/>
@@ -420,53 +430,53 @@ pub fn Login(on_done: Callback<()>) -> impl IntoView {
                                             </div>
                                         </label>
                                         {totp_field}
-                                        {move || error.get().map(|e| view! { <div class="form-error">{e}</div> })}
-                                        <button class="btn primary wide" type="submit" disabled=move || busy.get()>"Set password and sign in"</button>
-                                        <a href="#" class="small" on:click=move |e| { e.prevent_default(); error.set(None); forgot.set(1); }>"Send a new code"</a>
+                                        {move || error.get().map(|e| view! { <div class="form-error">{move || shown(&e)}</div> })}
+                                        <button class="btn primary wide" type="submit" disabled=move || busy.get()>{t!(i18n, login.set_password)}</button>
+                                        <a href="#" class="small" on:click=move |e| { e.prevent_default(); error.set(None); forgot.set(1); }>{t!(i18n, login.new_code)}</a>
                                     }>
-                                        <p class="login-hint left">"We'll e-mail you a code, if your account has an e-mail address."</p>
-                                        <label>"Username or e-mail"
+                                        <p class="login-hint left">{t!(i18n, login.will_mail)}</p>
+                                        <label>{t!(i18n, login.username_or_email)}
                                             <input required=true autocomplete="username" autocapitalize="none" spellcheck="false"
                                                 prop:value=move || username.get() on:input=move |e| username.set(event_target_value(&e))/>
                                         </label>
-                                        {move || error.get().map(|e| view! { <div class="form-error">{e}</div> })}
-                                        <button class="btn primary wide" type="submit" disabled=move || busy.get()>"E-mail me a code"</button>
+                                        {move || error.get().map(|e| view! { <div class="form-error">{move || shown(&e)}</div> })}
+                                        <button class="btn primary wide" type="submit" disabled=move || busy.get()>{t!(i18n, login.mail_me)}</button>
                                     </Show>
                                 </Show>
-                                <a href="#" class="small" on:click=back>"Back to sign in"</a>
+                                <a href="#" class="small" on:click=back>{t!(i18n, login.back)}</a>
                             </form>
                         </Show>
                         <Show when=move || forgot.get() == 0 && (show_local.get() || info.get().is_some_and(|i| i.nextcloud.is_none()))>
                             <form class="form" on:submit=submit>
                                 <div class="tabs">
-                                    <button type="button" class:active=move || !mode_register.get() on:click=move |_| mode_register.set(false)>"Sign in"</button>
+                                    <button type="button" class:active=move || !mode_register.get() on:click=move |_| mode_register.set(false)>{t!(i18n, login.sign_in)}</button>
                                     <button type="button" class:active=move || mode_register.get()
                                         disabled=move || info.get().is_some_and(|i| i.registration == Registration::Closed && !i.first_run)
-                                        on:click=move |_| mode_register.set(true)>"Create account"</button>
+                                        on:click=move |_| mode_register.set(true)>{t!(i18n, login.create_account)}</button>
                                 </div>
                                 // Accounts with an e-mail address can sign in with it too.
-                                <label>{move || if !mode_register.get() && email_reset() { "Username or e-mail" } else { "Username" }}
+                                <label>{move || if !mode_register.get() && email_reset() { t_string!(i18n, login.username_or_email) } else { t_string!(i18n, login.username) }}
                                     <input autocomplete="username" autocapitalize="none" spellcheck="false" required=true minlength="2"
                                         maxlength=move || if mode_register.get() { "32" } else { "254" }
                                         prop:value=move || username.get() on:input=move |e| username.set(event_target_value(&e))/>
                                 </label>
                                 <Show when=move || mode_register.get()>
-                                    <label><span>"Display name " <span class="muted">"(optional)"</span></span>
+                                    <label><span>{t!(i18n, login.display_name)}" " <span class="muted">{t!(i18n, login.optional)}</span></span>
                                         <input maxlength="100" prop:value=move || display.get() on:input=move |e| display.set(event_target_value(&e))/>
                                     </label>
                                 </Show>
                                 <Show when=move || mode_register.get() && email_reset()>
-                                    <label><span>"E-mail " <span class="muted">{move || if email_confirm() {
-                                        "(we'll send a code to confirm it)"
+                                    <label><span>{t!(i18n, login.email)}" " <span class="muted">{move || if email_confirm() {
+                                        t_string!(i18n, login.email_confirm)
                                     } else {
-                                        "(optional: to reset a lost password, or sign in with)"
+                                        t_string!(i18n, login.email_optional)
                                     }}</span></span>
                                         <input type="email" maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false"
                                             required=email_confirm
                                             prop:value=move || email.get() on:input=move |e| { email.set(event_target_value(&e)); email_code.set(None); }/>
                                     </label>
                                 </Show>
-                                <label>"Password"
+                                <label>{t!(i18n, login.password)}
                                     <div class="pw">
                                         <input type=super::pw_type(show_pw) required=true minlength=move || if mode_register.get() { "8" } else { "1" }
                                             autocomplete=move || if mode_register.get() { "new-password" } else { "current-password" }
@@ -475,32 +485,32 @@ pub fn Login(on_done: Callback<()>) -> impl IntoView {
                                     </div>
                                 </label>
                                 <Show when=move || mode_register.get() && email_code.with(Option::is_some)>
-                                    <p class="login-hint left">"We e-mailed you a code: it works for 30 minutes (check your spam folder too)."</p>
-                                    <label><span>"Code from the e-mail " <span class="muted">"(empty: send a new one)"</span></span>
+                                    <p class="login-hint left">{t!(i18n, login.mailed_code)}</p>
+                                    <label><span>{t!(i18n, login.mail_code)}" " <span class="muted">{t!(i18n, login.mail_code_empty)}</span></span>
                                         <input node_ref=email_code_ref autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"
                                             prop:value=move || email_code.get().unwrap_or_default() on:input=move |e| email_code.set(Some(event_target_value(&e)))/>
                                     </label>
                                 </Show>
                                 <Show when=move || !mode_register.get()>
                                     {totp_field}
-                                    <a href="#" class="forgot-link" on:click=open_forgot>"Forgot password?"</a>
+                                    <a href="#" class="forgot-link" on:click=open_forgot>{t!(i18n, login.forgot)}</a>
                                 </Show>
                                 <Show when=move || mode_register.get() && info.get().is_some_and(|i| i.registration == Registration::Invite && !i.first_run)>
-                                    <label>"Invite link or code"
+                                    <label>{t!(i18n, login.invite)}
                                         <input required=true placeholder="https://…/invite/AbC123" prop:value=move || invite.get()
                                             on:input=move |e| invite.set(event_target_value(&e))/>
                                     </label>
                                 </Show>
                                 <Show when=move || mode_register.get() && info.get().is_some_and(|i| i.first_run)>
-                                    <div class="login-hint">"This is a new server: the first account becomes its administrator."</div>
+                                    <div class="login-hint">{t!(i18n, login.first_run)}</div>
                                 </Show>
-                                {move || error.get().map(|e| view! { <div class="form-error">{e}</div> })}
+                                {move || error.get().map(|e| view! { <div class="form-error">{move || shown(&e)}</div> })}
                                 <button class="btn primary wide" type="submit" disabled=move || busy.get()>
-                                    {move || if busy.get() { "One moment…" } else if mode_register.get() { "Create account" } else { "Sign in" }}
+                                    {move || if busy.get() { t_string!(i18n, login.busy) } else if mode_register.get() { t_string!(i18n, login.create_account) } else { t_string!(i18n, login.sign_in) }}
                                 </button>
                             </form>
                         </Show>
-                        {move || (!show_local.get() && info.get().is_some_and(|i| i.nextcloud.is_some())).then(|| error.get().map(|e| view! { <div class="form-error">{e}</div> }))}
+                        {move || (!show_local.get() && info.get().is_some_and(|i| i.nextcloud.is_some())).then(|| error.get().map(|e| view! { <div class="form-error">{move || shown(&e)}</div> }))}
                     </Show>
                 </Show>
             </div>

@@ -25,6 +25,7 @@ use leptos::ev;
 use leptos::prelude::*;
 use laklak_proto::{ChannelKind, Id, Status};
 
+use crate::i18n::{self, t, t_string, use_i18n};
 use crate::store::{Conn, Modal, Pane, Store, store};
 use crate::{api, desktop, gateway, util, voice};
 use icons::Icon;
@@ -129,21 +130,22 @@ fn AppShell() -> impl IntoView {
 #[component]
 fn TitleBar() -> impl IntoView {
     let s = store();
+    let i18n = use_i18n();
     view! {
         <div class="titlebar" data-tauri-drag-region="">
             <span class="titlebar-name" data-tauri-drag-region=""><icons::Wordmark/></span>
             {move || s.update.get().map(|(v, _)| view! {
-                <button class="titlebar-update" title=format!("Restart Laklak to update to {v}") on:click=|_| desktop::install_update()>
-                    <Icon name="download" size=14/>"Update"
+                <button class="titlebar-update" title=move || i18n::text("shell.update_tip", &[("version", &v)]) on:click=|_| desktop::install_update()>
+                    <Icon name="download" size=14/>{t!(i18n, shell.update)}
                 </button>
             })}
-            <button class="titlebar-btn" title="Minimise" on:click=|_| desktop::window_action("min")>
+            <button class="titlebar-btn" title=move || t_string!(i18n, shell.minimise) on:click=|_| desktop::window_action("min")>
                 <svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor"/></svg>
             </button>
-            <button class="titlebar-btn" title="Maximise" on:click=|_| desktop::window_action("max")>
+            <button class="titlebar-btn" title=move || t_string!(i18n, shell.maximise) on:click=|_| desktop::window_action("max")>
                 <svg width="10" height="10" viewBox="0 0 10 10"><path d="M.5.5h9v9h-9z" fill="none" stroke="currentColor"/></svg>
             </button>
-            <button class="titlebar-btn close" title="Close" on:click=|_| desktop::window_action("close")>
+            <button class="titlebar-btn close" title=move || t_string!(i18n, shell.close) on:click=|_| desktop::window_action("close")>
                 <svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 0l10 10M10 0 0 10" stroke="currentColor"/></svg>
             </button>
         </div>
@@ -153,16 +155,17 @@ fn TitleBar() -> impl IntoView {
 #[component]
 fn Loading() -> impl IntoView {
     let s = store();
+    let i18n = use_i18n();
     view! {
         <div class="loading">
             <div class="loading-mark"><icons::Logo size=72/></div>
             <div class="loading-text">
                 {move || match s.conn.get() {
-                    Conn::Retrying(_) => "Can't reach the server — retrying…",
-                    _ => "Connecting…",
+                    Conn::Retrying(_) => t_string!(i18n, shell.unreachable),
+                    _ => t_string!(i18n, shell.connecting),
                 }}
             </div>
-            <button class="btn link" on:click=|_| crate::store::sign_out()>"Sign out"</button>
+            <button class="btn link" on:click=|_| crate::store::sign_out()>{t!(i18n, shell.sign_out)}</button>
         </div>
     }
 }
@@ -285,17 +288,18 @@ fn Shell() -> impl IntoView {
 #[component]
 fn ConnBanner() -> impl IntoView {
     let s = store();
+    let i18n = use_i18n();
     view! {
         <Show when=move || s.conn.get() != Conn::Online>
             <div class="banner warn">
                 {move || match s.conn.get() {
                     Conn::Retrying(at) => {
                         let secs = ((at - util::now()) / 1000).max(0);
-                        format!("Connection lost. Retrying in {secs}s… Messages you send are kept and sent when we're back.")
+                        i18n::text("shell.conn_lost", &[("secs", &secs.to_string())])
                     }
-                    _ => "Reconnecting…".to_string(),
+                    _ => t_string!(i18n, shell.reconnecting).to_string(),
                 }}
-                <button class="btn small" on:click=|_| gateway::reconnect_now()>"Reconnect now"</button>
+                <button class="btn small" on:click=|_| gateway::reconnect_now()>{t!(i18n, shell.reconnect_now)}</button>
             </div>
         </Show>
     }
@@ -305,14 +309,15 @@ fn ConnBanner() -> impl IntoView {
 #[component]
 fn UpdateBanner() -> impl IntoView {
     let s = store();
+    let i18n = use_i18n();
     move || {
         let (v, apk) = s.update.get()?;
         let apk = apk?;
         Some(view! {
             <div class="banner update">
-                {format!("Laklak {v} is out.")}
-                <button class="btn small" on:click=move |_| desktop::open_url(&apk)>"Download"</button>
-                <button class="icon-btn" title="Later" on:click=move |_| s.update.set(None)><Icon name="x" size=16/></button>
+                {move || i18n::text("shell.update_out", &[("version", &v)])}
+                <button class="btn small" on:click=move |_| desktop::open_url(&apk)>{t!(i18n, shell.download)}</button>
+                <button class="icon-btn" title=move || t_string!(i18n, shell.later) on:click=move |_| s.update.set(None)><Icon name="x" size=16/></button>
             </div>
         })
     }
@@ -341,19 +346,20 @@ fn Toasts() -> impl IntoView {
 #[component]
 fn Ringing() -> impl IntoView {
     let s = store();
+    let i18n = use_i18n();
     view! {
         {move || s.ringing.get().map(|(channel, caller)| {
             view! {
                 <div class="ringing">
                     <Avatar user=caller size=80 ring=true/>
                     <div class="ringing-name">{s.name(caller, None)}</div>
-                    <div class="ringing-sub">"Incoming call…"</div>
+                    <div class="ringing-sub">{t!(i18n, shell.incoming)}</div>
                     <div class="ringing-actions">
-                        <button class="round danger" title="Decline" on:click=move |_| {
+                        <button class="round danger" title=move || t_string!(i18n, shell.decline) on:click=move |_| {
                             s.ringing.set(None);
                             crate::sound::ring(false);
                         }><Icon name="hangup"/></button>
-                        <button class="round ok" title="Answer" on:click=move |_| {
+                        <button class="round ok" title=move || t_string!(i18n, shell.answer) on:click=move |_| {
                             crate::store::open_channel(channel);
                             voice::join(channel);
                         }><Icon name="phone"/></button>
@@ -411,14 +417,18 @@ pub fn status_class(st: Status) -> &'static str {
     }
 }
 
-pub fn status_label(st: Status) -> &'static str {
-    match st {
-        Status::Online => "Online",
-        Status::Idle => "Idle",
-        Status::Dnd => "Do Not Disturb",
-        Status::Invisible => "Invisible",
-        Status::Offline => "Offline",
-    }
+/// The status in words, in the language shown now (reactive when called in a view).
+pub fn status_label(st: Status) -> String {
+    i18n::text(
+        match st {
+            Status::Online => "shell.status_online",
+            Status::Idle => "shell.status_idle",
+            Status::Dnd => "shell.status_dnd",
+            Status::Invisible => "shell.status_invisible",
+            Status::Offline => "shell.status_offline",
+        },
+        &[],
+    )
 }
 
 fn typing_target(e: &web_sys::KeyboardEvent) -> bool {
@@ -625,7 +635,8 @@ fn step_channel(down: bool, unread_only: bool) {
 /// locks you out). Sits in a `.pw` wrapper next to an input whose type follows `shown`.
 #[component]
 pub fn Reveal(shown: RwSignal<bool>) -> impl IntoView {
-    let label = move || if shown.get() { "Hide password" } else { "Show password" };
+    let i18n = use_i18n();
+    let label = move || if shown.get() { t_string!(i18n, shell.hide_password) } else { t_string!(i18n, shell.show_password) };
     view! {
         <button type="button" class="reveal" class:on=move || shown.get() title=label aria-label=label
             aria-pressed=move || shown.get().to_string() on:click=move |_| shown.update(|v| *v = !*v)>

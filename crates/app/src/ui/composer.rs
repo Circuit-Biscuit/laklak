@@ -563,9 +563,9 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
                                         None => view! { <div class="upload-icon"><Icon name="file" size=40/></div> }.into_any(),
                                     }}
                                     <div class="upload-name ellipsis" title=u.name.clone()>{u.name.clone()}</div>
-                                    <div class="upload-state">{match &u.state {
+                                    <div class="upload-state">{let (state, size) = (u.state.clone(), u.size); move || match &state {
                                         UpState::Uploading => "Uploading…".to_string(),
-                                        UpState::Done(_) => util::file_size(u.size),
+                                        UpState::Done(_) => util::file_size(size),
                                         UpState::Failed(e) => e.clone(),
                                     }}</div>
                                     <button class="icon-btn remove" title="Remove" on:click=move |_| uploads.0.update(|v| v.retain(|x| x.key != key))><Icon name="trash" size=16/></button>

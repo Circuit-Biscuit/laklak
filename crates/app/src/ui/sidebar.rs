@@ -7,7 +7,7 @@ use wasm_bindgen::JsCast;
 
 use super::icons::Icon;
 use super::{Avatar, menu};
-use crate::i18n::upper;
+use crate::i18n::{self, t, t_string, upper, use_i18n};
 use crate::store::{MenuItem, Modal, SIDEBAR_WIDTH, open_channel, set_status, store};
 use crate::{api, voice};
 
@@ -169,6 +169,7 @@ pub fn sorted_dms() -> Vec<Channel> {
 #[component]
 pub fn Sidebar() -> impl IntoView {
     let s = store();
+    let i18n = use_i18n();
     let space = Memo::new(move |_| s.nav.get().space);
     // Width: dragged at the right edge (or arrow keys on the handle), saved per device; double-click resets.
     let (default_w, min_w, max_w) = SIDEBAR_WIDTH;
@@ -203,7 +204,7 @@ pub fn Sidebar() -> impl IntoView {
             }}
         </aside>
         <div class="sidebar-resize" class:active=move || drag.get().is_some() tabindex="0" role="separator"
-            aria-orientation="vertical" aria-label="Resize the channel list" title="Drag to resize, double-click to reset"
+            aria-orientation="vertical" aria-label=move || t_string!(i18n, sidebar.resize_label) title=move || t_string!(i18n, sidebar.resize_tip)
             aria-valuenow=move || width.get().to_string() aria-valuemin=min_w.to_string() aria-valuemax=max_w.to_string()
             on:mousedown=move |e| {
                 e.prevent_default();
@@ -226,6 +227,7 @@ pub fn Sidebar() -> impl IntoView {
 #[component]
 fn SpaceChannels(space: Id) -> impl IntoView {
     let s = store();
+    let i18n = use_i18n();
     let name = move || s.space(space).map(|sp| sp.name).unwrap_or_default();
     let is_mod = move || s.can(Some(space), perm::MANAGE_CHANNELS);
     let all = move || ordered_channels(&s.space(space).map(|sp| sp.channels).unwrap_or_default());
@@ -252,7 +254,7 @@ fn SpaceChannels(space: Id) -> impl IntoView {
             if !e.default_prevented() && dnd.over.get_untracked().is_some() { dnd.over.set(None); }
         }>
             <Show when=move || !favs().is_empty()>
-                <div class="category static favorites"><Icon name="star" size=12/><span>"FAVORITES"</span></div>
+                <div class="category static favorites"><Icon name="star" size=12/><span>{move || upper(t_string!(i18n, sidebar.favorites), i18n::current())}</span></div>
             </Show>
             <For each=favs key=|c| (c.id, c.name.clone(), c.kind, c.parent_id, c.position, c.read_only, c.channel_type, c.bot_trap, c.last_message_id) let:c>
                 <ChannelRow channel=c dnd=dnd draggable=draggable/>
@@ -272,7 +274,7 @@ fn SpaceChannels(space: Id) -> impl IntoView {
                                 <span class="chev" class:closed=move || collapsed(id)><Icon name="chevron" size=12/></span>
                                 <span class="ellipsis">{upper(&cname, crate::i18n::current())}</span>
                                 <Show when=is_mod>
-                                    <button class="icon-btn" title="Create channel" on:click=move |e| {
+                                    <button class="icon-btn" title=move || t_string!(i18n, sidebar.create_channel) on:click=move |e| {
                                         e.stop_propagation();
                                         s.modal.set(Some(Modal::CreateChannel { space, kind: ChannelKind::Text, parent: Some(id) }));
                                     }><Icon name="plus" size=16/></button>
@@ -296,6 +298,7 @@ fn SpaceChannels(space: Id) -> impl IntoView {
 #[component]
 fn ChannelRow(channel: Channel, dnd: Dnd, draggable: impl Fn() -> &'static str + Copy + Send + Sync + 'static) -> impl IntoView {
     let s = store();
+    let i18n = use_i18n();
     let id = channel.id;
     let kind = channel.kind;
     let icon = super::icons::channel_icon(&channel);
@@ -320,10 +323,10 @@ fn ChannelRow(channel: Channel, dnd: Dnd, draggable: impl Fn() -> &'static str +
             <span class="unread-pill"></span>
             <span class="ch-icon"><Icon name=icon size=20/>{channel.bot_trap.then(|| view! { <i class="trap-mark">"!"</i> })}</span>
             <span class="ellipsis name">{name}</span>
-            {move || s.is_private(id).then(|| view! { <span class="private-lock" title="Private channel"><Icon name="lock" size=12/></span> })}
+            {move || s.is_private(id).then(|| view! { <span class="private-lock" title=move || t_string!(i18n, sidebar.private_channel)><Icon name="lock" size=12/></span> })}
             {move || (mentions() > 0).then(|| view! { <span class="badge">{mentions()}</span> })}
             <Show when=move || s.channel(id).is_some_and(|c| c.kind != ChannelKind::Thread) && s.can_in(id, perm::MANAGE_CHANNELS)>
-                <button class="icon-btn hover-only" title="Edit channel" on:click=move |e| {
+                <button class="icon-btn hover-only" title=move || t_string!(i18n, sidebar.edit_channel) on:click=move |e| {
                     e.stop_propagation();
                     s.modal.set(Some(Modal::EditChannel(id)));
                 }><Icon name="gear" size=16/></button>
@@ -360,6 +363,7 @@ fn ThreadRows(parent: Id) -> impl IntoView {
 #[component]
 pub fn VoiceMembers(channel: Id) -> impl IntoView {
     let s = store();
+    let i18n = use_i18n();
     view! {
         <div class="voice-members">
             <For each=move || s.voice_in(channel) key=move |v: &VoiceState| (v.user_id, v.muted, v.deafened, v.video, v.screen, v.server_muted, s.settings.with(|st| st.local_mutes.contains(&v.user_id))) let:v>
@@ -372,17 +376,17 @@ pub fn VoiceMembers(channel: Id) -> impl IntoView {
                             <span class="ellipsis" class:speaking=move || s.call.with(|c| c.speaking.contains(&u))>{move || s.name(u, s.nav.get().space)}</span>
                             // Click to watch: the badge turns into "WATCH" under the pointer.
                             {v.screen.then(|| view! {
-                                <button class="live watch" title="Watch stream" on:click=move |e| { e.stop_propagation(); voice::watch(channel, u, "screen"); }>
-                                    <span class="live-label">"LIVE"</span><span class="watch-label">"WATCH"</span>
+                                <button class="live watch" title=move || t_string!(i18n, sidebar.watch_stream) on:click=move |e| { e.stop_propagation(); voice::watch(channel, u, "screen"); }>
+                                    <span class="live-label">{move || upper(t_string!(i18n, sidebar.live), i18n::current())}</span><span class="watch-label">{move || upper(t_string!(i18n, sidebar.watch), i18n::current())}</span>
                                 </button>
                             })}
                             {v.video.then(|| view! {
-                                <button class="watch-cam" title="Watch camera" on:click=move |e| { e.stop_propagation(); voice::watch(channel, u, "cam"); }>
+                                <button class="watch-cam" title=move || t_string!(i18n, sidebar.watch_camera) on:click=move |e| { e.stop_propagation(); voice::watch(channel, u, "cam"); }>
                                     <Icon name="video" size=14/>
                                 </button>
                             })}
-                            {s.settings.with(|st| st.local_mutes.contains(&u)).then(|| view! { <span class="vm-icon" title="Muted for you"><Icon name="speaker-off" size=14/></span> })}
-                            {v.server_muted.then(|| view! { <span class="vm-icon" title="Muted for everyone"><Icon name="mic-off" size=14/></span> })}
+                            {s.settings.with(|st| st.local_mutes.contains(&u)).then(|| view! { <span class="vm-icon" title=move || t_string!(i18n, sidebar.muted_you)><Icon name="speaker-off" size=14/></span> })}
+                            {v.server_muted.then(|| view! { <span class="vm-icon" title=move || t_string!(i18n, sidebar.muted_all)><Icon name="mic-off" size=14/></span> })}
                             {(v.muted && !v.deafened && !v.server_muted).then(|| view! { <span class="vm-icon"><Icon name="mic-off" size=14/></span> })}
                             {v.deafened.then(|| view! { <span class="vm-icon"><Icon name="headphones-off" size=14/></span> })}
                         </div>
@@ -396,15 +400,16 @@ pub fn VoiceMembers(channel: Id) -> impl IntoView {
 #[component]
 fn DmList() -> impl IntoView {
     let s = store();
+    let i18n = use_i18n();
     view! {
         <header class="sidebar-head">
-            <button class="search-like" on:click=move |_| s.modal.set(Some(Modal::QuickSwitcher))>"Find or start a conversation"</button>
+            <button class="search-like" on:click=move |_| s.modal.set(Some(Modal::QuickSwitcher))>{t!(i18n, sidebar.find_dm)}</button>
         </header>
         <MeCard/>
         <div class="channel-list scroll">
             <div class="category static">
-                <span class="ellipsis">"DIRECT MESSAGES"</span>
-                <button class="icon-btn" title="New message" on:click=move |_| s.modal.set(Some(Modal::NewDm))><Icon name="plus" size=16/></button>
+                <span class="ellipsis">{move || upper(t_string!(i18n, sidebar.dms), i18n::current())}</span>
+                <button class="icon-btn" title=move || t_string!(i18n, sidebar.new_message) on:click=move |_| s.modal.set(Some(Modal::NewDm))><Icon name="plus" size=16/></button>
             </div>
             <For each=sorted_dms key=|c| (c.id, c.recipients.len(), c.name.clone()) let:c>
                 {
@@ -423,19 +428,19 @@ fn DmList() -> impl IntoView {
                             }}
                             <div class="dm-text">
                                 <span class="ellipsis name">{move || s.channel(id).map(|c| s.channel_title(&c)).unwrap_or_default()}</span>
-                                {group.then(|| view! { <span class="sub">{format!("{count} members")}</span> })}
+                                {group.then(|| view! { <span class="sub">{move || crate::util::plural(i18n::current(), "sidebar.members", count, &[])}</span> })}
                                 {partner.map(|u| view! {
                                     <span class="sub ellipsis">{move || s.user(u).and_then(|u| u.custom_status).unwrap_or_default()}</span>
                                 })}
                             </div>
                             {move || (s.mentions(id) > 0).then(|| view! { <span class="badge">{s.mentions(id)}</span> })}
-                            {move || (!s.voice_in(id).is_empty()).then(|| view! { <span class="in-call" title="Call in progress"><Icon name="phone" size=14/></span> })}
+                            {move || (!s.voice_in(id).is_empty()).then(|| view! { <span class="in-call" title=move || t_string!(i18n, sidebar.call_tip)><Icon name="phone" size=14/></span> })}
                         </div>
                     }
                 }
             </For>
             <Show when=move || s.dms.with(|d| d.is_empty())>
-                <div class="empty-hint">"No conversations yet. Click someone's name to message them, or use + above."</div>
+                <div class="empty-hint">{t!(i18n, sidebar.no_dms)}</div>
             </Show>
         </div>
     }
@@ -458,16 +463,17 @@ fn call_time(ms: i64) -> String {
 #[component]
 fn MeCard() -> impl IntoView {
     let s = store();
+    let i18n = use_i18n();
     let me = move || s.me_id();
     let status_menu = move |e: leptos::ev::MouseEvent| {
         let items = vec![
-            Some(MenuItem::new("Online", || set_status(Status::Online)).dot(super::status_class(Status::Online))),
-            Some(MenuItem::new("Idle", || set_status(Status::Idle)).dot(super::status_class(Status::Idle))),
-            Some(MenuItem::new("Do Not Disturb — no notifications", || set_status(Status::Dnd)).dot(super::status_class(Status::Dnd))),
-            Some(MenuItem::new("Invisible — appear offline", || set_status(Status::Invisible)).dot(super::status_class(Status::Invisible))),
+            Some(MenuItem::new(i18n::text("shell.status_online", &[]), || set_status(Status::Online)).dot(super::status_class(Status::Online))),
+            Some(MenuItem::new(i18n::text("shell.status_idle", &[]), || set_status(Status::Idle)).dot(super::status_class(Status::Idle))),
+            Some(MenuItem::new(i18n::text("sidebar.status_dnd", &[]), || set_status(Status::Dnd)).dot(super::status_class(Status::Dnd))),
+            Some(MenuItem::new(i18n::text("sidebar.status_invisible", &[]), || set_status(Status::Invisible)).dot(super::status_class(Status::Invisible))),
             None,
-            Some(MenuItem::new("Edit profile…", move || s.modal.set(Some(Modal::UserSettings)))),
-            Some(MenuItem::new("Copy username", move || crate::util::copy_text(&s.me.get_untracked().map(|u| u.username).unwrap_or_default()))),
+            Some(MenuItem::new(i18n::text("sidebar.edit_profile", &[]), move || s.modal.set(Some(Modal::UserSettings)))),
+            Some(MenuItem::new(i18n::text("sidebar.copy_username", &[]), move || crate::util::copy_text(&s.me.get_untracked().map(|u| u.username).unwrap_or_default()))),
         ];
         s.open_menu(&e, items);
     };
@@ -511,13 +517,13 @@ fn MeCard() -> impl IntoView {
     };
     let status_line = move || match call.get() {
         Some(ch) => view! {
-            <button class=move || format!("mc-sig {}", super::quality::class(super::quality::own())) title="Connection"
+            <button class=move || format!("mc-sig {}", super::quality::class(super::quality::own())) title=move || t_string!(i18n, sidebar.connection)
                 node_ref=sig on:click=sig_click><Icon name="signal" size=12/></button>
-            <a class=move || format!("mc-call {}", super::quality::class(super::quality::own())) class:connecting=connecting href="#" title="Go to the call"
+            <a class=move || format!("mc-call {}", super::quality::class(super::quality::own())) class:connecting=connecting href="#" title=move || t_string!(i18n, sidebar.go_to_call)
                 on:click=move |e| { e.prevent_default(); e.stop_propagation(); open_channel(ch); }>
-                {move || if connecting() { "Connecting…".to_string() } else { room() }}
+                {move || if connecting() { t_string!(i18n, shell.connecting).to_string() } else { room() }}
             </a>
-            {move || (!connecting()).then(|| format!(" · {}", if deaf() { "deafened".to_string() } else if muted() { "muted".to_string() } else { elapsed() }))}
+            {move || (!connecting()).then(|| format!(" · {}", if deaf() { t_string!(i18n, sidebar.deafened).to_string() } else if muted() { t_string!(i18n, sidebar.muted).to_string() } else { elapsed() }))}
         }
         .into_any(),
         None => view! { {move || s.status_text(me(), s.nav.get().space).unwrap_or_else(|| super::status_label(s.my_status.get()).to_string())} }.into_any(),
@@ -532,13 +538,13 @@ fn MeCard() -> impl IntoView {
     };
     let mic = move || view! {
         <button class="mc-btn has-menu" on:contextmenu=ctx("mic") class:on=move || in_call() && !muted() class:off=muted
-            title=move || if muted() { "Unmute (Ctrl+Shift+M)" } else { "Mute (Ctrl+Shift+M)" } on:click=|_| voice::toggle_mute()>
+            title=move || if muted() { t_string!(i18n, sidebar.unmute_tip) } else { t_string!(i18n, sidebar.mute_tip) } on:click=|_| voice::toggle_mute()>
             {move || view! { <Icon name=if muted() { "mic-off" } else { "mic" } size=18/> }}
         </button>
     };
     let head = move || view! {
         <button class="mc-btn has-menu" on:contextmenu=ctx("head") class:on=move || in_call() && !deaf() class:off=deaf
-            title=move || if deaf() { "Undeafen (Ctrl+Shift+D)" } else { "Deafen (Ctrl+Shift+D)" } on:click=|_| voice::toggle_deafen()>
+            title=move || if deaf() { t_string!(i18n, sidebar.undeafen_tip) } else { t_string!(i18n, sidebar.deafen_tip) } on:click=|_| voice::toggle_deafen()>
             {move || view! { <Icon name=if deaf() { "headphones-off" } else { "headphones" } size=18/> }}
         </button>
     };
@@ -556,21 +562,21 @@ fn MeCard() -> impl IntoView {
                 </div>
                 <span class="mc-r1" inert=in_call>{mic()}</span>
                 <span class="mc-r1" inert=in_call>{head()}</span>
-                <button class="mc-btn" title="User settings (Ctrl+,)" on:click=move |_| s.modal.set(Some(Modal::UserSettings))><Icon name="gear" size=18/></button>
+                <button class="mc-btn" title=move || t_string!(i18n, sidebar.user_settings) on:click=move |_| s.modal.set(Some(Modal::UserSettings))><Icon name="gear" size=18/></button>
             </div>
             <div class="mc-row2" inert=move || !in_call()>
                 <div>
                     <span style="--i:0">{mic()}</span>
                     <span style="--i:1">{head()}</span>
                     <span style="--i:2">
-                        <button class="mc-btn soft has-menu" on:contextmenu=ctx("cam") class:on=cam title=move || if cam() { "Turn camera off" } else { "Turn camera on" }
+                        <button class="mc-btn soft has-menu" on:contextmenu=ctx("cam") class:on=cam title=move || if cam() { t_string!(i18n, sidebar.cam_off) } else { t_string!(i18n, sidebar.cam_on) }
                             on:click=|_| voice::toggle_camera()><Icon name="video" size=18/></button>
                     </span>
                     <span style="--i:3">
                         <super::share::ShareButton class="mc-btn soft" size=18/>
                     </span>
                     <span style="--i:4">
-                        <button class="mc-btn leave" title="Leave the call" on:click=|_| voice::leave()><Icon name="hangup" size=18/></button>
+                        <button class="mc-btn leave" title=move || t_string!(i18n, sidebar.leave_call) on:click=|_| voice::leave()><Icon name="hangup" size=18/></button>
                     </span>
                 </div>
             </div>

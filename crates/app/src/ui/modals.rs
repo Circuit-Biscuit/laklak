@@ -1118,8 +1118,7 @@ fn ThreadBrowser(channel: Id) -> impl IntoView {
                             <Icon name="thread"/>
                             <div class="grow">
                                 <div class="thread-name">{t.name.clone()}</div>
-                                <div class="muted small">{format!("{} message{} · started by {} · active {}", count, if count == 1 { "" } else { "s" },
-                                    s.name(owner, space), util::timestamp(laklak_proto::id_time(when)))}</div>
+                                <div class="muted small">{util::plural(crate::i18n::current(), "plural.thread_line", count as usize, &[("name", &s.name(owner, space)), ("when", &util::timestamp(laklak_proto::id_time(when)))])}</div>
                             </div>
                         </div>
                     }

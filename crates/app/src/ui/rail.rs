@@ -5,16 +5,18 @@ use laklak_proto::{Id, Space};
 
 use super::icons::{Icon, Logo};
 use super::{Avatar, menu};
+use crate::i18n::{t_string, use_i18n};
 use crate::store::{Modal, open_channel, open_space, store};
 use crate::{api, util};
 
 #[component]
 pub fn Rail() -> impl IntoView {
     let s = store();
+    let i18n = use_i18n();
     let home_active = move || s.nav.get().space.is_none();
     view! {
         <nav class="rail">
-            <div class="rail-item" class:active=home_active title="Direct Messages">
+            <div class="rail-item" class:active=home_active title=move || t_string!(i18n, rail.dms)>
                 <span class="pill"></span>
                 <button class="rail-btn rail-home" on:click=move |_| {
                     util::storage_remove("laklak.space");
@@ -41,7 +43,7 @@ pub fn Rail() -> impl IntoView {
                 <SpaceButton space=sp/>
             </For>
             <div class="rail-item">
-                <button class="rail-btn add" title="Add a space" on:click=move |_| s.modal.set(Some(Modal::CreateSpace))>
+                <button class="rail-btn add" title=move || t_string!(i18n, rail.add_space) on:click=move |_| s.modal.set(Some(Modal::CreateSpace))>
                     <Icon name="plus" size=24/>
                 </button>
             </div>
