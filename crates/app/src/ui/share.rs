@@ -90,12 +90,13 @@ fn ShareMenu(x: f64, bottom: f64, open: RwSignal<Option<(f64, f64)>>) -> impl In
     };
     let watching = move || s.call.with(|c| c.channel).map(|ch| voice::watchers(ch, s.me_id())).unwrap_or(0);
     let row = move |name: String, p: StreamPrefs| {
-        let active = same(&p, &cur());
+        let q = p.clone();
+        let on = Memo::new(move |_| same(&q, &cur()));
         let line = preset_line(p.height, p.fps);
         view! {
-            <button class="pm-item" class:active=active on:click=move |_| pick(p.clone())>
+            <button class="pm-item" class:active=on on:click=move |_| pick(p.clone())>
                 <span class="pm-text"><b class="ellipsis">{name}</b><span class="ellipsis">{line}</span></span>
-                {active.then(|| view! { <span class="pm-check"><Icon name="check" size=16/></span> })}
+                {move || on.get().then(|| view! { <span class="pm-check"><Icon name="check" size=16/></span> })}
             </button>
         }
     };
