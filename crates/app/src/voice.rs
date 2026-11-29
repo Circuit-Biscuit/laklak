@@ -251,7 +251,11 @@ pub fn init() {
                     s.call.update(|c| c.popped = None);
                 }
             }
-            JsEvent::Warn { code, detail } => s.toast(crate::i18n::text(&format!("glue.{code}"), &[("detail", &detail)]), true),
+            JsEvent::Warn { code, detail } => {
+                let key = format!("glue.{code}");
+                let key = if laklak_proto::i18n::text("en", &key, &[]).is_some() { key } else { "glue.join_failed".into() };
+                s.toast(crate::i18n::text(&key, &[("detail", &detail)]), true)
+            }
             JsEvent::ScreenEnded => {
                 s.call.update(|c| c.screen = false);
                 push_state();

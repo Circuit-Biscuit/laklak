@@ -144,7 +144,10 @@ pub fn error_text(lang: &str, status: u16, parsed: Option<&ApiError>) -> String 
 async fn parse<R: DeserializeOwned>(resp: Response) -> Result<R, Error> {
     let text = JsFuture::from(resp.text().map_err(js_err)?).await.map_err(js_err)?.as_string().unwrap_or_default();
     let text = if text.is_empty() { "null" } else { &text };
-    serde_json::from_str(text).map_err(|_| Error { status: 0, message: error_text(crate::i18n::current(), 0, None), code: None })
+    serde_json::from_str(text).map_err(|e| {
+        web_sys::console::warn_1(&format!("bad response body: {e}").into());
+        Error { status: 0, message: error_text(crate::i18n::current(), 0, None), code: None }
+    })
 }
 
 pub async fn get<R: DeserializeOwned>(path: &str) -> Result<R, Error> {

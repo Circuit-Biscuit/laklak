@@ -29,8 +29,8 @@ pub enum Sound {
     Watching,
 }
 
-/// Message sounds to pick from in Settings › Notifications: (id, label).
-pub const MESSAGE_SOUNDS: [(&str, &str); 4] = [("chime", "Chime"), ("pop", "Pop"), ("soft", "Soft"), ("ping", "Ping")];
+/// Message sounds to pick from in Settings › Notifications (labels: `settings.sound.<id>`).
+pub const MESSAGE_SOUNDS: [&str; 4] = ["chime", "pop", "soft", "ping"];
 
 pub fn play(s: Sound, enabled: bool) {
     if !enabled {

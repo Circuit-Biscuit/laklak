@@ -144,7 +144,7 @@ pub fn WordGame(space: Option<Id>) -> impl IntoView {
                 Err(e) => {
                     shake.set(true);
                     set_timeout(move || shake.set(false), std::time::Duration::from_millis(500));
-                    let m = e.message.trim_start_matches("hard mode: ");
+                    let m = e.message;
                     let mut c = m.chars();
                     say(c.next().map(|f| crate::i18n::upper(&f.to_string(), crate::i18n::current()) + c.as_str()).unwrap_or_default());
                 }

@@ -4,7 +4,7 @@
 use leptos::prelude::*;
 use wasm_bindgen::JsCast;
 
-use super::call::PRESETS;
+use super::call::{PRESETS, PRESET_KEYS};
 use super::icons::Icon;
 use crate::i18n::{self, text, upper, t, use_i18n};
 use crate::store::{MenuItem, Modal, StreamPrefs, store};
@@ -19,16 +19,6 @@ pub fn preset_line(height: u32, fps: u32) -> String {
 /// The name of a saved preset: "My 1440p".
 fn custom_name(p: &StreamPrefs) -> String {
     if p.height == 0 { text("share.my_source", &[]) } else { text("share.my_height", &[("height", &p.height.to_string())]) }
-}
-
-/// The built-in presets' names (from `call::PRESETS`, English) in the language shown now.
-fn preset_name(name: &str) -> String {
-    match name {
-        "Text & detail" => text("share.preset_text", &[]),
-        "Smooth gaming" => text("share.preset_game", &[]),
-        "Low bandwidth" => text("share.preset_low", &[]),
-        other => other.to_string(),
-    }
 }
 
 /// The same look and feel, whatever the sound switch says.
@@ -108,8 +98,8 @@ fn ShareMenu(style: String, open: RwSignal<Option<String>>) -> impl IntoView {
             style=style>
             <div class="pm-head share-head"><b>{t!(i18n, share.your_stream)}</b><span class="live">{move || upper(&text("share.live", &[]), i18n::current())}</span>
                 <span class="grow"></span>{move || text("share.watching", &[("count", &watching().to_string())])}</div>
-            {PRESETS.iter().map(|&(name, _, height, fps, motion)| {
-                row(Box::new(move || preset_name(name)), StreamPrefs { height, fps, motion, kbps: 0, audio: true })
+            {PRESETS.iter().zip(PRESET_KEYS).map(|(&(height, fps, motion), key)| {
+                row(Box::new(move || text(&format!("call.preset.{key}.name"), &[])), StreamPrefs { height, fps, motion, kbps: 0, audio: true })
             }).collect_view()}
             {move || s.settings.with(|st| st.share_presets.clone()).into_iter().map(|p| {
                 let gone = p.clone();

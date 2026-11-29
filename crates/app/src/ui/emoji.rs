@@ -42,7 +42,7 @@ pub fn open_picker_at(cx: i32, cy: i32, on_pick: impl Fn(String) + Send + Sync +
 }
 
 /// (group, icon, locale key `emoji.group.<name>`).
-const GROUPS: [(emojis::Group, &str, &str); 9] = [
+pub(super) const GROUPS: [(emojis::Group, &str, &str); 9] = [
     (emojis::Group::SmileysAndEmotion, "😀", "smileys"),
     (emojis::Group::PeopleAndBody, "👋", "people"),
     (emojis::Group::AnimalsAndNature, "🐻", "nature"),

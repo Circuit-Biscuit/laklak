@@ -1,9 +1,6 @@
 {
   "lang": {
     "device": "Device language",
-    "tr": "Türkçe",
-    "en": "English",
-    "de": "Deutsch (beta)",
     "title": "Language",
     "note": "Laklak's language. Messages you write and channel names stay as they are.",
     "current": "Currently: {{ name }}",
@@ -355,10 +352,7 @@
     "no_sound": "This share started without sound.",
     "again": "Share again with sound",
     "more": "Resolution, frame rate, bitrate…",
-    "stop": "Stop sharing",
-    "preset_text": "Text & detail",
-    "preset_game": "Smooth gaming",
-    "preset_low": "Low bandwidth"
+    "stop": "Stop sharing"
   },
   "volume": {
     "in_call": "In your call",
@@ -1069,6 +1063,9 @@
       "dismiss": "Dismiss",
       "delete_message": "Delete message",
       "suspend": "Suspend author",
+      "res_dismissed": "Dismissed",
+      "res_deleted": "Message deleted",
+      "res_suspended": "Author suspended",
       "suspended": "Suspended accounts",
       "lift": "Lift suspension",
       "resolved": "Resolved",
@@ -1389,7 +1386,7 @@
     },
     "perm": {
       "administrator_hint": "Every permission, and every channel. Hand it out with care.",
-      "view_channel_hint": "See channels and read their messages. Turn it off in a channel to make it private.",
+      "view_channels_hint": "See channels and read their messages. Turn it off in a channel to make it private.",
       "manage_space_hint": "Rename the space, change its icon, see and revoke everyone's invites.",
       "manage_roles_hint": "Create, edit and hand out roles below their own highest role.",
       "manage_channels_hint": "Create, edit, reorder and delete channels and categories.",

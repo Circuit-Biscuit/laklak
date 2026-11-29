@@ -122,7 +122,7 @@ mod tests {
 
     #[test]
     fn text_basic() {
-        assert_eq!(text("tr", "lang.tr", &[]), Some("Türkçe".to_string()));
+        assert_eq!(text("tr", "lang.in_tr", &[]), Some("Türkçe".to_string()));
     }
 
     #[test]

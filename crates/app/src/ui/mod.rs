@@ -21,6 +21,9 @@ mod sidebar;
 mod volume;
 mod word;
 
+#[cfg(test)]
+mod locale_keys;
+
 use leptos::ev;
 use leptos::prelude::*;
 use laklak_proto::{ChannelKind, Id, Status};

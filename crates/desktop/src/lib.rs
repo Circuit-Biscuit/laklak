@@ -4,6 +4,7 @@
 //! the taskbar and tray, global keybinds, starting with the computer, one running instance, a window that
 //! remembers its size. On Android the same commands exist; the desktop-only ones quietly do nothing.
 
+#[cfg(desktop)]
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 

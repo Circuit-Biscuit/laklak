@@ -32,32 +32,6 @@ impl<F: Fn() -> String> Txt for F {
     }
 }
 
-/// The locale key stem of a permission (`settings.perm.<stem>` and `_hint`).
-fn perm_key(f: u64) -> &'static str {
-    match f {
-        perm::ADMINISTRATOR => "administrator",
-        perm::VIEW_CHANNEL => "view_channel",
-        perm::MANAGE_SPACE => "manage_space",
-        perm::MANAGE_ROLES => "manage_roles",
-        perm::MANAGE_CHANNELS => "manage_channels",
-        perm::CREATE_INVITES => "create_invites",
-        perm::MANAGE_NICKNAMES => "manage_nicknames",
-        perm::KICK_MEMBERS => "kick_members",
-        perm::BAN_MEMBERS => "ban_members",
-        perm::SEND_MESSAGES => "send_messages",
-        perm::ATTACH_FILES => "attach_files",
-        perm::ADD_REACTIONS => "add_reactions",
-        perm::CREATE_THREADS => "create_threads",
-        perm::MENTION_EVERYONE => "mention_everyone",
-        perm::MANAGE_MESSAGES => "manage_messages",
-        perm::MANAGE_THREADS => "manage_threads",
-        perm::CONNECT => "connect",
-        perm::MUTE_MEMBERS => "mute_members",
-        perm::MOVE_MEMBERS => "move_members",
-        _ => "",
-    }
-}
-
 /// The apps' privacy policy (Google Play wants it reachable from inside the app).
 const PRIVACY_URL: &str = "https://circuit-biscuit.com/privacy/laklak/";
 
@@ -457,7 +431,7 @@ fn ReportsTab() -> impl IntoView {
                     <h3>{move || tx("settings.reports.resolved")}</h3>
                     {done.into_iter().map(|r| view! {
                         <div class="report-done muted small">
-                            {let r = r.clone(); move || i18n::text("settings.reports.done_line", &[("time", &util::long_time(r.resolved_at.unwrap_or_default())), ("resolution", &r.resolution.clone().unwrap_or_default()), ("content", &r.content.chars().take(80).collect::<String>()), ("author", &name(r.author_id))])}
+                            {let r = r.clone(); move || i18n::text("settings.reports.done_line", &[("time", &util::long_time(r.resolved_at.unwrap_or_default())), ("resolution", &resolution_label(r.resolution.as_deref().unwrap_or_default())), ("content", &r.content.chars().take(80).collect::<String>()), ("author", &name(r.author_id))])}
                         </div>
                     }).collect_view()}
                 })}
@@ -736,10 +710,10 @@ pub fn gradient(id: &str) -> Option<&'static Gradient> {
 }
 
 /// Names shown: `settings.base.<id>`.
-const BASE_THEMES: [&str; 4] = ["light", "dark", "darker", "midnight"];
+pub(super) const BASE_THEMES: [&str; 4] = ["light", "dark", "darker", "midnight"];
 
 /// (value, name, swatch); the empty value is the default blurple. Names shown: `settings.accent.<name>`.
-const ACCENTS: [(&str, &str, &str); 9] = [
+pub(super) const ACCENTS: [(&str, &str, &str); 9] = [
     ("", "blurple", "#5d68ec"),
     ("#23a55a", "green", "#23a55a"),
     ("#13a8a0", "teal", "#13a8a0"),
@@ -752,7 +726,7 @@ const ACCENTS: [(&str, &str, &str); 9] = [
 ];
 
 /// Names match `APP_ICONS` in glue.js; shown as `settings.icon.<id>`.
-const APP_ICONS: [&str; 10] = ["classic", "midnight", "snow", "sunset", "ocean", "forest", "candy", "gold", "crimson", "mint"];
+pub(super) const APP_ICONS: [&str; 10] = ["classic", "midnight", "snow", "sunset", "ocean", "forest", "candy", "gold", "crimson", "mint"];
 
 /// A settings row with a label, a hint and a switch on the right.
 pub(super) fn switch(
@@ -921,7 +895,7 @@ fn NotificationsTab() -> impl IntoView {
         {switch(|| tx("settings.notif.sounds"), || tx("settings.notif.sounds_hint"),
             move || st.with(|x| x.sounds), move |on| s.update_settings(|x| x.sounds = on))}
         <div class="tile-row">
-            {sound::MESSAGE_SOUNDS.into_iter().map(|(id, _)| view! {
+            {sound::MESSAGE_SOUNDS.into_iter().map(|id| view! {
                 <button class="btn sound-pick" class:active=move || st.with(|x| x.message_sound == id)
                     on:click=move |_| { s.update_settings(|x| x.message_sound = id.into()); sound::preview_message(id); }>
                     <Icon name="bell" size=16/>{move || tx(&format!("settings.sound.{id}"))}
@@ -965,7 +939,7 @@ fn KeybindsTab() -> impl IntoView {
                 <div class="keybind-row">
                     <label class="grow">{move || tx("settings.keys.action")}
                         <select on:change=move |e| { let v = event_target_value(&e); save(Box::new(move |k| if let Some(b) = k.get_mut(i) { b.action = v })) }>
-                            {desktop::KEYBIND_ACTIONS.into_iter().filter(|(id, _)| *id != "toggle_window" || desktop::is_desktop()).map(|(id, _)| view! {
+                            {desktop::KEYBIND_ACTIONS.into_iter().filter(|id| *id != "toggle_window" || desktop::is_desktop()).map(|id| view! {
                                 <option value=id selected=action == id>{move || tx(&format!("settings.keys.{id}"))}</option>
                             }).collect_view()}
                             {prefs.with_untracked(|p| p.presets.clone()).into_iter().map(|p| {
@@ -1744,7 +1718,7 @@ fn RoleEditor(space: Id, role: Option<Id>, editing: RwSignal<Option<Option<Id>>>
                                 <label class="switch-row" class:off-limits=move || f & !mine() != 0>
                                     <div class="grow">
                                         <div class="switch-label">{move || tx(&format!("perm.{}", perm::key(f)))}</div>
-                                        <div class="muted small">{move || tx(&format!("settings.perm.{}_hint", perm_key(f)))}</div>
+                                        <div class="muted small">{move || tx(&format!("settings.perm.{}_hint", perm::key(f)))}</div>
                                     </div>
                                     <input type="checkbox" class="switch" prop:checked=move || perms.get() & f != 0
                                         disabled=move || f & !mine() != 0
@@ -1910,7 +1884,7 @@ pub fn ChannelPermissions(channel: Id) -> impl IntoView {
                         <div class="perm-row" class:off-limits=off_limits>
                             <div class="grow">
                                 <div class="switch-label">{move || tx(&format!("perm.{}", perm::key(f)))}</div>
-                                <div class="muted small">{move || tx(&format!("settings.perm.{}_hint", perm_key(f)))}</div>
+                                <div class="muted small">{move || tx(&format!("settings.perm.{}_hint", perm::key(f)))}</div>
                             </div>
                             <div class="tri">
                                 <button class="deny" title=move || tx("settings.chan.deny") class:active=move || state() == -1 disabled=off_limits on:click=move |_| pick(-1)><Icon name="x" size=16/></button>
@@ -1929,4 +1903,10 @@ pub fn ChannelPermissions(channel: Id) -> impl IntoView {
 /// "Add …" pickers go back to their prompt after a choice (the list under them changes).
 fn reset_picker(e: &leptos::ev::Event) {
     event_target::<web_sys::HtmlSelectElement>(e).set_value("");
+}
+
+/// A report's outcome as the server records it (`dismissed`, `deleted`, `suspended`), in the language shown; anything else stays as is.
+fn resolution_label(raw: &str) -> String {
+    let key = format!("settings.reports.res_{raw}");
+    laklak_proto::i18n::text("en", &key, &[]).map_or_else(|| raw.to_string(), |_| i18n::text(&key, &[]))
 }

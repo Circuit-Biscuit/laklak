@@ -305,13 +305,8 @@ fn auto_kbps(height: u32, fps: u32) -> u32 {
     (h * h * 16.0 / 9.0 * f64::from(fps) * 0.1 / 1000.0).clamp(1000.0, 15000.0) as u32
 }
 
-/// (name, what it's for, height, fps, keep motion smooth)
-pub(super) const PRESETS: [(&str, &str, u32, u32, bool); 3] = [
-    ("Text & detail", "1080p at 15 fps. Code, documents and slides stay crisp.", 1080, 15, false),
-    ("Smooth gaming", "720p at 60 fps. Games and videos.", 720, 60, true),
-    ("Low bandwidth", "720p at 30 fps. When your upload is slow.", 720, 30, false),
-];
-/// The locale key of each preset's name and description (`call.preset.<key>.name` / `.what`), in `PRESETS` order.
+/// (height, fps, keep motion smooth); names and descriptions are `call.preset.<key>.*`, in `PRESET_KEYS` order.
+pub(super) const PRESETS: [(u32, u32, bool); 3] = [(1080, 15, false), (720, 60, true), (720, 30, false)];
 pub(super) const PRESET_KEYS: [&str; 3] = ["text", "gaming", "low"];
 const HEIGHTS: [u32; 5] = [480, 720, 1080, 1440, 0];
 const RATES: [u32; 4] = [5, 15, 30, 60];
@@ -352,7 +347,7 @@ pub fn GoLive() -> impl IntoView {
         <h2>{move || tt(if live() { "call.golive.stream_settings" } else { "call.golive.share_screen" }, &[])}</h2>
         <p class="modal-text">{move || tt(if live() { "call.golive.note_live" } else { "call.golive.note" }, &[])}</p>
         <div class="choice-row golive-presets">
-            {PRESETS.iter().zip(PRESET_KEYS).map(|(&(_, _, h, fps, motion), key)| view! {
+            {PRESETS.iter().zip(PRESET_KEYS).map(|(&(h, fps, motion), key)| view! {
                 <button class="choice" class:active=move || { let x = p(); x.height == h && x.fps == fps && x.motion == motion && x.kbps == 0 }
                     on:click=move |_| update(Box::new(move |x| { x.height = h; x.fps = fps; x.motion = motion; x.kbps = 0; }))>
                     <b>{move || tt(&format!("call.preset.{key}.name"), &[])}</b><span class="muted small">{move || tt(&format!("call.preset.{key}.what"), &[])}</span>

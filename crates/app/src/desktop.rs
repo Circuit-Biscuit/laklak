@@ -124,17 +124,9 @@ pub fn open_url(url: &str) {
 
 // ---------------------------------------------------------------- keybinds
 
-/// Actions a custom keybind can run: (id, label). `toggle_window` only exists in the desktop app. Each device
+/// Actions a custom keybind can run (labels: `settings.keys.<id>`). `toggle_window` only exists in the desktop app. Each device
 /// preset adds "preset:<id>" (`crate::presets`).
-pub const KEYBIND_ACTIONS: [(&str, &str); 7] = [
-    ("toggle_mute", "Toggle mute"),
-    ("toggle_deafen", "Toggle deafen"),
-    ("toggle_camera", "Toggle camera"),
-    ("toggle_screen", "Toggle screen share"),
-    ("leave_call", "Leave call"),
-    ("toggle_window", "Show / hide Laklak"),
-    ("next_preset", "Next device preset"),
-];
+pub const KEYBIND_ACTIONS: [&str; 7] = ["toggle_mute", "toggle_deafen", "toggle_camera", "toggle_screen", "leave_call", "toggle_window", "next_preset"];
 
 pub fn run_keybind(action: &str, down: bool) {
     if action == "ptt" {
