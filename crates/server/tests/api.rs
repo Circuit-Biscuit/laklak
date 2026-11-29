@@ -1843,3 +1843,28 @@ async fn search_folds_turkish_i() {
     }
     let _ = std::fs::remove_dir_all(data);
 }
+
+/// A database that already holds messages (migrations 0001-0015) upgrades to 0016 and searches folded.
+#[tokio::test]
+async fn fold_migration_upgrades_existing_messages() {
+    use sqlx::{sqlite::{SqliteConnectOptions, SqlitePoolOptions}, Executor};
+    let opts = SqliteConnectOptions::new().filename(":memory:").foreign_keys(false);
+    let db = SqlitePoolOptions::new().max_connections(1).connect_with(opts).await.unwrap();
+    let m = sqlx::migrate!("../server/migrations");
+    let apply = |lo: i64, hi: i64| {
+        let db = db.clone();
+        let sqls: Vec<_> = m.iter().filter(|x| x.version > lo && x.version <= hi).map(|x| x.sql.clone()).collect();
+        async move { for s in sqls { db.execute(sqlx::raw_sql(s)).await.unwrap(); } }
+    };
+    apply(0, 15).await;
+    for (id, c) in [(1, "kırmızı araba"), (2, "plain english")] {
+        sqlx::query("INSERT INTO messages (id, channel_id, author_id, content) VALUES (?, 1, 1, ?)").bind(id).bind(c).execute(&db).await.unwrap();
+    }
+    apply(15, 16).await;
+    let find = |q: &'static str| {
+        let db = db.clone();
+        async move { sqlx::query_scalar::<_, i64>("SELECT rowid FROM messages_fts WHERE messages_fts MATCH ?").bind(q).fetch_all(&db).await.unwrap() }
+    };
+    assert_eq!(find("\"kirmizi\"*").await, [1]);
+    assert_eq!(find("\"english\"*").await, [2]);
+}
