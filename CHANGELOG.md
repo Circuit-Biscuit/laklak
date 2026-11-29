@@ -12,6 +12,10 @@
   profile photos (for people who share a space or a DM with them; an empty list for people they blocked), `PATCH /api/me`
   takes `photos` (upload ids in order, at most 5, JPG/PNG/WebP/GIF up to 8 MB) and `ServerInfo.photos` tells apps the
   server has them. Removed photos go to the uploads clean-up like replaced avatars.
+- **Photo reports:** `POST /api/users/{id}/photos/{photo}/report` (same body as a message report) files a report with
+  `photo: true` and the photo's upload id as `message_id`; `Report.photo_url` is set while the photo is still on the
+  profile. Resolving it with `delete` removes just that photo (resolution `photo_removed`). Admin apps before 0.15 show
+  it as an empty message report whose Delete removes the photo.
 
 ## [0.14.0] — 2026-11-29
 

@@ -468,6 +468,7 @@ pub async fn build(cfg: Config) -> anyhow::Result<(Router, St)> {
         .route("/api/reports/{id}/resolve", post(moderation::resolve))
         .route("/api/users/{id}/suspended", put(moderation::set_suspended))
         .route("/api/users/{id}/photos", get(photos::list))
+        .route("/api/users/{id}/photos/{photo}/report", post(moderation::report_photo))
         .route("/api/me/2fa/setup", post(totp::setup))
         .route("/api/me/2fa/enable", post(totp::enable))
         .route("/api/me/2fa/disable", post(totp::disable))

@@ -1667,6 +1667,55 @@ async fn profile_photos() {
 }
 
 #[tokio::test]
+async fn photo_reports() {
+    let (app, st, data) = open_server().await;
+    let (ta, _) = signup(&app, "alice", "Alice").await; // first account: server admin
+    let (tb, bob) = signup(&app, "bob", "Bob").await;
+    let (tc, _) = signup(&app, "carol", "Carol").await;
+    let (td, _) = signup(&app, "dave", "Dave").await;
+    // alice's space; bob and carol join; dave shares nothing
+    let (_, space) = call(&app, "POST", "/api/spaces", Some(&ta), Some(json!({"name": "Home"}))).await;
+    let sid = space["id"].as_i64().unwrap();
+    let (_, inv) = call(&app, "POST", &format!("/api/spaces/{sid}/invites"), Some(&ta), Some(json!({}))).await;
+    for t in [&tb, &tc] {
+        call(&app, "POST", &format!("/api/invites/{}", inv["code"].as_str().unwrap()), Some(t), None).await;
+    }
+    let (p0, p1) = (upload_png(&app, &tb).await, upload_png(&app, &tb).await);
+    assert_eq!(call(&app, "PATCH", "/api/me", Some(&tb), Some(json!({"photos": [p0, p1]}))).await.0, StatusCode::OK);
+    let report = |t: String, photo: Id| { let app = app.clone(); async move {
+        call(&app, "POST", &format!("/api/users/{bob}/photos/{photo}/report"), Some(&t), Some(json!({"reason": "spam"}))).await } };
+    assert_eq!(report(tc.clone(), p0).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(report(tc.clone(), p0).await.0, StatusCode::NO_CONTENT, "again: still one report");
+    assert_eq!(report(tb.clone(), p0).await.1["code"], "report_own_photo");
+    let a1 = upload_png(&app, &ta).await;
+    assert_eq!(report(tc.clone(), a1).await.1["code"], "photo_not_found");
+    assert_eq!(report(td.clone(), p0).await.1["code"], "user_not_found");
+    let open = |list: &Value| list["reports"].as_array().unwrap().iter().filter(|r| r["resolved_at"].is_null()).cloned().collect::<Vec<Value>>();
+    let (_, list) = call(&app, "GET", "/api/reports", Some(&ta), None).await;
+    assert_eq!(open(&list).len(), 1);
+    let r = &open(&list)[0];
+    assert_eq!((r["photo"].clone(), r["message_id"].clone(), r["message_exists"].clone(), r["author_id"].clone()), (json!(true), json!(p0), json!(true), json!(bob)));
+    assert!(r["photo_url"].as_str().unwrap().starts_with("/files/"));
+    let rid = r["id"].as_i64().unwrap();
+    assert_eq!(call(&app, "POST", &format!("/api/reports/{rid}/resolve"), Some(&ta), Some(json!({"action": "delete"}))).await.0, StatusCode::NO_CONTENT);
+    let (_, v) = call(&app, "GET", &format!("/api/users/{bob}/photos"), Some(&tc), None).await;
+    assert_eq!(v.as_array().unwrap().iter().map(|x| x["id"].as_i64().unwrap()).collect::<Vec<_>>(), [p1], "only that photo goes");
+    let used: i64 = sqlx::query_scalar("SELECT used FROM uploads WHERE id = ?").bind(p0).fetch_one(&st.db).await.unwrap();
+    assert_eq!(used, 0);
+    // The owner removed it before an admin looked.
+    assert_eq!(report(tc.clone(), p1).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(call(&app, "PATCH", "/api/me", Some(&tb), Some(json!({"photos": []}))).await.0, StatusCode::OK);
+    let (_, list) = call(&app, "GET", "/api/reports", Some(&ta), None).await;
+    let r = &open(&list)[0];
+    assert_eq!((r["message_exists"].clone(), r["photo_url"].clone()), (json!(false), Value::Null));
+    let rid = r["id"].as_i64().unwrap();
+    assert_eq!(call(&app, "POST", &format!("/api/reports/{rid}/resolve"), Some(&ta), Some(json!({"action": "delete"}))).await.0, StatusCode::NO_CONTENT);
+    let (_, list) = call(&app, "GET", "/api/reports", Some(&ta), None).await;
+    assert!(list["reports"].as_array().unwrap().iter().all(|r| r["resolution"] == "photo_removed"));
+    std::fs::remove_dir_all(data).ok();
+}
+
+#[tokio::test]
 async fn track_c_helpers() {
     let (app, _st, data) = open_server().await;
     let (ta, _) = signup(&app, "alice", "Alice").await;

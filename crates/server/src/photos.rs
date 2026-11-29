@@ -6,7 +6,7 @@ use axum::extract::{Path, State};
 use laklak_proto::{Id, MAX_PHOTO_BYTES, MAX_PHOTOS, Photo};
 
 use crate::auth::Auth;
-use crate::{R, St, bad, db, not_found};
+use crate::{R, St, auth, bad, db, not_found};
 
 /// `viewer` may see `user`'s profile: themself, or they share a space or a DM (as `db::user_audience`).
 pub async fn can_see(st: &St, viewer: Id, user: Id) -> R<bool> {
@@ -102,5 +102,19 @@ pub async fn set(st: &St, me: Id, ids: &[Id]) -> R<()> {
         sqlx::query("UPDATE uploads SET used = 0, created_at = 0 WHERE id = ?").bind(id).execute(&mut *tx).await?;
     }
     tx.commit().await?;
+    Ok(())
+}
+
+/// Take one photo off `user`'s profile (a resolved report) and let the GC have it.
+pub async fn remove(st: &St, user: Id, photo: Id) -> R<()> {
+    let gone = sqlx::query("DELETE FROM profile_photos WHERE user_id = ? AND upload_id = ?")
+        .bind(user)
+        .bind(photo)
+        .execute(&st.db)
+        .await?
+        .rows_affected();
+    if gone > 0 {
+        auth::release_upload(st, Some(photo)).await?;
+    }
     Ok(())
 }

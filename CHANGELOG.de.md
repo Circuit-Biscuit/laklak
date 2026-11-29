@@ -15,6 +15,10 @@
   hat), `PATCH /api/me` nimmt `photos` (Upload-IDs in Reihenfolge, höchstens 5, JPG/PNG/WebP/GIF bis 8 MB), und
   `ServerInfo.photos` sagt den Apps, dass der Server Fotos kann. Entfernte Fotos gehen wie ersetzte Avatare an die
   Upload-Bereinigung.
+- **Fotomeldungen:** `POST /api/users/{id}/photos/{photo}/report` (Body wie bei einer Nachrichtenmeldung) legt eine
+  Meldung mit `photo: true` und der Upload-ID des Fotos als `message_id` an; `Report.photo_url` ist gesetzt, solange das
+  Foto noch im Profil ist. Mit `delete` erledigt, wird genau dieses Foto entfernt (Erledigung `photo_removed`).
+  Admin-Apps vor 0.15 zeigen sie als leere Nachrichtenmeldung, deren Löschen das Foto entfernt.
 
 ## [0.14.0] — 2026-11-29
 

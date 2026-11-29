@@ -14,6 +14,10 @@
   engellediği kişilere boş liste), `PATCH /api/me` `photos` alır (sıralı yükleme kimlikleri, en fazla 5, 8 MB'a kadar
   JPG/PNG/WebP/GIF) ve `ServerInfo.photos` uygulamalara sunucuda fotoğraf olduğunu söyler. Kaldırılan fotoğraflar,
   değiştirilen avatarlar gibi yükleme temizliğine gider.
+- **Fotoğraf şikayetleri:** `POST /api/users/{id}/photos/{photo}/report` (gövdesi mesaj şikayetindekiyle aynı),
+  `photo: true` olan ve fotoğrafın yükleme kimliğini `message_id` olarak taşıyan bir şikayet açar; fotoğraf profilde
+  durdukça `Report.photo_url` dolu gelir. `delete` ile çözmek yalnızca o fotoğrafı kaldırır (çözüm `photo_removed`).
+  0.15 öncesi yönetici uygulamaları onu boş bir mesaj şikayeti olarak gösterir; oradaki Sil fotoğrafı kaldırır.
 
 ## [0.14.0] — 2026-11-29
 

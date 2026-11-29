@@ -998,8 +998,15 @@ pub struct Report {
     pub created_at: Millis,
     pub resolved_at: Option<Millis>,
     pub resolved_by: Option<Id>,
-    /// `dismissed`, `deleted` or `suspended`.
+    /// `dismissed`, `deleted`, `suspended` or `photo_removed`.
     pub resolution: Option<String>,
+    /// A profile photo: `message_id` is the photo's upload id, `channel_id` is 0, and `message_exists` means it's
+    /// still on the profile.
+    #[serde(default)]
+    pub photo: bool,
+    /// The photo, while it is still on the profile.
+    #[serde(default)]
+    pub photo_url: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
