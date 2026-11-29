@@ -98,6 +98,13 @@ pub struct Settings {
     pub lang: String,
     /// The language this device last showed (`i18n` keeps it current), for server-side text.
     pub ui_lang: String,
+    // soundboard
+    /// Hear the sounds people play in your calls.
+    pub soundboard_on: bool,
+    /// Their volume in %, 0-100.
+    pub soundboard_volume: u16,
+    /// Sound ids shown first in the soundboard (deleted ones are skipped, not pruned).
+    pub soundboard_favorites: Vec<Id>,
 }
 
 impl Settings {
@@ -174,6 +181,10 @@ impl Default for Settings {
             dm_blocked_spaces: vec![],
             lang: String::new(),
             ui_lang: String::new(),
+            // soundboard
+            soundboard_on: true,
+            soundboard_volume: 60,
+            soundboard_favorites: vec![],
         }
     }
 }
@@ -1687,7 +1698,12 @@ pub fn apply(ev: Event) {
                 crate::desktop::notify(&crate::i18n::text("notify.calling", &[("name", &name)]), &crate::i18n::text("notify.answer", &[]), Some(channel_id));
             }
         }
-        Event::SoundsUpdate { .. } | Event::SoundPlay { .. } => {}
+        Event::SoundsUpdate { space_id, sounds } => s.spaces.update(|v| {
+            if let Some(sp) = v.iter_mut().find(|x| x.id == space_id) {
+                sp.sounds = sounds;
+            }
+        }),
+        Event::SoundPlay { channel_id, user_id, sound } => crate::soundboard::on_play(channel_id, user_id, sound),
         Event::ReportsChanged { open } => {
             if open > s.open_reports.get_untracked() {
                 s.toast(crate::i18n::text("store.reported", &[]), false);

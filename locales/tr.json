@@ -1283,7 +1283,9 @@
       "noise_strong_hint": "Bir yapay zekâ modeli (RNNoise), kimse seni duymadan önce klavye tıklamalarını, fan seslerini, trafiği ve arka plandaki sohbeti ayıklar. Bu cihazda çalışır; hiçbir şey cihazdan çıkmaz.",
       "noise_standard_hint": "Sistemin kendi filtresi: sürekli uğultuyu ve fan sesini hafifletir, fazlasını yapmaz.",
       "noise_off_hint": "Mikrofonun olduğu gibi.",
-      "always_on": "Yankı engelleme ve otomatik ses seviyesi kontrolü her zaman açıktır. Bir değişiklik, içinde olduğun aramaya hemen uygulanır."
+      "always_on": "Yankı engelleme ve otomatik ses seviyesi kontrolü her zaman açıktır. Bir değişiklik, içinde olduğun aramaya hemen uygulanır.",
+      "soundboard": "Ses tahtası",
+      "hear_sounds": "Ses tahtası seslerini duy"
     },
     "devices": {
       "hint": "Giriş yaptığın tüm yerler. Tanımadığın cihazlardan çıkış yap.",
@@ -1317,7 +1319,8 @@
       "revoke": "İptal et",
       "no_bans": "Kimse yasaklı değil.",
       "no_reason": "Sebep belirtilmedi",
-      "unban": "Yasağı kaldır"
+      "unban": "Yasağı kaldır",
+      "sounds": "Sesler"
     },
     "roles": {
       "new_name": "yeni rol",
@@ -1657,6 +1660,28 @@
       "sad_trombone": "Hüzünlü trombon",
       "victory": "Zafer",
       "rimshot": "Ba-dum-tss"
-    }
+    },
+    "title": "Ses tahtası",
+    "volume": "Ses tahtası ses seviyesi",
+    "search": "Ses ara",
+    "playing": "çalıyor · {{ len }}",
+    "wait": "{{ n }} sn bekle",
+    "preview": "Önizle",
+    "preview_tip": "Önizle, yalnızca sen duyarsın",
+    "add": "Ses ekle",
+    "none": "Eşleşen ses yok.",
+    "empty": "Henüz ses yok.",
+    "count": "{{ n }}/{{ max }}",
+    "upload": "Ses yükle",
+    "uploading": "Yükleniyor…",
+    "rules": "MP3, OGG ya da WAV; en fazla 5 saniye ve 1 MB. Daha uzun klipler kesilmez, reddedilir.",
+    "starter_by": "Laklak başlangıç sesi",
+    "play": "Çal: {{ name }}",
+    "delete": "Sil: {{ name }}",
+    "level": "Seviye",
+    "delete_body": "Bu alandaki herkes için silinir. Bu geri alınamaz.",
+    "too_long": "{{ name }} {{ secs }} saniye. Sesler en fazla 5 saniye olabilir: kısalt ve tekrar yükle.",
+    "too_big": "{{ name }} 1 MB'tan büyük.",
+    "bad_type": "{{ name }} çalınabilen bir MP3, OGG ya da WAV dosyası değil."
   }
 }

@@ -1144,6 +1144,12 @@ fn VoiceTab() -> impl IntoView {
             move || s.settings.with(|x| x.auto_watch), move |on| s.update_settings(|x| x.auto_watch = on))}
         {switch(|| tx("settings.voice.stream_alerts"), || tx("settings.voice.stream_alerts_hint"),
             move || s.settings.with(|x| x.stream_alerts), move |on| s.update_settings(|x| x.stream_alerts = on))}
+        <h3>{move || tx("settings.voice.soundboard")}</h3>
+        {switch(|| tx("settings.voice.hear_sounds"), "",
+            move || s.settings.with(|x| x.soundboard_on), move |on| s.update_settings(|x| x.soundboard_on = on))}
+        <div class="switch-label">{move || tx("sounds.volume")}</div>
+        {slider((0, 100, 1), "%", move || s.settings.with(|x| i32::from(x.soundboard_volume)),
+            move |v| s.settings.update(|x| x.soundboard_volume = v as u16), move || s.save_settings())}
         <h3>{move || tx("settings.voice.input_mode")}</h3>
         <label class="check"><input type="radio" name="mode" prop:checked=move || !prefs.with(|p| p.push_to_talk)
             on:change=move |_| set(Box::new(|p| p.push_to_talk = false))/>{move || tx("settings.voice.activity")}</label>

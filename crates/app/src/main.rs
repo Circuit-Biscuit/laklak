@@ -9,6 +9,7 @@ mod i18n;
 mod markdown;
 mod presets;
 mod search;
+mod soundboard;
 mod sound;
 mod store;
 mod ui;

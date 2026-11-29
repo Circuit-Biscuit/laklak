@@ -1283,7 +1283,9 @@
       "noise_strong_hint": "An AI model (RNNoise) takes out keyboard clicks, fans, traffic and background chatter before anyone hears you. It runs on this device; nothing leaves it.",
       "noise_standard_hint": "The system's own filter: takes the edge off steady hum and fan noise, little else.",
       "noise_off_hint": "Your microphone as it is.",
-      "always_on": "Echo cancellation and automatic gain control are always on. A change applies to a call you're in right away."
+      "always_on": "Echo cancellation and automatic gain control are always on. A change applies to a call you're in right away.",
+      "soundboard": "Soundboard",
+      "hear_sounds": "Hear soundboard sounds"
     },
     "devices": {
       "hint": "Everywhere you're signed in. Sign out of any device you don't recognise.",
@@ -1317,7 +1319,8 @@
       "revoke": "Revoke",
       "no_bans": "Nobody is banned.",
       "no_reason": "No reason given",
-      "unban": "Unban"
+      "unban": "Unban",
+      "sounds": "Sounds"
     },
     "roles": {
       "new_name": "new role",
@@ -1657,6 +1660,28 @@
       "sad_trombone": "Sad trombone",
       "victory": "Victory",
       "rimshot": "Ba-dum-tss"
-    }
+    },
+    "title": "Soundboard",
+    "volume": "Soundboard volume",
+    "search": "Search sounds",
+    "playing": "playing · {{ len }}",
+    "wait": "wait {{ n }} s",
+    "preview": "Preview",
+    "preview_tip": "Preview, only you hear it",
+    "add": "Add sound",
+    "none": "No sounds match.",
+    "empty": "No sounds yet.",
+    "count": "{{ n }} of {{ max }}",
+    "upload": "Upload sound",
+    "uploading": "Uploading…",
+    "rules": "MP3, OGG or WAV, up to 5 seconds and 1 MB. Longer clips are refused, not cut.",
+    "starter_by": "Laklak starter",
+    "play": "Play {{ name }}",
+    "delete": "Delete {{ name }}",
+    "level": "Level",
+    "delete_body": "Everyone in this Space loses it. This can't be undone.",
+    "too_long": "{{ name }} is {{ secs }} seconds long. Sounds can be at most 5 seconds: cut it shorter and upload it again.",
+    "too_big": "{{ name }} is larger than 1 MB.",
+    "bad_type": "{{ name }} isn't an MP3, OGG or WAV file that can be played."
   }
 }

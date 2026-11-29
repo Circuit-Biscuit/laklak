@@ -1283,7 +1283,9 @@
       "noise_strong_hint": "Ein KI-Modell (RNNoise) filtert Tastaturklicks, Lüfter, Verkehr und Hintergrundgespräche heraus, bevor dich jemand hört. Es läuft auf diesem Gerät; nichts verlässt es.",
       "noise_standard_hint": "Der Filter des Systems: nimmt gleichmäßigem Brummen und Lüftergeräusch die Schärfe, mehr nicht.",
       "noise_off_hint": "Dein Mikrofon, so wie es ist.",
-      "always_on": "Echo-Unterdrückung und automatische Verstärkungsregelung sind immer an. Änderungen gelten sofort für einen laufenden Anruf."
+      "always_on": "Echo-Unterdrückung und automatische Verstärkungsregelung sind immer an. Änderungen gelten sofort für einen laufenden Anruf.",
+      "soundboard": "Soundboard",
+      "hear_sounds": "Soundboard-Sounds hören"
     },
     "devices": {
       "hint": "Überall, wo du angemeldet bist. Melde dich von Geräten ab, die du nicht kennst.",
@@ -1317,7 +1319,8 @@
       "revoke": "Widerrufen",
       "no_bans": "Niemand ist gebannt.",
       "no_reason": "Kein Grund angegeben",
-      "unban": "Entbannen"
+      "unban": "Entbannen",
+      "sounds": "Sounds"
     },
     "roles": {
       "new_name": "neue Rolle",
@@ -1657,6 +1660,28 @@
       "sad_trombone": "Traurige Posaune",
       "victory": "Sieg",
       "rimshot": "Ba-dum-tss"
-    }
+    },
+    "title": "Soundboard",
+    "volume": "Soundboard-Lautstärke",
+    "search": "Sounds suchen",
+    "playing": "läuft · {{ len }}",
+    "wait": "noch {{ n }} s",
+    "preview": "Vorhören",
+    "preview_tip": "Vorhören, nur du hörst es",
+    "add": "Sound hinzufügen",
+    "none": "Keine passenden Sounds.",
+    "empty": "Noch keine Sounds.",
+    "count": "{{ n }} von {{ max }}",
+    "upload": "Sound hochladen",
+    "uploading": "Wird hochgeladen…",
+    "rules": "MP3, OGG oder WAV, bis 5 Sekunden und 1 MB. Längere Clips werden abgelehnt, nicht gekürzt.",
+    "starter_by": "Laklak-Startsound",
+    "play": "{{ name }} abspielen",
+    "delete": "{{ name }} löschen",
+    "level": "Lautstärke",
+    "delete_body": "Er verschwindet für alle in diesem Space. Das lässt sich nicht rückgängig machen.",
+    "too_long": "{{ name }} ist {{ secs }} Sekunden lang. Sounds dürfen höchstens 5 Sekunden lang sein: kürz ihn und lade ihn neu hoch.",
+    "too_big": "{{ name }} ist größer als 1 MB.",
+    "bad_type": "{{ name }} ist keine abspielbare MP3-, OGG- oder WAV-Datei."
   }
 }

@@ -320,6 +320,7 @@ export async function voiceJoin(base, token, channel, myId, optsJson) {
 }
 
 export function voiceLeave() {
+  stopSounds();
   voicePopIn();
   if (meterTimer) clearInterval(meterTimer);
   meterTimer = null;
@@ -347,6 +348,7 @@ export function voiceSetMuted(m) {
 
 export function voiceSetDeafened(d) {
   opts.deafened = d;
+  if (d) stopSounds();
   applyGains();
   applyMicEnabled();
 }
@@ -726,6 +728,56 @@ const SOUNDS = {
 
 export function playSound(name) {
   SOUNDS[name]?.();
+}
+
+// ------------------------------------------------------------------ soundboard (clips from the server)
+
+// ponytail: decoded clips stay cached for the session (≤ 24 per Space, ≤ 5 s each); evict if Spaces grow many sounds.
+const clips = new Map(); // url -> Promise<AudioBuffer>
+const liveSounds = new Set(); // sources playing now
+
+function stopSounds() {
+  for (const src of liveSounds) {
+    try { src.stop(); } catch (_) {}
+  }
+  liveSounds.clear();
+}
+
+// Plays a soundboard clip at `gain`, at most `maxMs` (the length the uploader's app measured), into the call's
+// output while in a call (so it follows the chosen output device), else the default output.
+export async function soundPlay(url, gain, maxMs) {
+  try {
+    const ctx = ensureAudioContext();
+    let clip = clips.get(url);
+    if (!clip) {
+      clip = fetch(url)
+        .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); })
+        .then((b) => ctx.decodeAudioData(b));
+      clips.set(url, clip);
+      clip.catch(() => clips.delete(url)); // a later play retries
+    }
+    const buffer = await clip;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    const g = ctx.createGain();
+    g.gain.value = gain;
+    src.connect(g).connect(voiceDest || ctx.destination);
+    src.onended = () => liveSounds.delete(src);
+    liveSounds.add(src);
+    src.start(0, 0, maxMs / 1000);
+  } catch (e) {
+    console.warn("soundboard:", e);
+  }
+}
+
+// A clip's length in ms as this browser decodes it, -1 if it can't.
+export async function soundDuration(blob) {
+  try {
+    const buffer = await ensureAudioContext().decodeAudioData(await blob.arrayBuffer());
+    return buffer.duration * 1000;
+  } catch (_) {
+    return -1;
+  }
 }
 
 let ringTimer = null;
