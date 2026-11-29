@@ -7,6 +7,15 @@ use laklak_proto::*;
 use crate::store::{MenuItem, Modal, store};
 use crate::{api, util, voice};
 
+/// Menu text in the language shown now; menus are built when opened, so no reactivity is needed.
+fn tx(key: &str) -> String {
+    crate::i18n::text(key, &[])
+}
+
+fn tn(key: &str, name: &str) -> String {
+    crate::i18n::text(key, &[("name", name)])
+}
+
 #[component]
 pub fn MenuHost() -> impl IntoView {
     let s = store();
@@ -55,33 +64,33 @@ pub fn message_menu(m: &Message) -> Vec<Option<MenuItem>> {
     let text = m.content.clone();
     let menu_pos = s.menu;
     let mut v = vec![
-        Some(MenuItem::new("Add Reaction", move || {
+        Some(MenuItem::new(tx("menu.add_reaction"), move || {
             let (x, y) = menu_pos.with_untracked(|m| m.as_ref().map(|m| (m.x, m.y)).unwrap_or((400, 400)));
             super::emoji::open_picker_at(x, y, move |em: String| crate::store::toggle_reaction(channel, id, em));
         })),
-        Some(MenuItem::new("Reply", move || {
+        Some(MenuItem::new(tx("menu.reply"), move || {
             s.reply_to.set(Some(id));
             util::focus(&format!("composer-{channel}"));
         })),
     ];
     if mine && m.kind == MessageKind::Default {
-        v.push(Some(MenuItem::new("Edit Message", move || s.editing.set(Some(id)))));
+        v.push(Some(MenuItem::new(tx("menu.edit_message"), move || s.editing.set(Some(id)))));
     }
     let threadable = m.thread.is_none() && m.kind == MessageKind::Default
         && s.channel(channel).is_some_and(|c| c.kind == ChannelKind::Text && c.space_id.is_some());
     if threadable {
-        v.push(Some(MenuItem::new("Create Thread", move || s.modal.set(Some(Modal::CreateThread { channel, message: Some(id) })))));
+        v.push(Some(MenuItem::new(tx("menu.create_thread"), move || s.modal.set(Some(Modal::CreateThread { channel, message: Some(id) })))));
     }
     if let Some(t) = m.thread.as_ref().map(|t| t.id) {
-        v.push(Some(MenuItem::new("Open Thread", move || crate::store::open_channel(t))));
+        v.push(Some(MenuItem::new(tx("menu.open_thread"), move || crate::store::open_channel(t))));
     }
     if can_pin {
-        v.push(Some(MenuItem::new(if pinned { "Unpin Message" } else { "Pin Message" }, move || crate::store::set_pinned(channel, id, !pinned))));
+        v.push(Some(MenuItem::new(tx(if pinned { "menu.unpin" } else { "menu.pin" }), move || crate::store::set_pinned(channel, id, !pinned))));
     }
     v.push(None);
-    v.push(Some(MenuItem::new("Copy Text", move || util::copy_text(&text))));
+    v.push(Some(MenuItem::new(tx("menu.copy_text"), move || util::copy_text(&text))));
     if mine && !m.embeds.is_empty() {
-        v.push(Some(MenuItem::new("Remove Link Preview", move || {
+        v.push(Some(MenuItem::new(tx("menu.remove_preview"), move || {
             spawn_local(async move {
                 if let Err(e) = crate::api::act("DELETE", &format!("/api/channels/{channel}/messages/{id}/embeds")).await {
                     s.error(e);
@@ -89,21 +98,21 @@ pub fn message_menu(m: &Message) -> Vec<Option<MenuItem>> {
             });
         })));
     }
-    v.push(Some(MenuItem::new("Mark Unread", move || crate::store::mark_unread(channel, id))));
-    v.push(Some(MenuItem::new("Copy Message Link", move || {
+    v.push(Some(MenuItem::new(tx("menu.mark_unread"), move || crate::store::mark_unread(channel, id))));
+    v.push(Some(MenuItem::new(tx("menu.copy_msg_link"), move || {
         let sp = space.map_or("@me".into(), |s| s.to_string());
         util::copy_text(&format!("{}/channels/{sp}/{channel}/{id}", util::link_base()));
-        store().toast("Message link copied", false);
+        store().toast(tx("menu.msg_link_copied"), false);
     })));
-    v.push(Some(MenuItem::new("Copy Message ID", move || util::copy_text(&id.to_string()))));
+    v.push(Some(MenuItem::new(tx("menu.copy_msg_id"), move || util::copy_text(&id.to_string()))));
     let moderation = s.info.with_untracked(|i| i.as_ref().is_some_and(|i| i.moderation));
     if moderation && !mine && s.user(author).is_some_and(|u| !u.bot) {
         v.push(None);
-        v.push(Some(MenuItem::new("Report Message…", move || s.modal.set(Some(Modal::Report { channel, message: id }))).danger()));
+        v.push(Some(MenuItem::new(tx("menu.report"), move || s.modal.set(Some(Modal::Report { channel, message: id }))).danger()));
     }
     if mine || can_delete {
         v.push(None);
-        v.push(Some(MenuItem::new("Delete Message", move || crate::store::delete_with_confirm(channel, id)).danger()));
+        v.push(Some(MenuItem::new(tx("menu.delete_message"), move || crate::store::delete_with_confirm(channel, id)).danger()));
     }
     v
 }
@@ -119,45 +128,45 @@ pub fn channel_menu(id: Id) -> Vec<Option<MenuItem>> {
     let mut v = Vec::new();
     if c.space_id.is_some() && !matches!(c.kind, ChannelKind::Category | ChannelKind::Thread) {
         let fav = s.settings.with_untracked(|st| st.favorites.contains(&id));
-        v.push(Some(MenuItem::new(if fav { "Remove from Favorites" } else { "Add to Favorites" }, move || {
+        v.push(Some(MenuItem::new(tx(if fav { "menu.fav_remove" } else { "menu.fav_add" }), move || {
             s.update_settings(|st| if fav { st.favorites.retain(|&x| x != id) } else { st.favorites.push(id) })
         })));
     }
     if c.kind == ChannelKind::Text && c.space_id.is_some() {
-        v.push(Some(MenuItem::new("Create Thread", move || s.modal.set(Some(Modal::CreateThread { channel: id, message: None })))));
-        v.push(Some(MenuItem::new("Browse Threads", move || s.modal.set(Some(Modal::Threads(id))))));
+        v.push(Some(MenuItem::new(tx("menu.create_thread"), move || s.modal.set(Some(Modal::CreateThread { channel: id, message: None })))));
+        v.push(Some(MenuItem::new(tx("menu.browse_threads"), move || s.modal.set(Some(Modal::Threads(id))))));
     }
     if c.kind != ChannelKind::Category {
-        v.push(Some(MenuItem::new("Mark As Read", move || crate::store::ack(id, None))));
-        v.push(Some(MenuItem::new(if muted { "Unmute" } else { "Mute" }, move || {
+        v.push(Some(MenuItem::new(tx("menu.mark_read"), move || crate::store::ack(id, None))));
+        v.push(Some(MenuItem::new(tx(if muted { "menu.unmute" } else { "menu.mute" }), move || {
             s.update_settings(|st| {
                 if muted { st.muted.retain(|&x| x != id) } else { st.muted.push(id) }
             })
         })));
     }
     if c.kind.is_dm() {
-        v.push(Some(MenuItem::new("Start Call", move || {
+        v.push(Some(MenuItem::new(tx("menu.start_call"), move || {
             crate::store::open_channel(id);
             voice::call_dm(id, false);
         })));
     }
     if let Some(sp) = c.space_id.filter(|&sp| s.can(Some(sp), perm::CREATE_INVITES)) {
-        v.push(Some(MenuItem::new("Invite People", move || s.modal.set(Some(Modal::Invite(sp))))));
+        v.push(Some(MenuItem::new(tx("menu.invite"), move || s.modal.set(Some(Modal::Invite(sp))))));
     }
     v.push(None);
     if can_mod {
         let sp = c.space_id.unwrap_or(0);
         if c.kind == ChannelKind::Category {
-            v.push(Some(MenuItem::new("Create Channel", move || s.modal.set(Some(Modal::CreateChannel { space: sp, kind: ChannelKind::Text, parent: Some(id) })))));
+            v.push(Some(MenuItem::new(tx("menu.create_channel"), move || s.modal.set(Some(Modal::CreateChannel { space: sp, kind: ChannelKind::Text, parent: Some(id) })))));
         }
         if c.kind != ChannelKind::Thread {
-            v.push(Some(MenuItem::new(if c.kind == ChannelKind::Category { "Edit Category" } else { "Edit Channel" }, move || s.modal.set(Some(Modal::EditChannel(id))))));
+            v.push(Some(MenuItem::new(tx(if c.kind == ChannelKind::Category { "menu.edit_category" } else { "menu.edit_channel" }), move || s.modal.set(Some(Modal::EditChannel(id))))));
         }
         if c.kind != ChannelKind::Thread && c.kind != ChannelKind::Category {
             // An empty copy: no messages. The server refuses overwrites beyond your own permissions, before inserting.
             let body = CreateChannel { name: c.name.clone(), kind: c.kind, parent_id: c.parent_id, topic: c.topic.clone(), overwrites: c.overwrites.clone(), channel_type: c.channel_type };
             let ro = c.read_only;
-            v.push(Some(MenuItem::new("Duplicate Channel", move || {
+            v.push(Some(MenuItem::new(tx("menu.duplicate"), move || {
                 let body = body.clone();
                 spawn_local(async move {
                     let r = match api::call::<_, Channel>("POST", &format!("/api/spaces/{sp}/channels"), &body).await {
@@ -165,7 +174,7 @@ pub fn channel_menu(id: Id) -> Vec<Option<MenuItem>> {
                         r => r.map(|_| ()),
                     };
                     match r {
-                        Ok(()) => store().toast(format!("Duplicated #{}", body.name), false),
+                        Ok(()) => store().toast(tn("menu.duplicated", &body.name), false),
                         Err(e) => store().error(e),
                     }
                 });
@@ -173,22 +182,22 @@ pub fn channel_menu(id: Id) -> Vec<Option<MenuItem>> {
         }
     }
     if can_permissions {
-        v.push(Some(MenuItem::new("Permissions", move || s.modal.set(Some(Modal::ChannelPermissions(id))))));
+        v.push(Some(MenuItem::new(tx("menu.permissions"), move || s.modal.set(Some(Modal::ChannelPermissions(id))))));
     }
     if let Some(sp) = c.space_id.filter(|_| c.kind != ChannelKind::Category) {
-        v.push(Some(MenuItem::new("Copy Channel Link", move || {
+        v.push(Some(MenuItem::new(tx("menu.copy_channel_link"), move || {
             util::copy_text(&format!("{}/channels/{sp}/{id}", util::link_base()));
-            store().toast("Channel link copied", false);
+            store().toast(tx("menu.channel_link_copied"), false);
         })));
     }
-    v.push(Some(MenuItem::new("Copy ID", move || util::copy_text(&id.to_string()))));
+    v.push(Some(MenuItem::new(tx("menu.copy_id"), move || util::copy_text(&id.to_string()))));
     if can_mod {
         let name = c.name.clone();
         v.push(None);
-        let what = match c.kind { ChannelKind::Category => "Delete Category", ChannelKind::Thread => "Delete Thread", _ => "Delete Channel" };
-        v.push(Some(MenuItem::new(what, move || {
+        let what = match c.kind { ChannelKind::Category => "menu.delete_category", ChannelKind::Thread => "menu.delete_thread", _ => "menu.delete_channel" };
+        v.push(Some(MenuItem::new(tx(what), move || {
             let n = name.clone();
-            s.confirm(&format!("Delete '{n}'"), "This can't be undone. All its messages are deleted for everyone.", "Delete", move || {
+            s.confirm(&tn("menu.delete_title", &n), &tx("menu.delete_body"), &tx("menu.delete_ok"), move || {
                 spawn_local(async move {
                     if let Err(e) = api::act("DELETE", &format!("/api/channels/{id}")).await {
                         store().error(e);
@@ -207,14 +216,14 @@ pub fn user_menu(user: Id, space: Option<Id>) -> Vec<Option<MenuItem>> {
     let username = u.username.clone();
     let username2 = u.username.clone();
     let mut v = vec![
-        Some(MenuItem::new("Profile", move || {
+        Some(MenuItem::new(tx("menu.profile"), move || {
             let (x, y) = s.menu.with_untracked(|m| m.as_ref().map(|m| (m.x, m.y)).unwrap_or((300, 200)));
             s.popout.set(Some(crate::store::Popout { user, x, y }));
         })),
     ];
     if user != me {
-        v.push(Some(MenuItem::new("Message", move || crate::store::open_dm(user))));
-        v.push(Some(MenuItem::new("Call", move || {
+        v.push(Some(MenuItem::new(tx("menu.message"), move || crate::store::open_dm(user))));
+        v.push(Some(MenuItem::new(tx("menu.call"), move || {
             let s = store();
             let existing = s.dms.with_untracked(|d| d.iter().find(|c| c.kind == ChannelKind::Dm && c.recipients.contains(&user)).map(|c| c.id));
             match existing {
@@ -224,12 +233,12 @@ pub fn user_menu(user: Id, space: Option<Id>) -> Vec<Option<MenuItem>> {
                 }
                 None => {
                     crate::store::open_dm(user);
-                    s.toast("Opened your conversation — press the call button to ring.", false);
+                    s.toast(tx("menu.call_opened"), false);
                 }
             }
         })));
     }
-    v.push(Some(MenuItem::new("Mention", move || {
+    v.push(Some(MenuItem::new(tx("menu.mention"), move || {
         let s = store();
         if let Some(ch) = s.nav.get_untracked().channel {
             s.drafts.update(|d| {
@@ -245,19 +254,19 @@ pub fn user_menu(user: Id, space: Option<Id>) -> Vec<Option<MenuItem>> {
         }
     })));
     v.push(None);
-    v.push(Some(MenuItem::new("Copy Username", move || util::copy_text(&username2))));
-    v.push(Some(MenuItem::new("Copy User ID", move || util::copy_text(&user.to_string()))));
+    v.push(Some(MenuItem::new(tx("menu.copy_username"), move || util::copy_text(&username2))));
+    v.push(Some(MenuItem::new(tx("menu.copy_user_id"), move || util::copy_text(&user.to_string()))));
     if user != me && !u.bot && s.info.with_untracked(|i| i.as_ref().is_some_and(|i| i.moderation)) {
         let blocked = s.blocked.with_untracked(|b| b.contains(&user));
         let name = u.display_name.clone();
         v.push(Some(if blocked {
-            MenuItem::new("Unblock", move || crate::store::set_blocked(user, false))
+            MenuItem::new(tx("menu.unblock"), move || crate::store::set_blocked(user, false))
         } else {
-            MenuItem::new("Block…", move || {
+            MenuItem::new(tx("menu.block"), move || {
                 store().confirm(
-                    &format!("Block {name}?"),
-                    "Their messages are hidden for you (you can still open each one), and they can't message or ring you. They aren't told.",
-                    "Block",
+                    &tn("menu.block_title", &name),
+                    &tx("menu.block_body"),
+                    &tx("menu.block_ok"),
                     move || crate::store::set_blocked(user, true),
                 )
             })
@@ -266,7 +275,7 @@ pub fn user_menu(user: Id, space: Option<Id>) -> Vec<Option<MenuItem>> {
     }
     // Server admins can give someone a temporary password (for a lost one).
     if user != me && !u.bot && s.me.with_untracked(|m| m.as_ref().is_some_and(|m| m.admin)) {
-        v.push(Some(MenuItem::new("Reset Password…", move || store().modal.set(Some(Modal::ResetPassword(user)))).danger()));
+        v.push(Some(MenuItem::new(tx("menu.reset_password"), move || store().modal.set(Some(Modal::ResetPassword(user)))).danger()));
     }
     if let Some(sp) = space {
         let member = s.member(sp, user);
@@ -281,7 +290,7 @@ pub fn user_menu(user: Id, space: Option<Id>) -> Vec<Option<MenuItem>> {
                 let held: Vec<Id> = admin_roles.iter().map(|r| r.id).filter(|r| member.as_ref().is_some_and(|m| m.roles.contains(r))).collect();
                 let first = admin_roles[0].id;
                 v.push(None);
-                v.push(Some(MenuItem::new(if held.is_empty() { "Make Admin" } else { "Remove Admin" }, move || {
+                v.push(Some(MenuItem::new(tx(if held.is_empty() { "menu.make_admin" } else { "menu.remove_admin" }), move || {
                     let held = held.clone();
                     spawn_local(async move {
                         let r = if held.is_empty() {
@@ -300,7 +309,7 @@ pub fn user_menu(user: Id, space: Option<Id>) -> Vec<Option<MenuItem>> {
                 })));
             }
             if s.can(Some(sp), perm::MANAGE_ROLES) {
-                v.push(Some(MenuItem::new("Manage Roles", move || {
+                v.push(Some(MenuItem::new(tx("menu.manage_roles"), move || {
                     let (x, y) = store().menu.with_untracked(|m| m.as_ref().map(|m| (m.x, m.y)).unwrap_or((400, 300)));
                     store().popout.set(Some(crate::store::Popout { user, x, y }));
                 })));
@@ -312,9 +321,9 @@ pub fn user_menu(user: Id, space: Option<Id>) -> Vec<Option<MenuItem>> {
                 let name2 = name.clone();
                 v.push(None);
                 if can_kick {
-                v.push(Some(MenuItem::new(format!("Kick {name}"), move || {
+                v.push(Some(MenuItem::new(tn("menu.kick", &name), move || {
                     let n = name.clone();
-                    store().confirm(&format!("Kick {n}"), "They can come back with a new invite.", "Kick", move || {
+                    store().confirm(&tn("menu.kick", &n), &tx("menu.kick_body"), &tx("menu.kick_ok"), move || {
                         spawn_local(async move {
                             if let Err(e) = api::act("DELETE", &format!("/api/spaces/{sp}/members/{user}")).await {
                                 store().error(e);
@@ -324,9 +333,9 @@ pub fn user_menu(user: Id, space: Option<Id>) -> Vec<Option<MenuItem>> {
                 }).danger()));
                 }
                 if can_ban {
-                v.push(Some(MenuItem::new(format!("Ban {name2}"), move || {
+                v.push(Some(MenuItem::new(tn("menu.ban", &name2), move || {
                     let n = name2.clone();
-                    store().confirm(&format!("Ban {n}"), "They are removed and can't rejoin. Their messages from the last hour are deleted.", "Ban", move || {
+                    store().confirm(&tn("menu.ban", &n), &tx("menu.ban_body"), &tx("menu.ban_ok"), move || {
                         spawn_local(async move {
                             let body = BanReq { reason: String::new(), delete_message_secs: 3600 };
                             if let Err(e) = api::call::<_, ()>("PUT", &format!("/api/spaces/{sp}/bans/{user}"), &body).await {
@@ -351,11 +360,11 @@ pub fn space_menu(id: Id) -> Vec<Option<MenuItem>> {
     let can_channels = p & perm::MANAGE_CHANNELS != 0;
     let owner = sp.owner_id == s.me_id();
     let mut v = vec![
-        Some(MenuItem::new("Mark As Read", move || crate::store::mark_space_read(id))),
-        (p & perm::CREATE_INVITES != 0).then(|| MenuItem::new("Invite People", move || s.modal.set(Some(Modal::Invite(id))))),
-        Some(MenuItem::new("Edit Space Profile", move || s.modal.set(Some(Modal::SpaceProfile(id))))),
-        Some(MenuItem::new("Privacy in This Space", move || s.modal.set(Some(Modal::SpacePrivacy(id))))),
-        Some(MenuItem::new(if muted { "Unmute Space" } else { "Mute Space" }, move || {
+        Some(MenuItem::new(tx("menu.mark_read"), move || crate::store::mark_space_read(id))),
+        (p & perm::CREATE_INVITES != 0).then(|| MenuItem::new(tx("menu.invite"), move || s.modal.set(Some(Modal::Invite(id))))),
+        Some(MenuItem::new(tx("menu.space_profile"), move || s.modal.set(Some(Modal::SpaceProfile(id))))),
+        Some(MenuItem::new(tx("menu.space_privacy"), move || s.modal.set(Some(Modal::SpacePrivacy(id))))),
+        Some(MenuItem::new(tx(if muted { "menu.unmute_space" } else { "menu.mute_space" }), move || {
             s.update_settings(|st| if muted { st.muted.retain(|&x| x != id) } else { st.muted.push(id) })
         })),
     ];
@@ -363,19 +372,19 @@ pub fn space_menu(id: Id) -> Vec<Option<MenuItem>> {
         v.push(None);
     }
     if can_settings {
-        v.push(Some(MenuItem::new("Space Settings", move || s.modal.set(Some(Modal::SpaceSettings(id))))));
+        v.push(Some(MenuItem::new(tx("menu.space_settings"), move || s.modal.set(Some(Modal::SpaceSettings(id))))));
     }
     if can_channels {
-        v.push(Some(MenuItem::new("Create Channel", move || s.modal.set(Some(Modal::CreateChannel { space: id, kind: ChannelKind::Text, parent: None })))));
-        v.push(Some(MenuItem::new("Create Category", move || s.modal.set(Some(Modal::CreateChannel { space: id, kind: ChannelKind::Category, parent: None })))));
+        v.push(Some(MenuItem::new(tx("menu.create_channel"), move || s.modal.set(Some(Modal::CreateChannel { space: id, kind: ChannelKind::Text, parent: None })))));
+        v.push(Some(MenuItem::new(tx("menu.create_category"), move || s.modal.set(Some(Modal::CreateChannel { space: id, kind: ChannelKind::Category, parent: None })))));
     }
     v.push(None);
-    v.push(Some(MenuItem::new("Copy Space ID", move || util::copy_text(&id.to_string()))));
+    v.push(Some(MenuItem::new(tx("menu.copy_space_id"), move || util::copy_text(&id.to_string()))));
     if !owner {
         let name = sp.name.clone();
-        v.push(Some(MenuItem::new("Leave Space", move || {
+        v.push(Some(MenuItem::new(tx("menu.leave_space"), move || {
             let me = store().me_id();
-            store().confirm(&format!("Leave '{name}'"), "You won't be able to rejoin unless you are invited again.", "Leave", move || {
+            store().confirm(&tn("menu.leave_title", &name), &tx("menu.leave_body"), &tx("menu.leave_ok"), move || {
                 spawn_local(async move {
                     if let Err(e) = api::act("DELETE", &format!("/api/spaces/{id}/members/{me}")).await {
                         store().error(e);

@@ -6,12 +6,14 @@ use laklak_proto::*;
 
 use super::icons::Icon;
 use super::{Avatar, status_label};
+use crate::i18n::{self, t, t_string, use_i18n};
 use crate::store::{Modal, open_dm, store};
 use crate::{api, util};
 
 #[component]
 pub fn MemberList() -> impl IntoView {
     let s = store();
+    let i18n = use_i18n();
     // Like Discord: online members under their highest "display separately" role, then Online, then Offline.
     let groups = move || {
         let Some(c) = s.nav.get().channel.and_then(|c| s.channel(c)) else { return vec![] };
@@ -40,10 +42,10 @@ pub fn MemberList() -> impl IntoView {
         }
         hoisted.sort_by_key(|(pos, ..)| std::cmp::Reverse(*pos));
         let mut out = vec![];
-        for (label, mut v) in hoisted.into_iter().map(|(_, n, v)| (n, v)).chain([("Online".to_string(), online), ("Offline".to_string(), offline)]) {
+        for (label, mut v) in hoisted.into_iter().map(|(_, n, v)| (n, v)).chain([(i18n::text("shell.status_online", &[]), online), (i18n::text("shell.status_offline", &[]), offline)]) {
             if !v.is_empty() {
                 v.sort_by_cached_key(|&u| util::name_key(&s.name(u, space)));
-                out.push((format!("{label} — {}", v.len()), v, space));
+                out.push((i18n::text("members.group", &[("label", &label), ("count", &v.len().to_string())]), v, space));
             }
         }
         out
@@ -52,8 +54,8 @@ pub fn MemberList() -> impl IntoView {
         <aside class="members scroll">
             <Show when=move || s.mobile.get()>
                 <header class="chat-head">
-                    <button class="icon-btn back" title="Back" on:click=|_| crate::store::go_back()><Icon name="arrow-left"/></button>
-                    <span class="title">"Members"</span>
+                    <button class="icon-btn back" title=move || t_string!(i18n, members.back) on:click=|_| crate::store::go_back()><Icon name="arrow-left"/></button>
+                    <span class="title">{t!(i18n, members.title)}</span>
                 </header>
             </Show>
             <For each=groups key=|(l, v, _)| (l.clone(), v.clone()) let:g>
@@ -72,6 +74,7 @@ pub fn MemberList() -> impl IntoView {
 #[component]
 fn MemberRow(user: Id, space: Option<Id>) -> impl IntoView {
     let s = store();
+    let i18n = use_i18n();
     let color = move || s.role_color(space, user);
     view! {
         <div class="member" class:offline=move || s.status(user) == Status::Offline
@@ -81,12 +84,12 @@ fn MemberRow(user: Id, space: Option<Id>) -> impl IntoView {
             <div class="member-text">
                 <span class="name ellipsis" style:color=color>
                     {move || s.name(user, space)}
-                    {move || (space.and_then(|sp| s.space(sp)).map(|sp| sp.owner_id) == Some(user)).then(|| view! { <span class="crown" title="Space owner">"👑"</span> })}
+                    {move || (space.and_then(|sp| s.space(sp)).map(|sp| sp.owner_id) == Some(user)).then(|| view! { <span class="crown" title=move || t_string!(i18n, members.owner)>"👑"</span> })}
                     {move || s.user(user).is_some_and(|u| u.bot).then(|| view! { <span class="tag">"BOT"</span> })}
                 </span>
                 {move || s.status_text(user, space).map(|c| view! { <span class="sub ellipsis">{c}</span> })}
             </div>
-            {move || s.voice.with(|v| v.get(&user).map(|v| v.channel_id)).map(|_| view! { <span class="in-call" title="In a call"><Icon name="speaker" size=14/></span> })}
+            {move || s.voice.with(|v| v.get(&user).map(|v| v.channel_id)).map(|_| view! { <span class="in-call" title=move || t_string!(i18n, members.in_call)><Icon name="speaker" size=14/></span> })}
         </div>
     }
 }
@@ -104,6 +107,7 @@ pub fn PopoutHost() -> impl IntoView {
 #[component]
 fn Profile(user: Id, x: i32, y: i32) -> impl IntoView {
     let s = store();
+    let i18n = use_i18n();
     let me = s.me_id();
     let space = s.nav.get_untracked().space;
     let win = util::window();
@@ -127,7 +131,7 @@ fn Profile(user: Id, x: i32, y: i32) -> impl IntoView {
                 let s = store();
                 match s.nav.get_untracked().channel.and_then(|c| s.channel(c)).filter(|c| c.kind.is_dm() && c.recipients.contains(&user)) {
                     Some(c) => crate::store::send_message(c.id, text, vec![], false, false),
-                    None => s.toast("Couldn't open the conversation.", true),
+                    None => s.toast(i18n::text("members.err_open_dm", &[]), true),
                 }
             },
             std::time::Duration::from_millis(400),
@@ -140,43 +144,43 @@ fn Profile(user: Id, x: i32, y: i32) -> impl IntoView {
             <div class="profile-body">
                 <div class="profile-name">{move || u().map(|u| u.display_name).unwrap_or_default()}</div>
                 <div class="profile-username">{move || u().map(|u| u.username).unwrap_or_default()}
-                    {move || u().filter(|u| u.admin).map(|_| view! { <span class="tag">"SERVER ADMIN"</span> })}
+                    {move || u().filter(|u| u.admin).map(|_| view! { <span class="tag">{move || i18n::upper(t_string!(i18n, members.server_admin), i18n::current())}</span> })}
                     {move || u().filter(|u| u.bot).map(|_| view! { <span class="tag">"BOT"</span> })}
                 </div>
                 {move || s.status_text(user, space).map(|c| view! { <div class="profile-status">{c}</div> })}
                 <div class="profile-section">
-                    <div class="profile-label">"Status"</div>
+                    <div class="profile-label">{t!(i18n, members.status)}</div>
                     <div>{move || status_label(s.status(user))}</div>
                 </div>
                 {move || space.and_then(|sp| s.member(sp, user)).and_then(|m| m.about).or_else(|| u().map(|u| u.about))
                     .filter(|a| !a.is_empty()).map(|about| view! {
                     <div class="profile-section">
-                        <div class="profile-label">"About me"</div>
+                        <div class="profile-label">{t!(i18n, members.about)}</div>
                         <div class="profile-about">{crate::markdown::render(&about, None)}</div>
                     </div>
                 })}
                 <div class="profile-section">
-                    <div class="profile-label">"Member since"</div>
+                    <div class="profile-label">{t!(i18n, members.since)}</div>
                     <div class="muted">
                         {move || u().map(|u| util::day_label(u.created_at)).unwrap_or_default()}
-                        {member.as_ref().map(|m| { let at = m.joined_at; move || format!(" · joined this space {}", util::day_label(at)) })}
+                        {member.as_ref().map(|m| { let at = m.joined_at; move || format!(" · {}", i18n::text("members.joined", &[("date", &util::day_label(at))])) })}
                     </div>
                 </div>
                 {space.filter(|_| member.is_some()).map(|sp| view! {
                     <div class="profile-section">
-                        <div class="profile-label">"Roles"</div>
+                        <div class="profile-label">{t!(i18n, members.roles)}</div>
                         <RoleChips space=sp user=user/>
                     </div>
                 })}
                 {if user == me {
                     view! {
                         <button class="btn wide" on:click=move |_| { s.popout.set(None); s.modal.set(Some(Modal::UserSettings)); }>
-                            <Icon name="edit" size=16/>"Edit profile"
+                            <Icon name="edit" size=16/>{t!(i18n, members.edit_profile)}
                         </button>
                     }.into_any()
                 } else {
                     view! {
-                        <input class="profile-note" placeholder=move || format!("Message @{}", u().map(|u| u.username).unwrap_or_default())
+                        <input class="profile-note" placeholder=move || i18n::text("members.message_placeholder", &[("name", &u().map(|u| u.username).unwrap_or_default())])
                             prop:value=move || note.get() on:input=move |e| note.set(event_target_value(&e))
                             on:keydown=move |e| if e.key() == "Enter" { send(); }/>
                     }.into_any()
@@ -190,6 +194,7 @@ fn Profile(user: Id, x: i32, y: i32) -> impl IntoView {
 #[component]
 pub fn RoleChips(space: Id, user: Id) -> impl IntoView {
     let s = store();
+    let i18n = use_i18n();
     let picking = RwSignal::new(false);
     let can_manage = move || s.can(Some(space), perm::MANAGE_ROLES);
     let my_rank = move || s.rank(space, s.me_id());
@@ -219,14 +224,14 @@ pub fn RoleChips(space: Id, user: Id) -> impl IntoView {
                         <span class="role-dot" style:background=role_swatch(&r.color)></span>
                         {(!r.emoji.is_empty()).then(|| view! { <span class="role-emoji">{r.emoji.clone()}</span> })}
                         <span>{r.name.clone()}</span>
-                        {removable.then(|| view! { <button class="chip-x" title="Remove role" on:click=move |_| set(id, false)>"×"</button> })}
+                        {removable.then(|| view! { <button class="chip-x" title=move || t_string!(i18n, members.remove_role) on:click=move |_| set(id, false)>"×"</button> })}
                     </span>
                 }
             }).collect_view()}
             <Show when=move || can_manage() && !assignable().is_empty()>
-                <button class="role-chip add" title="Add role" on:click=move |_| picking.update(|p| *p = !*p)>"+"</button>
+                <button class="role-chip add" title=move || t_string!(i18n, members.add_role) on:click=move |_| picking.update(|p| *p = !*p)>"+"</button>
             </Show>
-            {move || (held().is_empty() && !can_manage()).then(|| view! { <span class="muted small">"No roles"</span> })}
+            {move || (held().is_empty() && !can_manage()).then(|| view! { <span class="muted small">{t!(i18n, members.no_roles)}</span> })}
         </div>
         <Show when=move || picking.get()>
             <div class="role-pick">
