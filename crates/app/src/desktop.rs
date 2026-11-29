@@ -26,7 +26,7 @@ extern "C" {
     #[wasm_bindgen(js_name = windowLabel)]
     fn window_label() -> String;
     #[wasm_bindgen(js_name = showBadge)]
-    async fn js_badge(icon: &str, count: u32, dot: bool);
+    async fn js_badge(icon: &str, count: u32, dot: bool, tray_inverted: bool);
     #[wasm_bindgen(js_name = showAppIcon)]
     async fn js_app_icon(icon: &str);
     #[wasm_bindgen(js_name = appIconUrl)]
@@ -102,8 +102,9 @@ pub fn request_notification_permission() {
 }
 
 /// Unread badge: red number (mentions + DMs) or red dot (anything else unread) on the tray icon and taskbar,
-/// the tab icon in a browser; the count also goes in the window title.
-pub fn set_badge(icon: &str, count: u32, dot: bool) {
+/// the tab icon in a browser; the count also goes in the window title. `tray_inverted`: the tray shows the inverted
+/// logo instead of `icon`.
+pub fn set_badge(icon: &str, count: u32, dot: bool, tray_inverted: bool) {
     if let Some(doc) = util::window().document() {
         doc.set_title(&if count > 0 { format!("({count}) Laklak") } else { "Laklak".into() });
     }
@@ -111,7 +112,7 @@ pub fn set_badge(icon: &str, count: u32, dot: bool) {
         return;
     }
     let icon = icon.to_string();
-    wasm_bindgen_futures::spawn_local(async move { js_badge(&icon, count, dot).await });
+    wasm_bindgen_futures::spawn_local(async move { js_badge(&icon, count, dot, tray_inverted).await });
 }
 
 /// Tray menu and tooltip text in `lang` (desktop app).

@@ -6,6 +6,13 @@
      und Abschnittsreihenfolge bleiben wie in CHANGELOG.md. Beim Release `## Unreleased` in allen drei Dateien
      umbenennen. -->
 
+## Unreleased
+
+### Geändert
+
+- **Wähle dein Symbol im Infobereich.** Einstellungen › Darstellung › Symbol im Infobereich: das umgekehrte Logo aus
+  0.15.2 (weiterhin Standard) oder wie bisher dasselbe wie das App-Symbol. Nur Desktop-App; macOS behält das App-Symbol.
+
 ## [0.15.2] — 2026-11-29
 
 ### Geändert

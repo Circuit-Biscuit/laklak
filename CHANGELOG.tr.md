@@ -5,6 +5,13 @@
      uygulama başlığı "Laklak'ı kuranlar" ile başlayan bölümleri gizler. Sürüm başlıkları ve bölüm sırası
      CHANGELOG.md ile aynı kalır. Yayın yaparken `## Unreleased` başlığını üç dosyada da değiştir. -->
 
+## Unreleased
+
+### Değişenler
+
+- **Bildirim alanı simgesini seç.** Ayarlar › Görünüm › Bildirim alanı simgesi: 0.15.2'deki ters logo (hâlâ varsayılan)
+  ya da eskisi gibi uygulama simgesiyle aynısı. Yalnızca masaüstü uygulaması; macOS uygulama simgesini kullanır.
+
 ## [0.15.2] — 2026-11-29
 
 ### Değişenler

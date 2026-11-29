@@ -866,12 +866,13 @@ const APP_ICONS = {
   gold: [["#ffe08a", "#f0a030", "#a8541a"], "#ffffff"],
   crimson: [["#ff7a7a", "#da373c", "#7a161b"], "#ffffff"],
   mint: [["#d6fbe9", "#86e0c4", "#3fb39a"], "#0f3d33"],
-  // Not a choice in Settings: Classic's tray icon, inverted so it stands out among grey tray icons (board TrayIcon).
-  classic_tray: [["#9e00ad", "#30d5c8"], "#0c0c22"],
+  // Not an app icon: the tray's default, the logo inverted so it stands out among grey tray icons (board TrayIcon).
+  inverted: [["#9e00ad", "#30d5c8"], "#0c0c22"],
 };
 
-// The tray shows Classic inverted; macOS keeps Classic (its menu bar wants plain icons, not a bright tile).
-const trayIcon = (name) => (name === "classic" && !/Mac/.test(navigator.platform) ? "classic_tray" : name);
+// The tray: inverted (Settings › Appearance › Tray icon, the default) or the app icon. macOS keeps the app icon
+// (its menu bar wants plain icons, not a bright tile).
+const trayIcon = (name, inverted) => (inverted && !/Mac/.test(navigator.platform) ? "inverted" : name);
 
 // The boom L, centred on the 512 tile at 62% of its height. Same geometry as assets/logo.svg and `LOGO_L`
 // in ui/icons.rs. fg null = the brand gradient, purple to turquoise.
@@ -958,10 +959,10 @@ function setFavicon(url) {
 
 // Unread badge: on the tray icon and taskbar (desktop app), or on the tab icon (browser).
 // `count` = mentions + unread DMs; `dot` = something else is unread.
-export async function showBadge(name, count, dot) {
+export async function showBadge(name, count, dot, trayInverted) {
   try {
     if (isTauri()) {
-      const tray = await renderIcon(trayIcon(name), 32, count, dot);
+      const tray = await renderIcon(trayIcon(name, trayInverted), 32, count, dot);
       const over = count > 0 || dot ? { rgba: pixels(overlay(count)), size: 32 } : null;
       await window.__TAURI__.core.invoke("set_badge", { count, tray: { rgba: pixels(tray), size: 32 }, overlay: over });
     } else {
