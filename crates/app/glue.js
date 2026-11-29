@@ -777,7 +777,7 @@ export async function showAppIcon(name) {
 export function highlightWords(root, words) {
   if (!window.CSS?.highlights) return;
   if (!root || !words.length) return CSS.highlights.delete("search");
-  const re = new RegExp(words.map((w) => w.replace(/[.*+?^${}()|[\]\]/g, "\$&")).join("|"), "giu");
+  const re = new RegExp(words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "giu");
   const ranges = [];
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let n; (n = walk.nextNode()); ) {

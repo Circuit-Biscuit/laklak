@@ -140,7 +140,22 @@ fn ChannelHeader(channel: Id, show_chat: Option<RwSignal<bool>>) -> impl IntoVie
     let query = RwSignal::new(String::new());
     let chips = RwSignal::new(Vec::<Chip>::new());
     let open = RwSignal::new(false);
+    let input = NodeRef::<html::Input>::new();
+    // A chip replaces one with the same key; the filter word leaves the text.
+    let take = move |c: Chip| {
+        chips.update(|v| {
+            v.retain(|x| x.key != c.key);
+            v.push(c);
+        });
+        query.update(|q| q.truncate(q.trim_end_matches(|c: char| !c.is_whitespace()).len()));
+        if let Some(i) = input.get_untracked() {
+            let _ = i.focus();
+        }
+    };
     let run_search = move || {
+        if let Some(c) = query.with_untracked(|q| q.rsplit(char::is_whitespace).next().and_then(search::typed_chip)) {
+            take(c);
+        }
         let q = query.get_untracked();
         let text = q.trim();
         let cs = chips.get_untracked();
@@ -199,18 +214,6 @@ fn ChannelHeader(channel: Id, show_chat: Option<RwSignal<bool>>) -> impl IntoVie
             _ => vec![],
         }
     });
-    let input = NodeRef::<html::Input>::new();
-    // A chip replaces one with the same key; the filter word leaves the text.
-    let take = move |c: Chip| {
-        chips.update(|v| {
-            v.retain(|x| x.key != c.key);
-            v.push(c);
-        });
-        query.update(|q| q.truncate(q.rfind(char::is_whitespace).map_or(0, |i| i + 1)));
-        if let Some(i) = input.get_untracked() {
-            let _ = i.focus();
-        }
-    };
     let icon = move || match c() {
         Some(c) if c.kind == ChannelKind::Voice => "speaker",
         Some(c) if c.kind.is_dm() => "at",

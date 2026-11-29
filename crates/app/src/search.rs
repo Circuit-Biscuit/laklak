@@ -33,7 +33,8 @@ pub fn split_filter(word: &str) -> Option<(&'static str, &str)> {
 pub fn parse_day(s: &str) -> Option<(i32, u32, u32)> {
     let digits = s.len() == 10 && s.bytes().enumerate().all(|(i, b)| if i == 4 || i == 7 { b == b'-' } else { b.is_ascii_digit() });
     let (y, m, d) = (s.get(..4)?.parse().ok()?, s.get(5..7)?.parse().ok()?, s.get(8..)?.parse().ok()?);
-    (digits && (1..=12).contains(&m) && (1..=31).contains(&d)).then_some((y, m, d))
+    // Years below 1000: a date input fires mid-typing, and JS `Date` reads 0–99 as 19xx.
+    (digits && y >= 1000 && (1..=12).contains(&m) && (1..=31).contains(&d)).then_some((y, m, d))
 }
 
 /// A filter typed out in full that needs no lookup: `has:image`, `pinned:yes`, `on:2026-11-28`.
@@ -82,6 +83,7 @@ mod tests {
         assert_eq!(parse_day("2026-11-28"), Some((2026, 11, 28)));
         assert_eq!(parse_day("2026-13-01"), None);
         assert_eq!(parse_day("2026-1-031"), None);
+        assert_eq!(parse_day("0020-11-28"), None);
         assert_eq!(typed_chip("Has:Image"), Some(Chip { key: "has", label: "image".into(), value: "image".into() }));
         assert_eq!(typed_chip("pinned:yes"), Some(Chip { key: "pinned", label: "yes".into(), value: "true".into() }));
         assert_eq!(typed_chip("on:2026-11-28").map(|c| c.value), Some("2026-11-28".into()));
