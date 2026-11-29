@@ -22,7 +22,7 @@
 - **Hör, wenn jemand live geht.** In deinem Anruf spielt ein kurzer steigender Ton, wenn jemand seinen Bildschirm
   teilt, und ein fallender, wenn er aufhört. Einstellungen › Benachrichtigungen › Sounds schaltet sie mit den anderen
   aus.
-- **Sieh, wenn es die Verbindung ist:** Das Signalsymbol in deiner Sprachkarte zeigt deine Verbindung in Grün, Gelb
+- **Sieh, wenn es die Verbindung ist:** Das Signalsymbol in deiner Sprachchat-Karte zeigt deine Verbindung in Grün, Gelb
   oder Rot; ein Klick zeigt Ping, Paketverlust, Jitter, was du sendest und empfängst, und einen Button, der die Details
   für Fehlerberichte kopiert. Andere sehen ein Abzeichen auf deiner Kachel nur, wenn deine Leitung schlecht ist.
 - **Schau Bildschirmübertragungen, wenn du willst.** Eine Übertragung in deinem Anruf erscheint als Karte, bis du auf
@@ -31,7 +31,7 @@
   Sprachchat & Video: "Bildschirmübertragungen automatisch öffnen" (standardmäßig aus) und "Sag mir, wenn jemand zu
   streamen beginnt".
 - **Wechsle Geräte dort, wo du bist:** Rechtsklick (am Handy langes Drücken) auf Mikro-, Headset- oder Kamera-Button
-  in der Sprachkarte zeigt die Geräte, einen Live-Mikropegel, Rauschunterdrückung, deine Gesamtlautstärke und die
+  in der Sprachchat-Karte zeigt die Geräte, einen Live-Mikropegel, Rauschunterdrückung, deine Gesamtlautstärke und die
   Kameraqualität. Ein einfacher Klick schaltet weiter stumm, taub oder die Kamera ein.
 - **Hör, wenn jemand deinen Stream anzusehen beginnt:** ein kurzer Zweiklang, während du teilst.
 - **Stream auslösen:** Während du jemandes Bildschirm ansiehst, verschiebt Auslösen ihn in ein kleines Fenster, das
