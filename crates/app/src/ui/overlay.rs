@@ -260,6 +260,120 @@ fn DragBox(state: RwSignal<OverlayState>, unlocked: RwSignal<bool>, moved: RwSig
     }
 }
 
+// ---------------------------------------------------------------- Settings › Overlay (main window)
+
+/// The corner picker: clicking a free corner moves the call there; clicking an occupied one swaps the two boxes.
+/// Returns the new (call, messages) corners.
+pub(crate) fn pick_corner(call: &str, msg: &str, clicked: &str) -> (String, String) {
+    if clicked == call || clicked == msg { (msg.into(), call.into()) } else { (clicked.into(), msg.into()) }
+}
+
+/// "top left", … for a corner.
+fn corner_key(c: &str) -> &'static str {
+    match c {
+        "tr" => "settings.overlay.corner.tr",
+        "bl" => "settings.overlay.corner.bl",
+        "br" => "settings.overlay.corner.br",
+        _ => "settings.overlay.corner.tl",
+    }
+}
+
+#[component]
+pub fn OverlayTab() -> impl IntoView {
+    let s = crate::store::store();
+    let st = s.settings;
+    let tx = |key: &str| crate::i18n::text(key, &[]);
+    let on = move || st.with(|x| x.overlay);
+    let body = move || {
+        let radio = |v: &'static str, key: &'static str| {
+            view! {
+                <label class="check">
+                    <input type="radio" name="ov-call" prop:checked=move || st.with(|x| x.overlay_call == v)
+                        on:change=move |_| s.update_settings(|x| x.overlay_call = v.into())/>
+                    {move || tx(key)}
+                </label>
+            }
+        };
+        let corner = move |c: &'static str| {
+            view! {
+                <button class=format!("ov-corner {c}") class:call=move || st.with(|x| x.overlay_call_corner == c)
+                    class:msg=move || st.with(|x| x.overlay_msg_corner == c)
+                    aria-label=move || tx(corner_key(c)) title=move || tx("settings.overlay.corner_tip")
+                    on:click=move |_| s.update_settings(|x| {
+                        let (call, msg) = pick_corner(&x.overlay_call_corner, &x.overlay_msg_corner, c);
+                        if call != x.overlay_call_corner {
+                            x.overlay_call_at = None;
+                        }
+                        if msg != x.overlay_msg_corner {
+                            x.overlay_msg_at = None;
+                        }
+                        x.overlay_call_corner = call;
+                        x.overlay_msg_corner = msg;
+                    })></button>
+            }
+        };
+        let size = move |v: &'static str, key: &'static str| {
+            view! {
+                <button class:active=move || st.with(|x| x.overlay_size == v) on:click=move |_| s.update_settings(|x| x.overlay_size = v.into())>
+                    {move || tx(key)}
+                </button>
+            }
+        };
+        let corners = move || {
+            st.with(|x| {
+                crate::i18n::text("settings.overlay.corners", &[
+                    ("call", &tx(corner_key(&x.overlay_call_corner))),
+                    ("messages", &tx(corner_key(&x.overlay_msg_corner))),
+                ])
+            })
+        };
+        view! {
+            {super::settings::switch(move || tx("settings.overlay.show"), "", on, move |v| s.update_settings(|x| x.overlay = v))}
+            <div class="ov-warn">
+                <Icon name="warn" size=18/>
+                <span>{move || super::chat::rich("settings.overlay.warn", vec![
+                    ("borderless", view! { <b>{tx("settings.overlay.borderless")}</b> }.into_any()),
+                    ("windowed", view! { <b>{tx("settings.overlay.windowed")}</b> }.into_any()),
+                ])}</span>
+            </div>
+            <div class="sub-setting" class:disabled=move || !on()>
+                <h3>{move || tx("settings.overlay.call")}</h3>
+                {radio("all", "settings.overlay.call_all")}
+                {radio("talking", "settings.overlay.call_talking")}
+                {radio("off", "settings.overlay.call_off")}
+                <h3>{move || tx("settings.overlay.messages")}</h3>
+                {super::settings::switch(move || tx("settings.overlay.dms_mentions"), "", move || st.with(|x| x.overlay_messages),
+                    move |v| s.update_settings(|x| x.overlay_messages = v))}
+                <h3>{move || tx("settings.overlay.position")}</h3>
+                <div class="ov-where">
+                    <div class="ov-corners">{corner("tl")}{corner("tr")}{corner("bl")}{corner("br")}</div>
+                    <p class="muted">{corners}</p>
+                </div>
+                <h3>{move || tx("settings.overlay.size")}</h3>
+                <div class="seg">
+                    {size("s", "settings.overlay.size_s")}{size("m", "settings.overlay.size_m")}{size("l", "settings.overlay.size_l")}
+                </div>
+                <h3>{move || tx("settings.overlay.see_through")}</h3>
+                {super::settings::slider((0, 80, 5), "%", move || st.with(|x| i32::from(x.overlay_see_through)),
+                    move |v| st.update(|x| x.overlay_see_through = v.clamp(0, 80) as u8), move || s.save_settings())}
+                <h3>{move || tx("settings.overlay.key")}</h3>
+                <div class="ov-key">
+                    <span class="btn keybind ov-kbd">{move || desktop::combo_label(&desktop::overlay_key())}</span>
+                    <span class="muted small">{move || tx("settings.overlay.key_hint")}</span>
+                </div>
+            </div>
+        }
+    };
+    view! {
+        <h2>{move || tx("settings.nav.overlay")}</h2>
+        {move || if crate::overlay::supported().get() {
+            body().into_any()
+        } else {
+            view! { <p class="muted">{move || tx("settings.overlay.unavailable")}</p> }.into_any()
+        }}
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -273,5 +387,12 @@ mod tests {
         assert_eq!(anchor_style("tr", Some((0.9, 0.1))), "right:10.00%;top:10.00%");
         assert_eq!(anchor_point("br", (100.0, 100.0, 300.0, 400.0), (1000.0, 800.0)), (0.3, 0.5));
         assert_eq!(anchor_point("tl", (-50.0, 10.0, 100.0, 60.0), (1000.0, 100.0)), (0.0, 0.1));
+    }
+
+    #[test]
+    fn corners() {
+        assert_eq!(pick_corner("tl", "br", "tr"), ("tr".into(), "br".into()));
+        assert_eq!(pick_corner("tl", "br", "br"), ("br".into(), "tl".into()));
+        assert_eq!(pick_corner("tl", "br", "tl"), ("br".into(), "tl".into()));
     }
 }

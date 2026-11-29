@@ -1009,6 +1009,7 @@
       "accessibility": "Accessibility",
       "notifications": "Notifications",
       "voice": "Voice & video",
+      "overlay": "Overlay",
       "keybinds": "Keybinds",
       "system": "System",
       "shortcuts": "Keyboard shortcuts",
@@ -1405,6 +1406,35 @@
       "connect_hint": "Join voice channels.",
       "mute_members_hint": "Mute someone's microphone in calls for everyone, until a moderator unmutes them.",
       "move_members_hint": "Disconnect people from calls."
+    },
+    "overlay": {
+      "show": "Show the overlay in games",
+      "warn": "Works when the game runs in {{ borderless }} or {{ windowed }} mode. In exclusive fullscreen the game covers it: switch the game's display mode.",
+      "borderless": "borderless",
+      "windowed": "windowed",
+      "unavailable": "The overlay isn't available on Wayland. Linux only lets apps keep a window above games under X11.",
+      "call": "Your call",
+      "call_all": "Everyone in the call",
+      "call_talking": "Only people talking",
+      "call_off": "Off",
+      "messages": "Messages",
+      "dms_mentions": "DMs and @mentions",
+      "position": "Where",
+      "corners": "Call {{ call }}, messages {{ messages }}. Or drag them while unlocked.",
+      "corner": {
+        "tl": "top left",
+        "tr": "top right",
+        "bl": "bottom left",
+        "br": "bottom right"
+      },
+      "corner_tip": "Click a corner to move your call there",
+      "size": "Size",
+      "size_s": "S",
+      "size_m": "M",
+      "size_l": "L",
+      "see_through": "See-through",
+      "key": "Unlock key",
+      "key_hint": "Change the key in Keybinds."
     }
   },
   "error": {

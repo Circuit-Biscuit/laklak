@@ -73,6 +73,7 @@ pub fn UserSettings() -> impl IntoView {
                 {item("accessibility", "settings.nav.accessibility")}
                 {item("notifications", "settings.nav.notifications")}
                 {item("voice", "settings.nav.voice")}
+                {desktop::is_desktop().then(|| item("overlay", "settings.nav.overlay"))}
                 {item("keybinds", "settings.nav.keybinds")}
                 {desktop::is_desktop().then(|| item("system", "settings.nav.system"))}
                 <button on:click=|_| store().modal.set(Some(Modal::Shortcuts))>{move || tx("settings.nav.shortcuts")}</button>
@@ -91,6 +92,7 @@ pub fn UserSettings() -> impl IntoView {
                     "accessibility" => view! { <AccessibilityTab/> }.into_any(),
                     "notifications" => view! { <NotificationsTab/> }.into_any(),
                     "voice" => view! { <VoiceTab/> }.into_any(),
+                    "overlay" => view! { <super::overlay::OverlayTab/> }.into_any(),
                     "keybinds" => view! { <KeybindsTab/> }.into_any(),
                     "system" => view! { <SystemTab/> }.into_any(),
                     "devices" => view! { <DevicesTab/> }.into_any(),
@@ -747,7 +749,7 @@ pub(super) fn switch(
 }
 
 /// A slider that updates live and saves when let go.
-fn slider(
+pub(super) fn slider(
     (min, max, step): (i32, i32, i32),
     unit: &'static str,
     get: impl Fn() -> i32 + Copy + Send + Sync + 'static,

@@ -1009,6 +1009,7 @@
       "accessibility": "Erişilebilirlik",
       "notifications": "Bildirimler",
       "voice": "Ses ve görüntü",
+      "overlay": "Oyun içi arayüz",
       "keybinds": "Tuş atamaları",
       "system": "Sistem",
       "shortcuts": "Klavye kısayolları",
@@ -1405,6 +1406,35 @@
       "connect_hint": "Ses kanallarına katıl.",
       "mute_members_hint": "Aramalarda birinin mikrofonunu herkes için sustur; bir moderatör açana kadar.",
       "move_members_hint": "İnsanların aramayla bağlantısını kes."
+    },
+    "overlay": {
+      "show": "Arayüzü oyunlarda göster",
+      "warn": "Oyun {{ borderless }} ya da {{ windowed }} modda çalışırken görünür. Özel tam ekranda oyun onu örter: oyunun ekran modunu değiştir.",
+      "borderless": "kenarlıksız",
+      "windowed": "pencereli",
+      "unavailable": "Oyun içi arayüz Wayland'de kullanılamıyor. Linux, bir pencerenin oyunların üstünde kalmasına yalnızca X11'de izin veriyor.",
+      "call": "Araman",
+      "call_all": "Aramadaki herkes",
+      "call_talking": "Yalnızca konuşanlar",
+      "call_off": "Kapalı",
+      "messages": "Mesajlar",
+      "dms_mentions": "DM'ler ve @bahsetmeler",
+      "position": "Konum",
+      "corners": "Arama {{ call }}, mesajlar {{ messages }}. Ya da kilit açıkken sürükle.",
+      "corner": {
+        "tl": "sol üstte",
+        "tr": "sağ üstte",
+        "bl": "sol altta",
+        "br": "sağ altta"
+      },
+      "corner_tip": "Aramanı oraya taşımak için bir köşeye tıkla",
+      "size": "Boyut",
+      "size_s": "K",
+      "size_m": "O",
+      "size_l": "B",
+      "see_through": "Saydamlık",
+      "key": "Kilit açma tuşu",
+      "key_hint": "Tuşu Tuş atamaları'ndan değiştir."
     }
   },
   "error": {

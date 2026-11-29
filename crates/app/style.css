@@ -1463,3 +1463,22 @@ html.overlay, html.overlay body, .app.grad.ov-root { background: transparent; }
 .ov-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
 .ov-open { margin-top: 6px; padding: 4px 10px; border-radius: 6px; background: #30d5c8; color: #0c0c22; font-size: 13px; font-weight: 600; }
 @keyframes ov-slide { from { opacity: 0; transform: translateY(8px); } }
+/* Settings › Overlay */
+.ov-warn {
+  display: flex; align-items: flex-start; gap: 10px; margin: 8px 0 16px; padding: 10px 12px; border-radius: 8px; font-size: 14px;
+  background: color-mix(in srgb, var(--warn) 12%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
+}
+.ov-warn .icon { flex: none; color: var(--warn); }
+.ov-where { display: flex; align-items: center; gap: 16px; }
+.ov-where p { margin: 0; }
+.ov-corners { position: relative; flex: none; width: 96px; height: 60px; border-radius: 6px; background: #0c0c22; border: 1px solid var(--border-soft); }
+.ov-corner { position: absolute; width: 24px; height: 14px; border-radius: 3px; background: #3a3c5e; }
+.ov-corner.tl { left: 5px; top: 5px; }
+.ov-corner.tr { right: 5px; top: 5px; }
+.ov-corner.bl { left: 5px; bottom: 5px; }
+.ov-corner.br { right: 5px; bottom: 5px; }
+.ov-corner.call { background: #30d5c8; }
+.ov-corner.msg { background: #acafc8; }
+.ov-corner:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ov-key { display: flex; align-items: center; gap: 12px; }
+.ov-kbd { display: inline-block; cursor: default; pointer-events: none; }

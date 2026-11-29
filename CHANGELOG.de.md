@@ -6,6 +6,16 @@
      und Abschnittsreihenfolge bleiben wie in CHANGELOG.md. Beim Release `## Unreleased` in allen drei Dateien
      umbenennen. -->
 
+## Unreleased
+
+### Neu
+
+- **Sieh, wer spricht, ohne dein Spiel zu verlassen.** Die Desktop-App kann deinen Anruf sowie DMs und @Erwähnungen
+  über einem Spiel anzeigen; schalte es unter Einstellungen › Overlay ein. Klicks gehen ans Spiel durch. Mit
+  Shift + ` entsperrst du es: stummschalten, taub schalten oder den Anruf verlassen, die Boxen verschieben oder zu
+  einer Nachricht springen. Es funktioniert, wenn das Spiel randlos oder im Fenster läuft (Windows, macOS, Linux unter
+  X11).
+
 ## [0.14.0] — 2026-11-29
 
 ### Neu

@@ -4,6 +4,15 @@
      that phrase). Text for server operators goes under "### For people who run or build Laklak"; the app hides
      sections whose heading starts with "For people who". -->
 
+## Unreleased
+
+### New
+
+- **See who's talking without leaving your game.** The desktop app can show your call and your DMs and @mentions on
+  top of a game; turn it on in Settings › Overlay. Clicks go through to the game. Press Shift + ` to unlock it: mute,
+  deafen or leave, drag the boxes, or jump to a message. It works when the game runs borderless or windowed (Windows,
+  macOS, Linux on X11).
+
 ## [0.14.0] — 2026-11-29
 
 ### New

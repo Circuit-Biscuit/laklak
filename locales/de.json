@@ -1009,6 +1009,7 @@
       "accessibility": "Barrierefreiheit",
       "notifications": "Benachrichtigungen",
       "voice": "Sprachchat & Video",
+      "overlay": "Overlay",
       "keybinds": "Tastenbelegung",
       "system": "System",
       "shortcuts": "Tastaturkürzel",
@@ -1405,6 +1406,35 @@
       "connect_hint": "Sprachkanälen beitreten.",
       "mute_members_hint": "Das Mikrofon von jemandem in Anrufen für alle stummschalten, bis ein Moderator es aufhebt.",
       "move_members_hint": "Leute aus Anrufen trennen."
+    },
+    "overlay": {
+      "show": "Overlay in Spielen anzeigen",
+      "warn": "Funktioniert, wenn das Spiel im Modus {{ borderless }} oder {{ windowed }} läuft. Im exklusiven Vollbild verdeckt das Spiel das Overlay: Stell den Anzeigemodus des Spiels um.",
+      "borderless": "Randloses Fenster",
+      "windowed": "Fenster",
+      "unavailable": "Das Overlay ist unter Wayland nicht verfügbar. Linux lässt Apps nur unter X11 ein Fenster über Spielen halten.",
+      "call": "Dein Anruf",
+      "call_all": "Alle im Anruf",
+      "call_talking": "Nur wer gerade spricht",
+      "call_off": "Aus",
+      "messages": "Nachrichten",
+      "dms_mentions": "DMs und @Erwähnungen",
+      "position": "Position",
+      "corners": "Anruf {{ call }}, Nachrichten {{ messages }}. Oder zieh sie, solange es entsperrt ist.",
+      "corner": {
+        "tl": "oben links",
+        "tr": "oben rechts",
+        "bl": "unten links",
+        "br": "unten rechts"
+      },
+      "corner_tip": "Klick auf eine Ecke, um deinen Anruf dorthin zu setzen",
+      "size": "Größe",
+      "size_s": "S",
+      "size_m": "M",
+      "size_l": "L",
+      "see_through": "Durchsichtigkeit",
+      "key": "Entsperrtaste",
+      "key_hint": "Die Taste änderst du unter Tastenbelegung."
     }
   },
   "error": {

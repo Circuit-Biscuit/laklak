@@ -118,7 +118,7 @@ pub fn unlocked() -> RwSignal<bool> {
 }
 
 /// The shell can show an overlay here (not on Wayland).
-fn supported() -> RwSignal<bool> {
+pub fn supported() -> RwSignal<bool> {
     thread_local! { static V: RwSignal<bool> = RwSignal::new(false); }
     V.with(|v| *v)
 }
