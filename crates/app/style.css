@@ -719,6 +719,13 @@ label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
 .profile-label { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--strong); margin-bottom: 4px; }
 .profile-note { margin-top: 14px; }
 .profile .btn { margin-top: 14px; }
+/* Space profile: the form beside a preview of the popout, stacked on a phone. */
+.modal:has(> .space-profile) { width: 760px; }
+.space-profile { display: grid; grid-template-columns: 1fr 280px; gap: 24px; align-items: start; }
+.space-profile-pic { display: flex; align-items: center; gap: 12px; }
+.space-profile-pic .btn.link { color: var(--muted); }
+.profile.preview { position: static; width: auto; box-shadow: none; animation: none; }
+@media (max-width: 700px) { .space-profile { grid-template-columns: 1fr; } }
 .tag { font-size: 10px; font-weight: 700; background: var(--accent); color: #fff; padding: 1px 5px; border-radius: 3px; margin-left: 6px; letter-spacing: .02em; }
 .role-chip { font-size: 12px; background: var(--side); border: 1px solid var(--border-soft); border-radius: 4px; padding: 2px 8px; color: var(--muted); }
 

@@ -612,6 +612,11 @@ impl Store {
             .or_else(|| self.user(user).and_then(|u| u.custom_status))
     }
 
+    /// Their picture in the space, else their own.
+    pub fn avatar(&self, user: Id, space: Option<Id>) -> Option<String> {
+        space.and_then(|s| self.member(s, user)).and_then(|m| m.avatar).or_else(|| self.user(user).and_then(|u| u.avatar))
+    }
+
     pub fn status(&self, user: Id) -> Status {
         if user == self.me_id() {
             let s = self.my_status.get();

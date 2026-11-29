@@ -503,7 +503,7 @@ fn ThreadCard(t: ThreadPreview, space: Option<Id>) -> impl IntoView {
                 let author = m.author_id;
                 view! {
                     <div class="thread-last">
-                        <Avatar user=author size=16/>
+                        <Avatar user=author size=16 space=space/>
                         <b>{s.name(author, space)}</b>
                         <span class="ellipsis">{markdown::plain(&m.content, &|u| s.name(u, space))}</span>
                     </div>
@@ -625,7 +625,7 @@ fn MessageInner(m: Message, head: bool, space: Option<Id>) -> impl IntoView {
             {m.reply.clone().map(|r| view! { <ReplyBar r=r channel=channel space=space/> })}
             <div class="msg-gutter">
                 {if head {
-                    view! { <div class="msg-avatar" on:click=move |e| s.open_profile(&e, author)><Avatar user=author size=40/></div> }.into_any()
+                    view! { <div class="msg-avatar" on:click=move |e| s.open_profile(&e, author)><Avatar user=author size=40 space=space/></div> }.into_any()
                 } else {
                     view! { <span class="msg-time-hover" title=util::long_time(created)>{util::short_time(created)}</span> }.into_any()
                 }}
@@ -747,7 +747,7 @@ fn ReplyBar(r: ReplyPreview, channel: Id, space: Option<Id>) -> impl IntoView {
     view! {
         <div class="reply-bar" on:click=move |e| { e.stop_propagation(); if !r.deleted { jump_to(channel, target); } }>
             <span class="reply-spine"></span>
-            {(!r.deleted).then(|| view! { <Avatar user=author size=16/> <span class="reply-author">{move || s.name(author, space)}</span> })}
+            {(!r.deleted).then(|| view! { <Avatar user=author size=16 space=space/> <span class="reply-author">{move || s.name(author, space)}</span> })}
             <span class="reply-text ellipsis" class:deleted=r.deleted>{snippet}</span>
         </div>
     }

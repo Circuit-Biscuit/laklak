@@ -4,6 +4,8 @@
 
 ### Added
 
+- **A profile per space:** right-click a space › Edit Space Profile to give yourself a different picture and About me there, next to the nickname and status you could already set, with a preview. Only people in that space see them; Reset to main profile goes back to your usual ones.
+
 ### For people who run or build Laklak
 
 - **Search API filters:** `/api/search` also takes `has` (image, file, link, video), `mentions` (a user id), `pinned=true`, and `since` / `until` (unix ms); `q` understands "quoted phrases" and -word. `before` is still the paging cursor.
