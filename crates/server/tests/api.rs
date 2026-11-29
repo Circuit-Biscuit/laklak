@@ -1423,3 +1423,37 @@ async fn bot_trap() {
     assert_eq!(req("GET", format!("/api/channels/{}/messages", t.general), &t.bob, None).await.0, StatusCode::NOT_FOUND);
     let _ = std::fs::remove_dir_all(&t.data);
 }
+
+#[tokio::test]
+async fn suppress_embeds() {
+    let t = two_members().await;
+    let url = "https://static.klipy.com/ii/x/cat.gif";
+    let (s, m) = call(&t.app, "POST", &format!("/api/channels/{}/messages", t.general), Some(&t.bob), Some(json!({"content": url}))).await;
+    assert_eq!(s, StatusCode::OK, "{m}");
+    let mid = m["id"].as_i64().unwrap();
+    let list = async || {
+        let (_, l) = call(&t.app, "GET", &format!("/api/channels/{}/messages", t.general), Some(&t.bob), None).await;
+        l.as_array().unwrap().iter().find(|x| x["id"].as_i64() == Some(mid)).unwrap()["embeds"].clone()
+    };
+    let mut n = 0;
+    for _ in 0..50 {
+        n = list().await.as_array().unwrap().len();
+        if n == 1 {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    assert_eq!(n, 1, "the link previews");
+    let path = format!("/api/channels/{}/messages/{mid}/embeds", t.general);
+    assert_eq!(call(&t.app, "DELETE", &path, Some(&t.owner), None).await.0, StatusCode::FORBIDDEN);
+    assert_eq!(call(&t.app, "DELETE", &format!("/api/channels/{}/messages/{mid}/embeds", t.voice), Some(&t.bob), None).await.0, StatusCode::NOT_FOUND);
+    assert_eq!(call(&t.app, "DELETE", &path, Some(&t.bob), None).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(list().await, json!([]));
+    let flag: i64 = sqlx::query_scalar("SELECT suppressed FROM message_embeds WHERE message_id = ?").bind(mid).fetch_one(&t.st.db).await.unwrap();
+    assert_eq!(flag, 1);
+    // Editing the message does not bring the preview back.
+    let (s, _) = call(&t.app, "PATCH", &format!("/api/channels/{}/messages/{mid}", t.general), Some(&t.bob), Some(json!({"content": format!("{url} again")}))).await;
+    assert_eq!(s, StatusCode::OK);
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    assert_eq!(list().await, json!([]));
+}

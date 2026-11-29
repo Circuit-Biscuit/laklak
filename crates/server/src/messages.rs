@@ -391,6 +391,26 @@ pub async fn edit(
     Ok(Json(msg))
 }
 
+/// The author hides a message's link previews for good (edits can't bring them back).
+pub async fn suppress_embeds(
+    State(st): State<St>,
+    auth: Auth,
+    Path((ch, mid)): Path<(Id, Id)>,
+) -> R<StatusCode> {
+    let acc = messaging_access(&st, auth.user, ch).await?;
+    let msg = db::message(&st.db, ch, mid).await?;
+    if msg.author_id != auth.user {
+        return Err(forbidden("only the author can remove a link preview"));
+    }
+    sqlx::query("INSERT INTO message_embeds (message_id, data, suppressed) VALUES (?, '[]', 1) ON CONFLICT (message_id) DO UPDATE SET data = '[]', suppressed = 1")
+        .bind(mid)
+        .execute(&st.db)
+        .await?;
+    let msg = db::message(&st.db, ch, mid).await?;
+    st.hub.send(&db::audience(&st.db, &acc.ch).await?, &Event::MessageUpdate(msg));
+    Ok(StatusCode::NO_CONTENT)
+}
+
 pub async fn delete(
     State(st): State<St>,
     auth: Auth,
