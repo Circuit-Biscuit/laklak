@@ -1412,6 +1412,12 @@ html.pip .call-focus .tile > :not(video) { display: none; }
 .lang-text { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.25; }
 .lang-text b { font-weight: 600; font-size: 15px; color: var(--strong); }
 .lang-text > span { font-size: 13px; color: var(--muted); }
+.lang-preview { max-width: 520px; margin-top: 22px; padding: 14px 16px; border-radius: 12px; background: var(--field); }
+.lang-preview-title { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.lang-preview-msg { display: flex; gap: 12px; }
+.lang-preview-av { width: 36px; height: 36px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--av-3); color: #1e1f22; font-weight: 600; font-size: 14px; font-style: normal; }
+.lang-preview .day-divider { margin: 18px 0 8px; }
+.lang-preview .day-divider span { background: var(--field); }
 .lang-beta { font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); border-radius: 4px; padding: 1px 6px; margin-left: 6px; vertical-align: 2px; }
 .lang-switch { position: relative; justify-self: center; margin-top: 14px; }
 .lang-pill { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 22px; background: color-mix(in srgb, var(--main) 85%, transparent); color: var(--strong); font-size: 14px; font-weight: 500; box-shadow: 0 0 0 1px var(--border-soft); }

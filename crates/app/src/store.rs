@@ -96,7 +96,7 @@ pub struct Settings {
     pub dm_blocked_spaces: Vec<Id>,
     /// Chosen interface language: "tr", "en", "de", or empty = follow this device.
     pub lang: String,
-    /// The language this device last showed (`i18n::set_lang` keeps it current), for server-side text.
+    /// The language this device last showed (`i18n` keeps it current), for server-side text.
     pub ui_lang: String,
 }
 

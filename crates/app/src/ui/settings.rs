@@ -121,6 +121,18 @@ fn LanguageTab() -> impl IntoView {
                 </button>
             }).collect_view()}
         </div>
+        <div class="lang-preview">
+            <div class="lang-preview-title">{t!(i18n, lang.preview.title)}</div>
+            <div class="lang-preview-msg">
+                <i class="lang-preview-av">"G"</i>
+                <div>
+                    <div><b>"Grace"</b><span class="msg-time">{move || i18n::text("date.today_at", &[("time", "14:03")])}</span></div>
+                    <div>{t!(i18n, lang.preview.up)}<span class="muted small">{move || format!(" · {}", util::fmt_size(i18n::current(), 1536))}</span></div>
+                </div>
+            </div>
+            <div class="day-divider"><span>{move || util::fmt_day(i18n::current(), 20, 10, 2026)}</span></div>
+            <div class="muted small">{move || i18n::text("lang.preview.caps", &[("sample", &upper(&i18n::text("lang.preview.sample", &[]), i18n::current()))])}</div>
+        </div>
     }
 }
 

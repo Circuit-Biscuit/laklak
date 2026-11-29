@@ -42,35 +42,43 @@ pub fn device_lang() -> &'static str {
 }
 
 /// The picker's choice: "tr", "en", "de", or "" for "follow this device".
-/// Signed in, the choice is saved to the synced settings; signed out it only lives on this device
-/// (where "" shows the browser's language, and a later sign-in lets the account's choice win).
+/// Signed in, the choice is saved to the synced settings (one save, with `ui_lang`); signed out it only lives on this device
+/// (where "" forgets the stored language so the browser's keeps deciding, and a later sign-in lets the account's choice win).
 pub fn pick(choice: &str) {
-    let s = store::store();
-    if s.me.get_untracked().is_some() && s.settings.with_untracked(|st| st.lang != choice) {
-        s.update_settings(|st| st.lang = choice.into());
+    let code = if choice.is_empty() { device_lang() } else { normalize(choice) };
+    show(code);
+    if choice.is_empty() {
+        util::storage_remove(KEY);
+    } else {
+        util::storage_set(KEY, code);
     }
-    set_lang(if choice.is_empty() { device_lang() } else { normalize(choice) });
+    let s = store::store();
+    if s.me.get_untracked().is_some() && s.settings.with_untracked(|st| st.lang != choice || st.ui_lang != code) {
+        s.update_settings(|st| {
+            st.lang = choice.into();
+            st.ui_lang = code.into();
+        });
+    }
 }
 
-/// Show `code` and remember it on this device.
+/// Show `code`.
 fn show(code: &'static str) {
     ctx().set_locale(match code {
         "tr" => Locale::tr,
         "de" => Locale::de,
         _ => Locale::en,
     });
-    util::storage_set(KEY, code);
     crate::desktop::set_tray_labels(code);
 }
 
-/// `show`, and mirror it into the synced settings.
-pub fn set_lang(code: &'static str) {
+/// Another device's, or the account's, choice: show it, and keep a real choice (not "follow device") on this device.
+fn adopt(settings_lang: &str) -> &'static str {
+    let code = effective_lang(settings_lang, peek());
     show(code);
-    let s = store::store();
-    // Before sign-in (or before the synced settings arrived) there is nothing to save yet.
-    if s.me.get_untracked().is_some() && s.settings.with_untracked(|st| st.ui_lang != code) {
-        s.update_settings(|st| st.ui_lang = code.into());
+    if !settings_lang.is_empty() {
+        util::storage_set(KEY, code);
     }
+    code
 }
 
 /// The language shown now; reactive, so views that use it follow a change.
@@ -92,12 +100,17 @@ fn lang_of(l: Option<Locale>) -> &'static str {
 
 /// Settings loaded at sign-in: follow their language choice, and record it as `ui_lang`.
 pub fn follow(settings_lang: &str) {
-    set_lang(effective_lang(settings_lang, peek()));
+    let code = adopt(settings_lang);
+    let s = store::store();
+    // Before the synced settings arrived there is nothing to save yet.
+    if s.me.get_untracked().is_some() && s.settings.with_untracked(|st| st.ui_lang != code) {
+        s.update_settings(|st| st.ui_lang = code.into());
+    }
 }
 
 /// Another device changed the settings: follow its choice. Doesn't write `ui_lang` back, or two devices would echo each other forever.
 pub fn follow_remote(settings_lang: &str) {
-    show(effective_lang(settings_lang, peek()));
+    adopt(settings_lang);
 }
 
 /// Text with `{{ name }}` values filled in, in the language shown now (reactive). For strings leptos_i18n can't interpolate into plain text.
@@ -109,7 +122,8 @@ pub fn text(key: &str, args: &[(&str, &str)]) -> String {
 pub fn init() {
     CTX.set(Some(use_i18n()));
     let nav: Vec<String> = util::window().navigator().languages().iter().filter_map(|l| l.as_string()).collect();
-    set_lang(resolve_lang(util::storage_get(KEY).as_deref(), &nav));
+    // Not stored: a device with no choice keeps following the browser.
+    show(resolve_lang(util::storage_get(KEY).as_deref(), &nav));
 }
 
 /// Upper-case for display. Turkish keeps the dot: i → İ, ı → I.

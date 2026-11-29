@@ -540,7 +540,7 @@ pub fn ChatPane(channel: Id) -> impl IntoView {
             }>
             <Show when=move || { !at_bottom.get() && unread_count() > 0 }>
                 <div class="new-bar">
-                    <span>{move || format!("{} new message{} — ", unread_count(), if unread_count() == 1 { "" } else { "s" })}</span>
+                    <span>{move || format!("{} — ", util::plural(crate::i18n::current(), "plural.new_messages", unread_count(), &[]))}</span>
                     <button on:click=move |_| ack(channel, None)>"Mark as read"</button>
                 </div>
             </Show>
@@ -639,7 +639,7 @@ fn ThreadCard(t: ThreadPreview, space: Option<Id>) -> impl IntoView {
         <div class="thread-card" on:click=move |e| { e.stop_propagation(); crate::store::open_channel(id); }>
             <div class="thread-card-top">
                 <span class="thread-name">{t.name.clone()}</span>
-                <span class="thread-count">{format!("{n} Message{} ›", if n == 1 { "" } else { "s" })}</span>
+                <span class="thread-count">{format!("{} ›", util::plural(crate::i18n::current(), "plural.thread_messages", n as usize, &[]))}</span>
                 {t.archived.then(|| view! { <span class="muted small">"archived"</span> })}
             </div>
             {move || last.and_then(|l| s.message(id, l)).map(|m| {
@@ -880,7 +880,7 @@ fn SystemMessage(m: Message, space: Option<Id>) -> impl IntoView {
 fn duration(secs: u64) -> String {
     match secs {
         0..60 => "a few seconds".into(),
-        60..3600 => format!("{} minute{}", secs / 60, if secs / 60 == 1 { "" } else { "s" }),
+        60..3600 => util::plural(crate::i18n::current(), "plural.minutes", (secs / 60) as usize, &[]),
         _ => format!("{}h {}m", secs / 3600, (secs % 3600) / 60),
     }
 }
@@ -1081,7 +1081,7 @@ fn SearchPanel() -> impl IntoView {
     view! {
         <aside class="search-panel">
             <header>
-                <span>{move || s.search.get().map(|(q, r)| format!("{} result{} for “{}”", r.total, if r.total == 1 { "" } else { "s" }, q)).unwrap_or_default()}</span>
+                <span>{move || s.search.get().map(|(q, r)| util::plural(crate::i18n::current(), "plural.results", r.total as usize, &[("query", &q)])).unwrap_or_default()}</span>
                 <button class="icon-btn" title="Close" on:click=move |_| if s.mobile.get_untracked() { crate::store::go_back() } else { s.search.set(None) }><Icon name="x" size=18/></button>
             </header>
             <div class="scroll search-results" node_ref=results>

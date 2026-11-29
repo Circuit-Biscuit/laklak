@@ -11,12 +11,63 @@
     "beta": "beta",
     "in_tr": "Türkçe",
     "in_en": "İngilizce",
-    "in_de": "Almanca · henüz gözden geçirilmedi"
+    "in_de": "Almanca · henüz gözden geçirilmedi",
+    "preview": {
+      "title": "Önizleme",
+      "up": "rapor.pdf yükledi",
+      "caps": "Büyük harfler doğru: “{{ sample }}”",
+      "sample": "istanbul, ılık"
+    }
   },
   "tray": {
     "open": "Laklak'ı aç",
     "quit": "Laklak'tan çık",
     "unread_one": "Laklak — 1 okunmamış bahsetme",
     "unread_other": "Laklak — {{ count }} okunmamış bahsetme"
+  },
+  "date": {
+    "month": {
+      "m0": "Ocak",
+      "m1": "Şubat",
+      "m2": "Mart",
+      "m3": "Nisan",
+      "m4": "Mayıs",
+      "m5": "Haziran",
+      "m6": "Temmuz",
+      "m7": "Ağustos",
+      "m8": "Eylül",
+      "m9": "Ekim",
+      "m10": "Kasım",
+      "m11": "Aralık"
+    },
+    "weekday": {
+      "d0": "Pazar",
+      "d1": "Pazartesi",
+      "d2": "Salı",
+      "d3": "Çarşamba",
+      "d4": "Perşembe",
+      "d5": "Cuma",
+      "d6": "Cumartesi"
+    },
+    "today_at": "Bugün {{ time }}",
+    "yesterday_at": "Dün {{ time }}",
+    "long": "{{ day }} {{ month }} {{ year }} {{ weekday }}, {{ time }}",
+    "day": "{{ day }} {{ month }} {{ year }}",
+    "short": "{{ dd }}.{{ mm }}.{{ yyyy }} {{ time }}"
+  },
+  "num": {
+    "decimal": ","
+  },
+  "plural": {
+    "new_messages_one": "{{ count }} yeni mesaj",
+    "new_messages_other": "{{ count }} yeni mesaj",
+    "thread_messages_one": "{{ count }} mesaj",
+    "thread_messages_other": "{{ count }} mesaj",
+    "results_one": "“{{ query }}” için {{ count }} sonuç",
+    "results_other": "“{{ query }}” için {{ count }} sonuç",
+    "minutes_one": "{{ count }} dakika",
+    "minutes_other": "{{ count }} dakika",
+    "thread_line_one": "{{ count }} mesaj · {{ name }} başlattı · son etkinlik {{ when }}",
+    "thread_line_other": "{{ count }} mesaj · {{ name }} başlattı · son etkinlik {{ when }}"
   }
 }

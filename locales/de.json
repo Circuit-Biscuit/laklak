@@ -11,12 +11,63 @@
     "beta": "Beta",
     "in_tr": "Türkisch",
     "in_en": "Englisch",
-    "in_de": "Deutsch · noch nicht Korrektur gelesen"
+    "in_de": "Deutsch · noch nicht korrekturgelesen",
+    "preview": {
+      "title": "Vorschau",
+      "up": "hat report.pdf hochgeladen",
+      "caps": "Großbuchstaben: „{{ sample }}“",
+      "sample": "straße, istanbul"
+    }
   },
   "tray": {
     "open": "Laklak öffnen",
     "quit": "Laklak beenden",
     "unread_one": "Laklak — 1 ungelesene Erwähnung",
     "unread_other": "Laklak — {{ count }} ungelesene Erwähnungen"
+  },
+  "date": {
+    "month": {
+      "m0": "Januar",
+      "m1": "Februar",
+      "m2": "März",
+      "m3": "April",
+      "m4": "Mai",
+      "m5": "Juni",
+      "m6": "Juli",
+      "m7": "August",
+      "m8": "September",
+      "m9": "Oktober",
+      "m10": "November",
+      "m11": "Dezember"
+    },
+    "weekday": {
+      "d0": "Sonntag",
+      "d1": "Montag",
+      "d2": "Dienstag",
+      "d3": "Mittwoch",
+      "d4": "Donnerstag",
+      "d5": "Freitag",
+      "d6": "Samstag"
+    },
+    "today_at": "Heute um {{ time }}",
+    "yesterday_at": "Gestern um {{ time }}",
+    "long": "{{ weekday }}, {{ day }}. {{ month }} {{ year }} um {{ time }}",
+    "day": "{{ day }}. {{ month }} {{ year }}",
+    "short": "{{ dd }}.{{ mm }}.{{ yyyy }} {{ time }}"
+  },
+  "num": {
+    "decimal": ","
+  },
+  "plural": {
+    "new_messages_one": "{{ count }} neue Nachricht",
+    "new_messages_other": "{{ count }} neue Nachrichten",
+    "thread_messages_one": "{{ count }} Nachricht",
+    "thread_messages_other": "{{ count }} Nachrichten",
+    "results_one": "{{ count }} Ergebnis für „{{ query }}“",
+    "results_other": "{{ count }} Ergebnisse für „{{ query }}“",
+    "minutes_one": "{{ count }} Minute",
+    "minutes_other": "{{ count }} Minuten",
+    "thread_line_one": "{{ count }} Nachricht · gestartet von {{ name }} · aktiv {{ when }}",
+    "thread_line_other": "{{ count }} Nachrichten · gestartet von {{ name }} · aktiv {{ when }}"
   }
 }

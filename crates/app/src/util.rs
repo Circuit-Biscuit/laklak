@@ -54,23 +54,42 @@ fn day_key(d: &js_sys::Date) -> (u32, u32, u32) {
     (d.get_full_year(), d.get_month(), d.get_date())
 }
 
-const MONTHS: [&str; 12] = [
-    "January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
-    "November", "December",
-];
+fn tx(lang: &str, key: &str, args: &[(&str, &str)]) -> String {
+    laklak_proto::i18n::text(lang, key, args).unwrap_or_default()
+}
+
+fn cur() -> &'static str {
+    crate::i18n::current()
+}
+
+/// Text for `key_one` or `key_other` by `n`, with `{{ count }}` set (plus `extra`).
+pub fn plural(lang: &str, key: &str, n: usize, extra: &[(&str, &str)]) -> String {
+    let c = n.to_string();
+    let mut args = vec![("count", c.as_str())];
+    args.extend_from_slice(extra);
+    tx(lang, &format!("{key}_{}", if n == 1 { "one" } else { "other" }), &args)
+}
+
+fn month(lang: &str, m0: u32) -> String {
+    tx(lang, &format!("date.month.m{m0}"), &[])
+}
 
 /// "Today at 14:03", "Yesterday at 09:12", "03/11/2026 17:40".
 pub fn timestamp(ms: Millis) -> String {
-    let d = date_parts(ms);
+    let (d, lang) = (date_parts(ms), cur());
     let today = date_parts(now());
     let yesterday = date_parts(now() - 86_400_000);
     if day_key(&d) == day_key(&today) {
-        format!("Today at {}", hm(&d))
+        tx(lang, "date.today_at", &[("time", &hm(&d))])
     } else if day_key(&d) == day_key(&yesterday) {
-        format!("Yesterday at {}", hm(&d))
+        tx(lang, "date.yesterday_at", &[("time", &hm(&d))])
     } else {
-        format!("{:02}/{:02}/{} {}", d.get_date(), d.get_month() + 1, d.get_full_year(), hm(&d))
+        fmt_short(lang, d.get_date(), d.get_month() + 1, d.get_full_year(), &hm(&d))
     }
+}
+
+pub fn fmt_short(lang: &str, day: u32, month: u32, year: u32, time: &str) -> String {
+    tx(lang, "date.short", &[("dd", &format!("{day:02}")), ("mm", &format!("{month:02}")), ("yyyy", &year.to_string()), ("time", time)])
 }
 
 /// "14:03" for grouped messages.
@@ -81,21 +100,28 @@ pub fn short_time(ms: Millis) -> String {
 /// "Friday, 20 November 2026 at 14:03" for tooltips.
 pub fn long_time(ms: Millis) -> String {
     let d = date_parts(ms);
-    const DAYS: [&str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-    format!(
-        "{}, {} {} {} at {}",
-        DAYS[d.get_day() as usize],
-        d.get_date(),
-        MONTHS[d.get_month() as usize],
-        d.get_full_year(),
-        hm(&d)
-    )
+    fmt_long(cur(), d.get_day(), d.get_date(), d.get_month(), d.get_full_year(), &hm(&d))
+}
+
+/// `weekday`: 0 = Sunday. `month0`: 0 = January.
+pub fn fmt_long(lang: &str, weekday: u32, day: u32, month0: u32, year: u32, time: &str) -> String {
+    tx(lang, "date.long", &[
+        ("weekday", &tx(lang, &format!("date.weekday.d{weekday}"), &[])),
+        ("day", &day.to_string()),
+        ("month", &month(lang, month0)),
+        ("year", &year.to_string()),
+        ("time", time),
+    ])
 }
 
 /// "20 November 2026" for day dividers.
 pub fn day_label(ms: Millis) -> String {
     let d = date_parts(ms);
-    format!("{} {} {}", d.get_date(), MONTHS[d.get_month() as usize], d.get_full_year())
+    fmt_day(cur(), d.get_date(), d.get_month(), d.get_full_year())
+}
+
+pub fn fmt_day(lang: &str, day: u32, month0: u32, year: u32) -> String {
+    tx(lang, "date.day", &[("day", &day.to_string()), ("month", &month(lang, month0)), ("year", &year.to_string())])
 }
 
 pub fn same_day(a: Millis, b: Millis) -> bool {
@@ -103,6 +129,10 @@ pub fn same_day(a: Millis, b: Millis) -> bool {
 }
 
 pub fn file_size(bytes: u64) -> String {
+    fmt_size(cur(), bytes)
+}
+
+pub fn fmt_size(lang: &str, bytes: u64) -> String {
     const UNITS: [&str; 4] = ["B", "KB", "MB", "GB"];
     let mut v = bytes as f64;
     let mut u = 0;
@@ -110,7 +140,7 @@ pub fn file_size(bytes: u64) -> String {
         v /= 1024.0;
         u += 1;
     }
-    if u == 0 { format!("{bytes} B") } else { format!("{v:.1} {}", UNITS[u]) }
+    if u == 0 { format!("{bytes} B") } else { format!("{} {}", format!("{v:.1}").replace('.', &tx(lang, "num.decimal", &[])), UNITS[u]) }
 }
 
 /// Stable colour per user for avatars without a picture: one of the `--av-N` tokens in style.css,
@@ -324,6 +354,24 @@ fn pop_style(left: f64, top: f64, bottom: f64, width: f64, vw: f64, vh: f64) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn dates_sizes_plurals_per_language() {
+        assert_eq!(fmt_day("tr", 20, 10, 2026), "20 Kasım 2026");
+        assert_eq!(fmt_day("de", 20, 10, 2026), "20. November 2026");
+        assert_eq!(fmt_day("en", 20, 10, 2026), "20 November 2026");
+        assert_eq!(fmt_size("tr", 1536), "1,5 KB");
+        assert_eq!(fmt_size("en", 1536), "1.5 KB");
+        assert_eq!(fmt_size("de", 500), "500 B");
+        assert_eq!(fmt_long("en", 5, 20, 10, 2026, "14:03"), "Friday, 20 November 2026 at 14:03");
+        assert_eq!(fmt_long("tr", 5, 20, 10, 2026, "14:03"), "20 Kasım 2026 Cuma, 14:03");
+        assert_eq!(fmt_short("en", 3, 11, 2026, "17:40"), "03/11/2026 17:40");
+        assert_eq!(fmt_short("de", 3, 11, 2026, "17:40"), "03.11.2026 17:40");
+        assert_eq!(plural("en", "plural.minutes", 1, &[]), "1 minute");
+        assert_eq!(plural("en", "plural.minutes", 5, &[]), "5 minutes");
+        assert_eq!(plural("de", "plural.results", 2, &[("query", "x")]), "2 Ergebnisse für „x“");
+        assert_eq!(plural("tr", "plural.new_messages", 3, &[]), "3 yeni mesaj");
+    }
+
 
     #[test]
     fn emoticons_and_links() {

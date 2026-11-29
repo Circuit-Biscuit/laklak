@@ -11,12 +11,63 @@
     "beta": "beta",
     "in_tr": "Turkish",
     "in_en": "English",
-    "in_de": "German · not proofread yet"
+    "in_de": "German · not proofread yet",
+    "preview": {
+      "title": "Preview",
+      "up": "uploaded report.pdf",
+      "caps": "Capitals: “{{ sample }}”",
+      "sample": "istanbul, illinois"
+    }
   },
   "tray": {
     "open": "Open Laklak",
     "quit": "Quit Laklak",
     "unread_one": "Laklak — 1 unread mention",
     "unread_other": "Laklak — {{ count }} unread mentions"
+  },
+  "date": {
+    "month": {
+      "m0": "January",
+      "m1": "February",
+      "m2": "March",
+      "m3": "April",
+      "m4": "May",
+      "m5": "June",
+      "m6": "July",
+      "m7": "August",
+      "m8": "September",
+      "m9": "October",
+      "m10": "November",
+      "m11": "December"
+    },
+    "weekday": {
+      "d0": "Sunday",
+      "d1": "Monday",
+      "d2": "Tuesday",
+      "d3": "Wednesday",
+      "d4": "Thursday",
+      "d5": "Friday",
+      "d6": "Saturday"
+    },
+    "today_at": "Today at {{ time }}",
+    "yesterday_at": "Yesterday at {{ time }}",
+    "long": "{{ weekday }}, {{ day }} {{ month }} {{ year }} at {{ time }}",
+    "day": "{{ day }} {{ month }} {{ year }}",
+    "short": "{{ dd }}/{{ mm }}/{{ yyyy }} {{ time }}"
+  },
+  "num": {
+    "decimal": "."
+  },
+  "plural": {
+    "new_messages_one": "{{ count }} new message",
+    "new_messages_other": "{{ count }} new messages",
+    "thread_messages_one": "{{ count }} Message",
+    "thread_messages_other": "{{ count }} Messages",
+    "results_one": "{{ count }} result for “{{ query }}”",
+    "results_other": "{{ count }} results for “{{ query }}”",
+    "minutes_one": "{{ count }} minute",
+    "minutes_other": "{{ count }} minutes",
+    "thread_line_one": "{{ count }} message · started by {{ name }} · active {{ when }}",
+    "thread_line_other": "{{ count }} messages · started by {{ name }} · active {{ when }}"
   }
 }
