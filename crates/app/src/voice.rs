@@ -385,6 +385,11 @@ pub fn screen_change(old: Option<&VoiceState>, new: &VoiceState) -> Option<bool>
     (was != new.screen && (old.is_some() || new.screen)).then_some(new.screen)
 }
 
+/// Did `new` just start watching `me` (they weren't before, or are newly in the call)?
+pub fn began_watching(old: Option<&VoiceState>, new: &VoiceState, me: Id) -> bool {
+    new.watching.contains(&me) && !old.is_some_and(|o| o.watching.contains(&me))
+}
+
 /// Someone else in your call started or stopped sharing: open it, or tell you.
 pub fn state_changed(old: Option<VoiceState>, new: &VoiceState) {
     let s = store();
@@ -394,6 +399,9 @@ pub fn state_changed(old: Option<VoiceState>, new: &VoiceState) {
         return;
     }
     let user = new.user_id;
+    if began_watching(old.as_ref(), new, me) && s.call.with_untracked(|c| c.screen) {
+        sound::play(Sound::Watching, s.settings.get_untracked().sounds);
+    }
     match screen_change(old.as_ref(), new) {
         Some(true) => {
             let st = s.settings.get_untracked();
@@ -537,6 +545,15 @@ mod tests {
 
     fn vs(screen: bool) -> VoiceState {
         VoiceState { user_id: 2, channel_id: 1, screen, ..Default::default() }
+    }
+
+    #[test]
+    fn began_watching_me() {
+        let w = |watching: Vec<Id>| VoiceState { user_id: 2, channel_id: 1, watching, ..Default::default() };
+        assert!(began_watching(Some(&w(vec![])), &w(vec![1]), 1));
+        assert!(!began_watching(Some(&w(vec![1])), &w(vec![1]), 1), "only when it starts");
+        assert!(!began_watching(Some(&w(vec![])), &w(vec![3]), 1));
+        assert!(began_watching(None, &w(vec![1]), 1), "rejoined while watching");
     }
 
     #[test]

@@ -23,6 +23,7 @@
   nothing downloads until then; Stop watching sits top right. When someone starts streaming you hear a short sound and
   get a card with Watch. Both are switches in Settings › Voice & video ("Open screen shares automatically", off by
   default).
+- **Hear when someone starts watching your stream:** a short two-note sound while you share.
 
 ### Changed
 

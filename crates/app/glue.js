@@ -649,6 +649,7 @@ const SOUNDS = {
   preset: () => tone([659, 988], 0.1, 0.07, 0.07),
   "stream-start": () => tone([587, 880, 1175], 0.1, 0.06, 0.07),
   "stream-stop": () => tone([1175, 880, 587], 0.1, 0.06, 0.07),
+  watching: () => tone([988, 1319], 0.1, 0.06, 0.06),
 };
 
 export function playSound(name) {
