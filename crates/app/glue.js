@@ -28,6 +28,8 @@ const gainNodes = new Map(); // "uid:kind" -> { src, gain }: what you hear goes 
 // master 0..1 (your overall volume); gains "<user>:<kind>" -> 0..2 (missing = 1).
 let volumes = { master: 1, gains: {} };
 let actx = null;
+let voiceDest = null; // every call gain feeds this; voiceOut plays it, so the output device works where AudioContext has no setSinkId
+let voiceOut = null;
 const meters = new Map(); // "uid:kind" or "local" -> { analyser, buf, speaking, lastLoud }
 let meterTimer = null;
 
@@ -107,17 +109,39 @@ function ensureAudioContext() {
   if (!actx) {
     actx = new AudioContext();
     if (opts.output && actx.setSinkId) actx.setSinkId(opts.output).catch(() => {});
+    // Sleep/wake, an unplugged sink or WebKit "interrupted" suspend it mid-call: wake it again.
+    const wake = () => { if (pc && actx.state !== "running") actx.resume().catch(() => {}); };
+    actx.onstatechange = wake;
+    navigator.mediaDevices?.addEventListener("devicechange", wake);
+    addEventListener("pointerdown", wake, true);
   }
   if (actx.state === "suspended") actx.resume();
   return actx;
 }
 
 function gainFor(key) {
-  return opts.deafened ? 0 : volumes.master * (volumes.gains[key] ?? 1);
+  return opts.deafened ? 0 : volumes.master * (volumes.gains[key] ?? (key.endsWith(":screen_audio") ? 0 : 1));
 }
 
 function applyGains() {
   for (const [key, n] of gainNodes) n.gain.gain.value = gainFor(key);
+}
+
+function callOut(ctx) {
+  if (!voiceDest) {
+    voiceDest = ctx.createMediaStreamDestination();
+    voiceOut = document.createElement("audio");
+    voiceOut.autoplay = true;
+    voiceOut.srcObject = voiceDest.stream;
+    voiceOut.style.display = "none";
+    document.body.appendChild(voiceOut);
+    setOutSink();
+  }
+  return voiceDest;
+}
+
+function setOutSink() {
+  if (voiceOut?.setSinkId) voiceOut.setSinkId(opts.output || "").catch(() => {});
 }
 
 function dropAudio(key) {
@@ -194,7 +218,7 @@ function onRemoteTrack(e) {
     const gain = ctx.createGain();
     gain.gain.value = gainFor(key);
     const src = ctx.createMediaStreamSource(new MediaStream([track]));
-    src.connect(gain).connect(ctx.destination);
+    src.connect(gain).connect(callOut(ctx));
     gainNodes.set(key, { src, gain });
     if (key.endsWith(":mic")) addMeter(key, track);
   }
@@ -202,6 +226,7 @@ function onRemoteTrack(e) {
   track.onmute = changed;
   track.onunmute = changed;
   track.onended = () => {
+    if (remote.get(key)?.track !== track) return; // a newer track took this key
     remote.delete(key);
     dropAudio(key);
     meters.delete(key);
@@ -299,6 +324,8 @@ export function voiceLeave() {
     local[k] = null;
   }
   for (const key of [...audioEls.keys()]) dropAudio(key);
+  voiceOut?.remove();
+  voiceOut = voiceDest = null;
   remote.clear();
   if (dc) dc.close();
   if (pc) pc.close();
@@ -613,8 +640,9 @@ export async function voiceSetDevices(input, output, noise) {
   opts.input = input;
   opts.output = output;
   opts.noise = noise;
-  // Calls and UI sounds both play through `actx`; "" is the system default. WebKit has no AudioContext.setSinkId: they stay on the default.
+  // UI sounds play through `actx` (calls through voiceOut); "" is the system default. WebKit has no AudioContext.setSinkId: they stay on the default.
   if (actx && actx.setSinkId) actx.setSinkId(output).catch(() => {});
+  setOutSink();
   if (pc && changed) {
     const old = local.mic;
     local.mic = await getMic();

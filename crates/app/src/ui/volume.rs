@@ -44,7 +44,7 @@ fn VolumeSlider(label: &'static str, user: Id, stream: bool) -> impl IntoView {
     view! {
         <div class="pm-head">{label}</div>
         <div class="slider-row">
-            <input type="range" min="0" max="200" step="5" list="vol-ticks" prop:value=move || get().to_string()
+            <input type="range" aria-label=label min="0" max="200" step="5" list="vol-ticks" prop:value=move || get().to_string()
                 on:input=move |e| {
                     let v = event_target_value(&e).parse().unwrap_or(100);
                     s.settings.update(|st| { (if stream { &mut st.stream_volumes } else { &mut st.user_volumes }).insert(user, v); });
@@ -68,8 +68,8 @@ pub fn CallControls(user: Id) -> impl IntoView {
         <div class="pm-head">"In your call"</div>
         <VolumeSlider label="User volume" user=user stream=false/>
         <Show when=sharing><VolumeSlider label="Stream volume" user=user stream=true/></Show>
-        <button class="menu-item" on:click=move |_| s.update_settings(|st| {
-            if muted() { st.local_mutes.retain(|&x| x != user) } else { st.local_mutes.push(user) }
+        <button class="menu-item" aria-pressed=move || muted().to_string() on:click=move |_| s.update_settings(|st| {
+            if st.local_mutes.contains(&user) { st.local_mutes.retain(|&x| x != user) } else { st.local_mutes.push(user) }
         })>
             <Icon name="speaker-off" size=16/>"Mute"
             {move || muted().then(|| view! { <span class="pm-check"><Icon name="check" size=16/></span> })}

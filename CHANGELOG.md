@@ -21,8 +21,8 @@
   reports. Others see a badge on your tile only when your line is bad.
 - **Watch screen shares when you want to.** A share in your call shows as a card until you click Watch stream, and
   nothing downloads until then; Stop watching sits top right. When someone starts streaming you hear a short sound and
-  get a card with Watch. Both are switches in Settings › Voice & video ("Open screen shares automatically", off by
-  default).
+  get a card with Watch. Both are switches in Settings › Voice & video: "Open screen shares automatically" (off by
+  default) and "Tell me when someone starts streaming".
 - **Change devices where you are:** right-click (or long-press on a phone) the mic, headset or camera button in the
   voice card for its devices, with a live mic level, noise suppression, your overall volume and camera quality. A
   plain click still mutes, deafens or turns the camera on.
@@ -35,11 +35,15 @@
   your other devices.
 - **Volume per person:** right-click someone in your call (in the channel list or on their tile) for their volume,
   0–200%, a separate volume for their stream, and Mute just for you. It's saved to your account and follows you to
-  every device. **Moderators can mute someone for everyone or disconnect them** from a call (new Mute members and
-  Move members permissions); the mute stays until a moderator lifts it.
+  every device.
+- **Moderators can mute someone for everyone or disconnect them** from a call (new Mute members and Move members
+  permissions); the mute stays until a moderator lifts it.
 
 ### Changed
 
+- **The lit screen button opens the share menu.** While you share, clicking it opens the share popover instead of
+  stopping the share. Stop sharing is its last row, and stays in Stream settings. The built-in presets are now Text
+  & detail (1080p, 15 fps), Smooth gaming (720p, 60 fps) and Low bandwidth (720p, 30 fps).
 - **Pin notes can go.** Hover "… pinned a message" and click the bin, or right-click it › Delete Note; whoever
   pinned it and anyone with Manage messages can. Unpinning a message now removes its note too.
 - **People in voice channels are listed A–Z**, so nobody jumps around when they join, talk or go live. In a call

@@ -339,6 +339,7 @@ fn connect(channel: Id, announce: bool) {
         }
         match r {
             Ok(_) => {
+                push_state(); // a Watch clicked while joining
                 if announce {
                     sound::play(Sound::Connect, s.settings.get_untracked().sounds);
                 }
@@ -372,6 +373,8 @@ pub fn rejoin() {
         c.connecting = true;
         c.video = false;
         c.screen = false;
+        // a share that ended while we were away must be watched again
+        c.watched.retain(|&u| s.voice.with_untracked(|m| m.get(&u).is_some_and(|v| v.channel_id == channel && v.screen)));
     });
     set_timeout(move || connect(channel, false), std::time::Duration::from_millis(800));
 }

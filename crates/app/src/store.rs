@@ -1526,7 +1526,9 @@ pub fn apply(ev: Event) {
                     m.remove(&user_id);
                 }
             });
-            crate::voice::set_watch(user_id, false);
+            if s.call.with_untracked(|c| c.watched.contains(&user_id)) {
+                crate::voice::set_watch(user_id, false);
+            }
             if user_id == s.me_id() {
                 if s.call.with_untracked(|c| c.channel == Some(channel_id) && !c.connecting) {
                     crate::voice::hang_up_local();

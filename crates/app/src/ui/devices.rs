@@ -55,7 +55,7 @@ pub fn DeviceMenu(kind: &'static str, x: f64, y: f64, open: RwSignal<Option<(&'s
         <div class="pm-sep"></div>
         <div class="pm-head">"Volume"</div>
         <div class="slider-row dm-seg">
-            <input type="range" min="0" max="100" prop:value=move || s.prefs.with(|p| p.output_volume).to_string()
+            <input type="range" aria-label="Volume" min="0" max="100" prop:value=move || s.prefs.with(|p| p.output_volume).to_string()
                 on:input=move |e| { let v = event_target_value(&e).parse().unwrap_or(100); s.prefs.update(|p| p.output_volume = v); voice::apply_volumes(); }
                 on:change=move |_| s.save_prefs()/>
             <span class="slider-value">{move || format!("{}%", s.prefs.with(|p| p.output_volume))}</span>
