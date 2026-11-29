@@ -1,6 +1,8 @@
 //! CHANGELOG.md, compiled in and parsed for What's new (popup after an update, Settings › What's new).
 
 pub const TEXT: &str = include_str!("../../../CHANGELOG.md");
+pub const TEXT_TR: &str = include_str!("../../../CHANGELOG.tr.md");
+pub const TEXT_DE: &str = include_str!("../../../CHANGELOG.de.md");
 /// localStorage key: the version whose notes this device has seen.
 pub const SEEN_KEY: &str = "laklak.whats_new_seen";
 /// The last version without What's new.
@@ -18,6 +20,9 @@ pub struct Section {
     pub heading: String,
     pub entries: Vec<String>,
 }
+
+/// Headings (start of) of the operator sections, per language: en, tr, de. The app hides them.
+const OPERATOR_HEADINGS: [&str; 3] = ["For people who", "Laklak'ı kuranlar", "Für alle, die Laklak"];
 
 /// Released versions, newest first. Skips `## Unreleased` and sections for operators ("For people who …").
 pub fn parse(md: &str) -> Vec<Release> {
@@ -57,9 +62,20 @@ pub fn parse(md: &str) -> Vec<Release> {
         }
     }
     for r in &mut out {
-        r.sections.retain(|s| !s.heading.starts_with("For people who"));
+        r.sections.retain(|s| !OPERATOR_HEADINGS.iter().any(|p| s.heading.starts_with(p)));
     }
     out
+}
+
+/// The releases in `lang`'s changelog; versions it lacks (older ones aren't translated) come from English,
+/// in English file order. Unknown languages are English.
+pub fn releases(lang: &str) -> Vec<Release> {
+    let text = match lang { "tr" => TEXT_TR, "de" => TEXT_DE, _ => return parse(TEXT) };
+    releases_of(&parse(TEXT), parse(text))
+}
+
+fn releases_of(en: &[Release], local: Vec<Release>) -> Vec<Release> {
+    en.iter().map(|e| local.iter().find(|l| l.version == e.version).unwrap_or(e).clone()).collect()
 }
 
 /// An entry's bold lead phrase, or its first sentence.
@@ -120,6 +136,56 @@ mod tests {
             entries: vec!["**Pin notes:** deletable, and gone on unpin.".into(), "Plain entry. More text.".into(),
                 "**Presets:**\n- one, still one.\n- two\n\nLater para.".into()] }]);
         assert_eq!(r[1].sections, [Section { heading: "".into(), entries: vec!["**Chat:** spaces.".into()] }]);
+    }
+
+    #[test]
+    fn releases_fall_back_per_version() {
+        let en = parse("## [0.14.0] — 2026-12-01
+
+### New
+
+- **A.** en
+
+## [0.13.3] — 2026-11-28
+
+### Added
+
+- **B.** en
+");
+        let tr = parse("## [0.14.0] — 2026-12-01
+
+### Yeni
+
+- **A.** tr
+
+### Laklak'ı kuranlar için
+
+- **Gizli.** x
+");
+        let r = releases_of(&en, tr);
+        assert_eq!(r.iter().map(|x| (x.version.as_str(), x.sections[0].heading.as_str())).collect::<Vec<_>>(),
+            [("0.14.0", "Yeni"), ("0.13.3", "Added")]);
+        assert_eq!(r[0].sections.len(), 1, "translated operator section is hidden");
+        assert_eq!(releases("xx"), parse(TEXT), "unknown language is English");
+        assert!(["tr", "de"].iter().all(|l| releases(l).iter().map(|x| &x.version).eq(parse(TEXT).iter().map(|x| &x.version))));
+    }
+
+    /// `## Unreleased` isn't parsed, so compare its shape in the raw text: sections and entries line up.
+    #[test]
+    fn translated_unreleased_matches_english() {
+        let shape = |t: &str| {
+            let u = t.split("
+## Unreleased
+").nth(1).unwrap().split("
+## [").next().unwrap();
+            let l = |p: &str| u.lines().filter(|x| x.starts_with(p)).count();
+            (l("### "), l("- **"), l("- "))
+        };
+        assert_eq!(shape(TEXT_TR), shape(TEXT));
+        assert_eq!(shape(TEXT_DE), shape(TEXT));
+        assert!(TEXT_TR.contains("
+### Laklak'ı kuranlar") && TEXT_DE.contains("
+### Für alle, die Laklak"));
     }
 
     #[test]

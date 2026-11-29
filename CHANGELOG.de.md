@@ -1,0 +1,133 @@
+# Änderungsprotokoll
+
+<!-- Jeder Eintrag beginnt mit einer fetten Einleitung, die für sich allein verständlich ist (Einstellungen › Neuigkeiten
+     in der App listet nur sie auf). Text für Serverbetreiber steht unter "### Für alle, die Laklak betreiben oder
+     bauen"; die App blendet Abschnitte aus, deren Überschrift mit "Für alle, die Laklak" beginnt. Versionsüberschriften
+     und Abschnittsreihenfolge bleiben wie in CHANGELOG.md. Beim Release `## Unreleased` in allen drei Dateien
+     umbenennen. -->
+
+## Unreleased
+
+### New
+
+- **Laklak spricht jetzt Türkisch und Deutsch.** Einstellungen › Sprache (oder der Globus auf der Anmeldeseite)
+  schaltet die ganze App zwischen English, Türkçe und Deutsch um; Deutsch ist noch Beta. Auch die Neuigkeiten sind
+  übersetzt, ältere Versionen bleiben Englisch.
+- **Neuigkeiten nach einem Update.** Wenn Laklak sich aktualisiert, zeigt ein Fenster, was sich seit der Version
+  geändert hat, die du zuletzt benutzt hast. Mit "Nach Updates nicht mehr anzeigen" hört es auf. Einstellungen ›
+  Neuigkeiten schaltet es wieder ein und listet jede Version, eine Zeile pro Änderung: Klick auf eine Zeile für die
+  Details, oder auf die Versionsnummer ganz unten in den Einstellungen, um dorthin zu kommen.
+- **Kanal duplizieren.** Rechtsklick auf einen Kanal › Kanal duplizieren macht eine leere Kopie mit gleichem Namen,
+  Thema, gleicher Kategorie und gleichen Berechtigungen (auch schreibgeschützt, wenn das Original es ist).
+- **Hör, wenn jemand live geht.** In deinem Anruf spielt ein kurzer steigender Ton, wenn jemand seinen Bildschirm
+  teilt, und ein fallender, wenn er aufhört. Einstellungen › Benachrichtigungen › Töne schaltet sie mit den anderen
+  aus.
+- **Sieh, wenn es die Verbindung ist:** Das Signalsymbol in deiner Sprachkarte zeigt deine Verbindung in Grün, Gelb
+  oder Rot; ein Klick zeigt Ping, Paketverlust, Jitter, was du sendest und empfängst, und einen Button, der die Details
+  für Fehlerberichte kopiert. Andere sehen ein Abzeichen auf deiner Kachel nur, wenn deine Leitung schlecht ist.
+- **Schau Bildschirmübertragungen, wenn du willst.** Eine Übertragung in deinem Anruf erscheint als Karte, bis du auf
+  Stream ansehen klickst, und vorher lädt nichts herunter; Ansehen beenden sitzt oben rechts. Wenn jemand zu streamen
+  beginnt, hörst du einen kurzen Ton und bekommst eine Karte mit Ansehen. Beides sind Schalter unter Einstellungen ›
+  Sprache & Video: "Bildschirmübertragungen automatisch öffnen" (standardmäßig aus) und "Sag mir, wenn jemand zu
+  streamen beginnt".
+- **Wechsle Geräte dort, wo du bist:** Rechtsklick (am Handy langes Drücken) auf Mikro-, Headset- oder Kamera-Button
+  in der Sprachkarte zeigt die Geräte, einen Live-Mikropegel, Rauschunterdrückung, deine Gesamtlautstärke und die
+  Kameraqualität. Ein einfacher Klick schaltet weiter stumm, taub oder die Kamera ein.
+- **Hör, wenn jemand deinen Stream anzusehen beginnt:** ein kurzer Zweiklang, während du teilst.
+- **Stream auslösen:** Während du jemandes Bildschirm ansiehst, verschiebt Auslösen ihn in ein kleines Fenster, das
+  über deinem Spiel bleibt, und eine Karte in Laklak holt ihn zurück. Auf Android übernimmt das kleine Systemfenster,
+  wenn du die App beim Ansehen verlässt.
+- **Voreinstellungen für Bildschirmübertragung:** Klick auf den leuchtenden Bildschirm-Button während du teilst zeigt
+  Text & Details, Flüssiges Gaming, Wenig Bandbreite und deine eigenen gespeicherten Voreinstellungen, den
+  Schalter Ton teilen und alle Einstellungen. Gespeicherte Voreinstellungen folgen dir auf deine anderen Geräte.
+- **Lautstärke pro Person:** Rechtsklick auf jemanden in deinem Anruf (in der Kanalliste oder auf seiner Kachel) zeigt
+  seine Lautstärke, 0–200 %, eine eigene Lautstärke für seinen Stream und Nur für mich stummschalten. Sie wird in
+  deinem Konto gespeichert und folgt dir auf jedes Gerät.
+- **Moderatoren können jemanden für alle stummschalten oder aus einem Anruf trennen** (neue Berechtigungen Mitglieder
+  stummschalten und Mitglieder verschieben); die Stummschaltung bleibt, bis ein Moderator sie aufhebt.
+- **Link zu einer Nachricht kopieren.** Rechtsklick auf eine Nachricht › Nachrichtenlink kopieren. Ein Klick auf den
+  Link im Chat oder sein Öffnen im Browser führt direkt zur Nachricht.
+- **Favoriten.** Rechtsklick auf einen Kanal › Zu Favoriten hinzufügen setzt ihn an den Anfang seines Space.
+  Einstellungen › Benachrichtigungen › Nur Favoriten benachrichtigen hält die anderen Kanäle ruhig: Sie zeigen weiter,
+  was ungelesen ist, und Direktnachrichten und @Erwähnungen kommen immer durch. In deinem Konto gespeichert, also
+  sind Handy und PC gleich.
+- **Linkvorschau entfernen.** Rechtsklick auf deine eigene Nachricht › Linkvorschau entfernen blendet ihre Vorschauen
+  für immer aus, auch nachdem du sie bearbeitest.
+- **Ankündigungs- und Regelkanäle.** Beim Erstellen eines Kanals gibt es jetzt Text, Sprache, Ankündigung und
+  Regeln. In einem Ankündigungskanal dürfen nur die Rollen schreiben, die du wählst (Berechtigungen öffnet sich
+  gleich danach); alle anderen lesen und reagieren. Ein Regelkanal ist schreibgeschützt, neue Mitglieder landen
+  zuerst dort, und "Gelesen" führt sie weiter zum Chat. Beide stehen oben in ihrer Kategorie, mit echtem Megafon und
+  Buch als Symbol. Schreibgeschützte Kanäle, die du schon hast, sind jetzt Ankündigungskanäle und funktionieren wie
+  vorher.
+- **Bot-Falle.** Kanal bearbeiten › Bot-Falle macht einen Kanal zur Falle für Spam-Bots: Wer dort schreibt, wird sofort
+  gebannt, und seine Nachrichten der letzten Stunde werden gelöscht. Personen mit Nachrichten verwalten werden nie
+  erwischt. Der Kanal bekommt ein Warnzeichen, ein Banner und eine Warnung im Nachrichtenfeld, und die App fragt vor
+  dem Schreiben nach. Treffer erscheinen in Space-Einstellungen › Banns, wo Entbannen wie gewohnt funktioniert.
+- **Langsammodus.** Kanal bearbeiten › Langsammodus lässt Leute zwischen Nachrichten warten, von 5 Sekunden bis zu
+  einer Stunde; das Nachrichtenfeld zeigt, wie lange noch. Personen mit Nachrichten verwalten werden nicht gebremst.
+- **Zurück- und Vorwärts-Maustasten** wechseln zwischen den Kanälen und Spaces, die du besucht hast, wie in einem
+  Browser.
+- **Datenschutz & Sicherheit** in den Einstellungen: Wähle, wer dir schreiben darf (Leute in deinen Spaces oder
+  niemand), wer dich anrufen darf (wie bei Nachrichten oder niemand) und ob andere sehen, dass du tippst. Chats, die
+  du schon hast, bleiben offen. Die Liste Blockiert ist von Mein Konto hierher umgezogen.
+- **Einen großen Space beruhigen:** Rechtsklick auf einen Space › Datenschutz in diesem Space stoppt DMs und Anrufe
+  seiner Mitglieder, außer ihr teilt einen anderen Space.
+- **Ein Profil pro Space:** Rechtsklick auf einen Space › Space-Profil bearbeiten gibt dir dort ein anderes Bild und
+  Über mich, neben dem Spitznamen und Status, die du schon setzen konntest, mit Vorschau. Nur Leute in diesem Space
+  sehen sie; Auf Hauptprofil zurücksetzen geht zu deinen gewohnten zurück.
+- **Suchfilter zum Tippen:** from:, in:, has: (image, file, link, video), mentions:, before: / after: / on: ein Datum
+  und pinned:. Jeder wird zu einem Chip, mit Vorschlägen für Leute und Kanäle beim Tippen. Wörter in "Anführungszeichen"
+  ergeben eine exakte Wortgruppe, -Wort lässt ein Wort aus, und die gesuchten Wörter sind in den Ergebnissen markiert.
+
+### Changed
+
+- **Der leuchtende Bildschirm-Button öffnet das Teilen-Menü.** Während du teilst, öffnet ein Klick darauf das
+  Teilen-Popover, statt die Übertragung zu beenden. Teilen beenden ist seine letzte Zeile und bleibt in den
+  Stream-Einstellungen. Die eingebauten Voreinstellungen sind jetzt Text & Details (1080p, 15 fps), Flüssiges Gaming
+  (720p, 60 fps) und Wenig Bandbreite (720p, 30 fps).
+- **Pin-Notizen können weg.** Fahr über "… hat eine Nachricht angepinnt" und klick auf den Papierkorb, oder
+  Rechtsklick › Notiz löschen; wer sie angepinnt hat und alle mit Nachrichten verwalten können das. Eine Nachricht zu
+  lösen entfernt jetzt auch ihre Notiz.
+- **Leute in Sprachkanälen sind A–Z sortiert**, damit niemand herumspringt, wenn er beitritt, spricht oder live geht.
+  Im Anruf bleibt deine eigene Kachel zuerst.
+- **Größere Statusabzeichen.** Der Punkt an Avataren ist größer, damit seine Form (Punkt, Mond, Balken, Ring) auf einen
+  Blick lesbar ist, nicht nur seine Farbe.
+- **Ton der Übertragung an und aus, während du live bist.** In den Stream-Einstellungen schaltet Ton teilen den Ton
+  des Bildschirms jetzt sofort stumm oder wieder ein, ohne das Fenster neu zu wählen. Wenn die Übertragung ohne Ton
+  gestartet ist, fragt "Erneut mit Ton teilen" noch einmal nach dem Fenster.
+- **GIFs bleiben still** im Chat, bis du darauf zeigst oder sie öffnest. Einstellungen › Darstellung › GIFs
+  automatisch abspielen bringt die alte Weise zurück.
+
+### Fixed
+
+- **App-Töne spielen auf deinen gewählten Lautsprechern.** Nachrichten-, Beitritts-, Stummschalt- und andere
+  Laklak-Töne nutzten den Standardausgang des Systems, auch wenn Einstellungen › Sprache & Video einen anderen wählte;
+  jetzt folgen sie ihm (außer in Safari, das das nicht kann).
+
+### Für alle, die Laklak betreiben oder bauen
+
+- **Bildschirmübertragungen gehen nur an Leute, die zusehen.** Der Anrufserver leitet eine Übertragung und ihren Ton
+  nur an Apps weiter, die sie ansehen wollten; Apps vor 0.15 bekommen noch jede Übertragung, gemischte Versionen
+  laufen also weiter.
+- **Zwei neue Rollenberechtigungen, Mitglieder stummschalten und Mitglieder verschieben** (Gruppe Sprache). Inhaber
+  und Administratoren haben sie; gib sie Moderatorrollen in Space-Einstellungen › Rollen. Server-Stummschaltungen
+  liegen im Speicher des Servers: Ein Neustart hebt sie auf.
+- **Datenbankmigration 0014** läuft beim Start: Kanäle bekommen einen Typ (`text`, `announcement`, `rules`),
+  Langsammodus und einen Bot-Fallen-Schalter; Linkvorschauen können entfernt werden. Bisher schreibgeschützte Kanäle
+  werden Ankündigungskanäle und behalten, wer dort schreiben darf. `CreateChannel` nimmt `channel_type`;
+  `UpdateChannel` nimmt `channel_type`, `slow_mode` (0–21600 Sekunden) und `bot_trap`.
+- **Ältere Apps und die Bot-Falle:** Apps von vor diesem Release (Android bis zu seinem nächsten Update) zeigen in
+  einem Fallenkanal keine Warnung, ihre Nutzer werden also gebannt, ohne vorher gefragt zu werden. Benenne und
+  beschreibe Fallenkanäle, damit niemand aus Versehen schreibt.
+- **Der Langsammodus antwortet 429** mit `code: "slow_mode"` und `retry_after_ms`, wenn jemand zu früh schreibt.
+  Ältere Apps zeigen die Meldung als Fehler.
+- **Such-API-Filter:** `/api/search` nimmt auch `has` (image, file, link, video), `mentions` (eine Nutzer-ID),
+  `pinned=true` und `since` / `until` (Unix-ms); `q` versteht "Wortgruppen in Anführungszeichen" und -Wort. `before`
+  bleibt der Paging-Cursor.
+- **Migration 0015** fügt `members.avatar_id` und `members.about` hinzu (Profil pro Space). `Member` und
+  `PATCH /api/spaces/{id}/members/{user}` bekommen `avatar` und `about`.
+- **Der Server setzt den Datenschutz durch:** Die synchronisierten Einstellungen `dm_from`, `calls_from` und
+  `dm_blocked_spaces` werden beim Öffnen einer DM, bei ihrer ersten Nachricht, bei Anrufen und beim Start eines
+  1:1-Anrufs geprüft; Ablehnungen sind 403 mit `code` `dm_closed` oder `call_closed`. Das Speichern der Einstellungen
+  behält jetzt die Schlüssel, die eine App nicht sendet, sodass ältere Apps keine Einstellungen mehr löschen, die sie
+  nicht kennen; Konten ohne diese Schlüssel behalten die heutigen Regeln.

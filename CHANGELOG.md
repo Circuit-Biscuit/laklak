@@ -8,6 +8,9 @@
 
 ### New
 
+- **Laklak speaks Turkish and German.** Settings › Language (or the globe on the sign-in page) switches the whole app
+  between English, Türkçe and Deutsch; German is still in beta. What's new is translated too, older versions stay in
+  English.
 - **What's new after an update.** When Laklak updates, a window shows what changed since the version you used
   last. Tick "Don't show this after updates" to stop it. Settings › What's new turns it back on and lists every
   version, one line per change: click a line for the details, or the version number at the bottom of the settings

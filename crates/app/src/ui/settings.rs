@@ -196,7 +196,7 @@ fn WhatsNewTab() -> impl IntoView {
             move || st.with(|x| x.whats_new), move |on| s.update_settings(|x| x.whats_new = on))}
         <h3>{move || tx("settings.wn.changelog")}</h3>
         <div class="muted small">{move || tx("settings.wn.click")}</div>
-        {changelog::parse(changelog::TEXT).into_iter().map(|r| view! {
+        {changelog::releases(i18n::current()).into_iter().map(|r| view! {
             <div class="wn-head">
                 <b class="wn-ver">{r.version.clone()}</b>
                 <span class="muted small">{format!("· {}", changelog::date(&r.date))}</span>

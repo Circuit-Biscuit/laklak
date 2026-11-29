@@ -84,7 +84,7 @@ fn WhatsNew(seen: String) -> impl IntoView {
     let i18n = use_i18n();
     let s = store();
     on_cleanup(|| util::storage_set(changelog::SEEN_KEY, VERSION));
-    let releases = changelog::since(changelog::parse(changelog::TEXT), &seen, VERSION);
+    let releases = changelog::since(changelog::releases(i18n::current()), &seen, VERSION);
     let n = releases.len();
     view! {
         <h2><Icon name="star"/>{move || text("modals.wn.title", &[("version", VERSION)])}

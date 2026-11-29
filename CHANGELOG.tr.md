@@ -1,0 +1,121 @@
+# Değişiklik günlüğü
+
+<!-- Her madde, tek başına okunan kalın bir başlık cümlesiyle başlar (uygulamada Ayarlar › Yenilikler yalnızca onu
+     listeler). Sunucu işletenler için olan metin "### Laklak'ı kuranlar ve geliştirenler için" altına yazılır;
+     uygulama başlığı "Laklak'ı kuranlar" ile başlayan bölümleri gizler. Sürüm başlıkları ve bölüm sırası
+     CHANGELOG.md ile aynı kalır. Yayın yaparken `## Unreleased` başlığını üç dosyada da değiştir. -->
+
+## Unreleased
+
+### New
+
+- **Laklak artık Türkçe ve Almanca konuşuyor.** Ayarlar › Dil (ya da giriş sayfasındaki küre) uygulamayı İngilizce,
+  Türkçe ve Deutsch arasında değiştirir; Almanca hâlâ beta. Yenilikler de çevrildi, eski sürümler İngilizce kalır.
+- **Güncellemeden sonra Yenilikler.** Laklak güncellenince, en son kullandığın sürümden beri neyin değiştiğini
+  gösteren bir pencere açılır. "Güncellemelerden sonra bunu gösterme"yi işaretlersen durur. Ayarlar › Yenilikler
+  tekrar açar ve her sürümü satır satır listeler: ayrıntı için bir satıra, ya da oraya gitmek için ayarların altındaki
+  sürüm numarasına tıkla.
+- **Kanalı çoğalt.** Bir kanala sağ tık › Kanalı Çoğalt, aynı ada, konuya, kategoriye ve izinlere sahip boş bir kopya
+  yapar (asıl kanal salt okunursa kopya da öyle).
+- **Biri yayına çıkınca duy.** Aramanda biri ekranını paylaşmaya başlayınca kısa yükselen, bırakınca alçalan bir ses
+  çalar. Ayarlar › Bildirimler › Sesler bunları diğerleriyle birlikte kapatır.
+- **Sorunun bağlantı olup olmadığını gör:** ses kartındaki sinyal simgesi bağlantını yeşil, sarı ya da kırmızı gösterir;
+  tıklarsan ping, paket kaybı, jitter, ne gönderip aldığın ve ayrıntıları hata bildirimleri için kopyalayan bir düğme
+  çıkar. Başkaları, kutucuğunda yalnızca hattın kötüyse bir rozet görür.
+- **Ekran paylaşımlarını istediğinde izle.** Aramandaki paylaşım, Yayını izle'ye tıklayana kadar bir kart olarak durur
+  ve o zamana dek hiçbir şey inmez; Bırak sağ üsttedir. Biri yayına başlayınca kısa bir ses duyar ve İzle düğmeli bir
+  kart görürsün. İkisi de Ayarlar › Ses ve görüntü'de birer anahtardır: "Ekran paylaşımlarını otomatik aç" (varsayılan
+  kapalı) ve "Biri yayına başlayınca haber ver".
+- **Cihazları olduğun yerden değiştir:** ses kartındaki mikrofon, kulaklık ya da kamera düğmesine sağ tıkla (telefonda
+  basılı tut); cihazları, canlı mikrofon seviyesini, gürültü engellemeyi, genel ses seviyeni ve kamera kalitesini
+  görürsün. Düz tık yine sessize alır, sağırlaştırır ya da kamerayı açar.
+- **Biri yayınını izlemeye başlayınca duy:** paylaşırken kısa, iki notalı bir ses.
+- **Yayını ayır:** birinin ekranını izlerken Ayır onu oyununun üstünde duran küçük bir pencereye taşır, Laklak'taki bir
+  kart da geri getirir. Android'de izlerken uygulamadan çıkarsan sistemin küçük penceresi devralır.
+- **Ekran paylaşımı hazırları:** paylaşırken yanan ekran düğmesine tıkla; Metin ve ayrıntı, Akıcı oyun, Düşük bant
+  genişliği ve kendi kayıtlı hazırların, Paylaşım sesi anahtarı ve tüm ayarlar orada. Kaydettiğin hazırlar diğer
+  cihazlarına da gelir.
+- **Kişi başına ses seviyesi:** aramandaki birine (kanal listesinde ya da kutucuğunda) sağ tıkla; sesi 0–200%, yayını
+  için ayrı bir ses seviyesi ve yalnızca senin için Sustur çıkar. Hesabına kaydedilir ve tüm cihazlarında geçerli olur.
+- **Moderatörler birini herkes için susturabilir ya da aramadan çıkarabilir** (yeni Üyeleri sustur ve Üyeleri taşı
+  izinleri); susturma, bir moderatör kaldırana kadar sürer.
+- **Bir mesajın bağlantısını kopyala.** Mesaja sağ tık › Mesaj Bağlantısını Kopyala. Sohbette bağlantıya tıklamak ya
+  da tarayıcıda açmak seni doğrudan mesaja götürür.
+- **Favoriler.** Kanala sağ tık › Favorilere Ekle onu alanının en üstüne koyar. Ayarlar › Bildirimler › Yalnızca
+  favoriler bildirsin diğer kanalları sessiz tutar: okunmamışları yine gösterirler, doğrudan mesajlar ve @bahsetmeler
+  her zaman ulaşır. Hesabına kaydedilir, telefonun ve bilgisayarın aynı olur.
+- **Bağlantı önizlemesini kaldır.** Kendi mesajına sağ tık › Bağlantı Önizlemesini Kaldır, önizlemeleri kalıcı olarak
+  gizler; düzenlesen de geri gelmez.
+- **Duyuru ve Kurallar kanalları.** Kanal oluştururken artık Metin, Ses, Duyuru ve Kurallar seçilebilir. Duyuru
+  kanalında yalnızca seçtiğin roller yazabilir (İzinler hemen ardından açılır); herkes okur ve tepki verir. Kurallar
+  kanalı salt okunurdur, yeni üyeler önce oraya düşer ve "Okudum" onları sohbete geçirir. İkisi de kategorilerinin en
+  üstünde durur, simge olarak gerçek bir megafon ve bir kitap alırlar. Zaten sahip olduğun salt okunur kanallar artık
+  duyuru kanalıdır ve eskisi gibi çalışır.
+- **Bot tuzağı.** Kanalı düzenle › Bot tuzağı bir kanalı spam botları için tuzağa çevirir: orada yazan hemen banlanır
+  ve son bir saatteki mesajları silinir. Mesajları yönetme izni olanlar asla yakalanmaz. Kanal bir uyarı işareti, bir
+  banner ve mesaj kutusunda bir uyarı alır, uygulama yazmadan önce sorar. Yakalananlar Alan ayarları › Banlar'da
+  görünür, Banı kaldır her zamanki gibi çalışır.
+- **Yavaş mod.** Kanalı düzenle › Yavaş mod, insanları mesajlar arasında 5 saniyeden bir saate kadar bekletir; mesaj
+  kutusu ne kadar kaldığını gösterir. Mesajları yönetme izni olanlar yavaşlatılmaz.
+- **Fare geri ve ileri düğmeleri**, bir tarayıcıdaki gibi gezdiğin kanallar ve alanlar arasında gider.
+- **Gizlilik ve güvenlik** Ayarlar'da: sana kimin mesaj atabileceğini (alanlarındaki kişiler ya da hiç kimse), kimin
+  arayabileceğini (mesajlarla aynı ya da hiç kimse) ve başkalarının yazdığını görüp görmeyeceğini seç. Zaten sahip
+  olduğun sohbetler açık kalır. Engellenenler listesi Hesabım'dan buraya taşındı.
+- **Kalabalık bir alanı sessizleştir:** alana sağ tık › Bu Alanda Gizlilik, ortak başka bir alanınız yoksa üyelerinden
+  gelen DM'leri ve aramaları durdurur.
+- **Alan başına bir profil:** alana sağ tık › Alan Profilini Düzenle, orada zaten ayarlayabildiğin takma ad ve durumun
+  yanında farklı bir resim ve Hakkımda vermeni sağlar, önizlemeli. Yalnızca o alandakiler görür; Ana profile sıfırla
+  her zamanki profiline döner.
+- **Yazabildiğin arama filtreleri:** from:, in:, has: (image, file, link, video), mentions:, bir tarihle before: /
+  after: / on: ve pinned:. Her biri bir çipe dönüşür, yazarken kişi ve kanal önerilir. Tam ifade için kelimeleri
+  "tırnak" içine al, -kelime bir kelimeyi dışarıda bırakır, aradığın kelimeler sonuçlarda vurgulanır.
+
+### Changed
+
+- **Yanan ekran düğmesi paylaşım menüsünü açar.** Paylaşırken ona tıklamak, paylaşımı durdurmak yerine paylaşım
+  penceresini açar. Paylaşımı durdur onun son satırıdır ve Yayın ayarlarında kalır. Yerleşik hazırlar artık Metin ve
+  ayrıntı (1080p, 15 fps), Akıcı oyun (720p, 60 fps) ve Düşük bant genişliği (720p, 30 fps).
+- **Sabit notları silinebilir.** "… bir mesajı sabitledi" satırının üstüne gelip çöp kutusuna tıkla ya da sağ tık ›
+  Notu Sil; sabitleyen ve Mesajları yönetme izni olan herkes silebilir. Bir mesajın sabitini kaldırmak artık notunu da
+  kaldırır.
+- **Ses kanallarındaki kişiler A–Z sıralanır**, böylece biri katılınca, konuşunca ya da yayına çıkınca kimse yer
+  değiştirmez. Aramada kendi kutucuğun ilk sırada kalır.
+- **Daha büyük durum rozetleri.** Avatarlardaki nokta büyüdü; şekli (nokta, ay, çubuk, halka) yalnızca rengiyle değil,
+  bir bakışta okunur.
+- **Yayındayken paylaşım sesi açılıp kapanır.** Yayın ayarlarında Sesi paylaş artık ekranın sesini pencereyi yeniden
+  seçmeden hemen kapatır ya da açar. Paylaşım sessiz başladıysa "Sesle yeniden paylaş" pencereyi bir kez daha sorar.
+- **GIF'ler hareketsiz kalır**, sen üzerine gelene ya da açana kadar. Ayarlar › Görünüm › GIF'leri otomatik oynat eski
+  usulü geri getirir.
+
+### Fixed
+
+- **Uygulama sesleri seçtiğin hoparlörlerde çalar.** Mesaj, katılma, sessize alma ve diğer Laklak sesleri, Ayarlar ›
+  Ses ve görüntü başka bir çıkış seçse bile sistemin varsayılan çıkışını kullanıyordu; artık seçileni izliyor (bunu
+  yapamayan Safari hariç).
+
+### Laklak'ı kuranlar ve geliştirenler için
+
+- **Ekran paylaşımları yalnızca izleyenlere gider.** Arama sunucusu bir ekran paylaşımını ve sesini yalnızca izlemek
+  isteyen uygulamalara iletir; 0.15 öncesi uygulamalar hâlâ her paylaşımı alır, böylece karışık sürümler çalışmaya
+  devam eder.
+- **İki yeni rol izni, Üyeleri sustur ve Üyeleri taşı** (Ses grubu). Sahipler ve yöneticilerde vardır; moderatör
+  rollerine Alan ayarları › Roller'den ver. Sunucu susturmaları sunucunun belleğinde durur: yeniden başlatma onları
+  kaldırır.
+- **0014 numaralı veritabanı geçişi** başlangıçta çalışır: kanallar bir tür (`text`, `announcement`, `rules`), yavaş
+  mod ve bir bot tuzağı anahtarı kazanır; bağlantı önizlemeleri kaldırılabilir. Salt okunur olan kanallar duyuru
+  kanalı olur ve kimin yazabileceği korunur. `CreateChannel` `channel_type` alır; `UpdateChannel` `channel_type`,
+  `slow_mode` (0–21600 saniye) ve `bot_trap` alır.
+- **Eski uygulamalar ve bot tuzağı:** bu sürümden önceki uygulamalar (güncellenene kadar Android) tuzak kanalında uyarı
+  göstermez, bu yüzden kullanıcıları önce sorulmadan banlanır. Tuzak kanallarına, kimse yanlışlıkla yazmasın diye ad
+  ve açıklama ver.
+- **Yavaş mod 429 döner**, biri çok erken yazınca `code: "slow_mode"` ve `retry_after_ms` ile. Eski uygulamalar mesajı
+  hata olarak gösterir.
+- **Arama API filtreleri:** `/api/search` ayrıca `has` (image, file, link, video), `mentions` (bir kullanıcı kimliği),
+  `pinned=true` ve `since` / `until` (unix ms) alır; `q` "tırnaklı ifadeleri" ve -kelime'yi anlar. `before` hâlâ
+  sayfalama imlecidir.
+- **15 numaralı geçiş** `members.avatar_id` ve `members.about` ekler (alan başına profil). `Member` ve
+  `PATCH /api/spaces/{id}/members/{user}` `avatar` ve `about` kazanır.
+- **Gizliliği sunucu uygular:** eşitlenen `dm_from`, `calls_from` ve `dm_blocked_spaces` ayarları bir DM açılırken,
+  ilk mesajda, çağrılarda ve 1:1 arama başlatırken denetlenir; reddedilenler `dm_closed` ya da `call_closed` koduyla
+  403 döner. Ayarları kaydetmek artık bir uygulamanın göndermediği anahtarları korur, böylece eski uygulamalar
+  bilmedikleri ayarları silmez; bu anahtarları olmayan hesaplar bugünkü kurallarla devam eder.

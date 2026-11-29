@@ -219,6 +219,15 @@ cd crates/desktop && cargo tauri android build --apk --target aarch64 --target a
 
 Design notes, the full API and the gateway protocol: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
+## Languages
+
+Laklak speaks English, Türkçe and Deutsch. All UI text lives in `locales/*.json`; every change that adds or edits a
+string adds it to en, tr and de together (tests enforce it). The same goes for releases: every release adds its entry
+to all three changelogs, [CHANGELOG.md](CHANGELOG.md), [CHANGELOG.tr.md](CHANGELOG.tr.md) and
+[CHANGELOG.de.md](CHANGELOG.de.md). While a version is in progress its notes sit under `## Unreleased` in all three;
+when releasing, rename that heading to `## [x.y.z] — date` in each. A version missing from a translated changelog
+shows in English.
+
 ## Releasing a new version
 
 Bump the version and push:
@@ -228,7 +237,7 @@ powershell -ExecutionPolicy Bypass -File scripts\bump.ps1 0.2.0
 ```
 
 (or edit `version` under `[workspace.package]` in `Cargo.toml` and push to `main`). First add a `## [0.2.0]` section to
-[CHANGELOG.md](CHANGELOG.md): it becomes the release notes. The **Release** workflow notices the new version, builds
+[CHANGELOG.md](CHANGELOG.md) (and its tr and de twins, see Languages): it becomes the release notes. The **Release** workflow notices the new version, builds
 the Windows installer, the macOS universal `.dmg`, the Linux AppImage and `.deb`, and the Linux server bundle, and
 publishes them as release `v0.2.0`. Pushes that don't change the version are built and tested by **CI**.
 
