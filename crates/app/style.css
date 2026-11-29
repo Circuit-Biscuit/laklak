@@ -1329,3 +1329,14 @@ label.switch-row.off-limits { opacity: .55; cursor: not-allowed; }
 .watch-body { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; color: #fff; }
 .watch-name { font-weight: 600; display: flex; align-items: center; gap: 6px; }
 .tile-unwatch { position: absolute; right: 8px; top: 8px; z-index: 2; }
+
+/* share popover (ui/share.rs) */
+.share-menu .pm-item, .share-menu .pm-link { width: 100%; text-align: left; color: inherit; }
+.share-menu .pm-link { color: var(--muted); }
+.share-menu .pm-link.danger { color: var(--danger-text); }
+.share-menu .pm-link.danger:hover { background: var(--danger); color: #fff; }
+.share-head { display: flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; }
+.share-head b { color: var(--strong); font-size: 14px; }
+.pm-note { padding: 0 8px 6px; margin: 0; }
+/* the right-click "Delete preset" menu must show above the popover */
+.menu { z-index: 77; }

@@ -71,6 +71,8 @@ pub struct Settings {
     pub auto_watch: bool,
     /// A sound and a "Watch" card when someone in your call starts streaming.
     pub stream_alerts: bool,
+    /// Screen share presets you saved (names come from the numbers, see `ui::share`).
+    pub share_presets: Vec<StreamPrefs>,
 }
 
 impl Settings {
@@ -134,6 +136,7 @@ impl Default for Settings {
             // voice
             auto_watch: false,
             stream_alerts: true,
+            share_presets: vec![],
         }
     }
 }

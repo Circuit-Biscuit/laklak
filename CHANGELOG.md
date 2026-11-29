@@ -23,6 +23,9 @@
   nothing downloads until then; Stop watching sits top right. When someone starts streaming you hear a short sound and
   get a card with Watch. Both are switches in Settings › Voice & video ("Open screen shares automatically", off by
   default).
+- **Screen share presets:** click the lit screen button while you share for Text & detail, Smooth gaming, Low
+  bandwidth and your own saved presets, the Share sound switch and the full settings. Presets you save follow you to
+  your other devices.
 
 ### Changed
 

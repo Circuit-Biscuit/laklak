@@ -104,11 +104,7 @@ pub fn CallView(channel: Id) -> impl IntoView {
                     {move || view! { <Icon name=if s.call.with(|c| c.deafened) { "headphones-off" } else { "headphones" }/> }}
                 </button>
                 <button class="round" class:on=move || s.call.with(|c| c.video) title="Camera" on:click=|_| voice::toggle_camera()><Icon name="video"/></button>
-                <button class="round" class:on=move || s.call.with(|c| c.screen)
-                    title=move || if s.call.with(|c| c.screen) { "Stop sharing" } else { "Share your screen" } on:click=|_| voice::screen_button()><Icon name="screen"/></button>
-                <Show when=move || s.call.with(|c| c.screen)>
-                    <button class="round" title="Stream settings: quality, frame rate, bitrate" on:click=move |_| s.modal.set(Some(crate::store::Modal::GoLive))><Icon name="gear"/></button>
-                </Show>
+                <super::share::ShareButton class="round" size=20/>
                 <button class="round danger" title="Leave call" on:click=|_| voice::leave()><Icon name="hangup"/></button>
                 <button class="round ghost" title=move || if theater.get() { "Exit fill window (Esc)" } else { "Fill window" }
                     on:click=move |_| theater.update(|t| *t = !*t)>
@@ -263,10 +259,10 @@ fn auto_kbps(height: u32, fps: u32) -> u32 {
 }
 
 /// (name, what it's for, height, fps, keep motion smooth)
-const PRESETS: [(&str, &str, u32, u32, bool); 3] = [
-    ("Text & detail", "Full screen size at 15 fps. Code, documents and slides stay crisp.", 0, 15, false),
-    ("Balanced", "1080p at 30 fps. Right for most things.", 1080, 30, false),
-    ("Smooth motion", "720p at 60 fps. Games and videos.", 720, 60, true),
+pub(super) const PRESETS: [(&str, &str, u32, u32, bool); 3] = [
+    ("Text & detail", "1080p at 15 fps. Code, documents and slides stay crisp.", 1080, 15, false),
+    ("Smooth gaming", "720p at 60 fps. Games and videos.", 720, 60, true),
+    ("Low bandwidth", "720p at 30 fps. When your upload is slow.", 720, 30, false),
 ];
 const HEIGHTS: [(u32, &str); 5] = [(480, "480p"), (720, "720p"), (1080, "1080p"), (1440, "1440p"), (0, "Source")];
 const RATES: [u32; 4] = [5, 15, 30, 60];

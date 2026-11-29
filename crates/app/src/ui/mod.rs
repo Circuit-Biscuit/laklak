@@ -15,6 +15,7 @@ mod presets;
 mod quality;
 mod rail;
 mod settings;
+mod share;
 mod sidebar;
 mod word;
 
