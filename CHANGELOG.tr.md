@@ -12,6 +12,9 @@
 - **Profilinde fotoğraflar.** Ayarlar › Profil'de Hakkımda'nın altına en fazla beş fotoğraf ekle ve sürükleyerek
   sırala. Profil kartında bir sıra halinde görünürler, her alanda aynı; birine tıklayınca tamamını görürsün, oklarla
   (ya da ← →) diğerlerine geçersin, Fotoğrafı kaydet ve Fotoğrafı kopyala da orada. Engellediğin kişiler onları görmez.
+- **Profil fotoğrafını bildir.** Fotoğraf görüntüleyicide ⋯ › Fotoğrafı bildir… onu sunucunun yöneticilerine
+  gönderir. Ayarlar › Şikayetler'de fotoğrafı görürler ve profilin geri kalanına dokunmadan yalnızca onu
+  kaldırabilirler.
 
 ### Laklak'ı kuranlar ve geliştirenler için
 

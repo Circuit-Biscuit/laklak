@@ -72,7 +72,9 @@
       "other": "Etwas anderes",
       "what": "Was stimmt damit nicht?",
       "button": "Melden",
-      "thanks": "Danke. Die Admins des Servers schauen es sich an."
+      "thanks": "Danke. Die Admins des Servers schauen es sich an.",
+      "photo_title": "Foto melden",
+      "photo_note": "Die Admins des Servers sehen das Foto und deinen Text hier. Wem das Foto gehört, erfährt nicht, wer es gemeldet hat."
     },
     "cs": {
       "title": "Space erstellen",
@@ -986,7 +988,7 @@
     "pinned": "Nachricht angeheftet.",
     "unpinned": "Nachricht nicht mehr angeheftet.",
     "marked_unread": "Als ungelesen markiert.",
-    "reported": "Jemand hat eine Nachricht gemeldet: Einstellungen › Meldungen",
+    "reported": "Neue Meldung: Einstellungen › Meldungen",
     "blocked": "Blockiert. Die Nachrichten der Person sind ausgeblendet, und sie kann dir weder schreiben noch dich anrufen.",
     "unblocked": "Blockierung aufgehoben."
   },
@@ -1057,7 +1059,7 @@
     },
     "reports": {
       "someone": "jemand",
-      "hint": "Nachrichten, die Leute den Admins dieses Servers gemeldet haben. Erledigte Meldungen werden nach 90 Tagen entfernt.",
+      "hint": "Nachrichten und Profilfotos, die Leute den Admins dieses Servers gemeldet haben. Erledigte Meldungen werden nach 90 Tagen entfernt.",
       "none": "Nichts zu prüfen.",
       "line": "{{ reporter }} hat {{ author }} gemeldet · {{ time }}",
       "reason": "Grund:",
@@ -1070,7 +1072,12 @@
       "suspended": "Gesperrte Konten",
       "lift": "Sperre aufheben",
       "resolved": "Erledigt",
-      "done_line": "{{ time }} · {{ resolution }}: „{{ content }}“ ({{ author }})"
+      "done_line": "{{ time }} · {{ resolution }}: „{{ content }}“ ({{ author }})",
+      "photo": "Profilfoto",
+      "photo_gone": "Das Foto ist nicht mehr im Profil.",
+      "remove_photo": "Foto entfernen",
+      "res_photo_removed": "Foto entfernt",
+      "done_photo": "{{ time }} · {{ resolution }}: ein Profilfoto ({{ author }})"
     },
     "tf": {
       "title": "Zwei-Faktor-Anmeldung",
@@ -1656,6 +1663,7 @@
     "next": "Nächstes Foto",
     "of": "Foto {{ n }} von {{ count }}",
     "prev": "Vorheriges Foto",
+    "report": "Foto melden…",
     "save": "Foto speichern"
   }
 }

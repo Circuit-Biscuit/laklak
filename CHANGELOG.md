@@ -11,6 +11,8 @@
 - **Photos on your profile.** Add up to five photos under About me in Settings › Profile and drag them into order.
   They show as a row in your profile card, the same in every space; click one to see it whole, with arrows (or ← →) to
   the others, Save photo and Copy photo. People you blocked don't see them.
+- **Report a profile photo.** In the photo viewer, ⋯ › Report photo… sends it to the server's admins. In Settings ›
+  Reports they see the photo and can remove just that one, without touching the rest of the profile.
 
 ### For people who run or build Laklak
 

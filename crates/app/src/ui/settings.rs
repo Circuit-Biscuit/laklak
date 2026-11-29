@@ -398,15 +398,25 @@ fn ReportsTab() -> impl IntoView {
                 {open.into_iter().map(|r| {
                     let id = r.id;
                     let author = r.author_id;
+                    let delete_key = if r.photo { "settings.reports.remove_photo" } else { "settings.reports.delete_message" };
+                    let item = if r.photo {
+                        let pic = match r.photo_url.clone() {
+                            Some(u) => view! { <img class="report-photo" src=api::url(&u) alt=""/> }.into_any(),
+                            None => view! { <div class="muted">{move || tx("settings.reports.photo_gone")}</div> }.into_any(),
+                        };
+                        view! { <div class="muted small">{move || tx("settings.reports.photo")}</div>{pic} }.into_any()
+                    } else {
+                        view! { <blockquote class="report-content">{r.content.clone()}</blockquote> }.into_any()
+                    };
                     view! {
                         <div class="report-card">
                             <div class="muted small">{move || i18n::text("settings.reports.line", &[("reporter", &name(r.reporter_id)), ("author", &name(author)), ("time", &util::long_time(r.created_at))])}</div>
-                            <blockquote class="report-content">{r.content.clone()}</blockquote>
+                            {item}
                             <div><b>{move || tx("settings.reports.reason")}" "</b>{r.reason.clone()}</div>
                             <div class="row">
                                 <button class="btn" on:click=move |_| act(format!("/api/reports/{id}/resolve"), serde_json::json!({"action": "dismiss"}))>{move || tx("settings.reports.dismiss")}</button>
                                 {r.message_exists.then(|| view! {
-                                    <button class="btn" on:click=move |_| act(format!("/api/reports/{id}/resolve"), serde_json::json!({"action": "delete"}))>{move || tx("settings.reports.delete_message")}</button>
+                                    <button class="btn" on:click=move |_| act(format!("/api/reports/{id}/resolve"), serde_json::json!({"action": "delete"}))>{move || tx(delete_key)}</button>
                                 })}
                                 {author.map(|_| view! {
                                     <button class="btn danger" on:click=move |_| act(format!("/api/reports/{id}/resolve"), serde_json::json!({"action": "suspend"}))>{move || tx("settings.reports.suspend")}</button>
@@ -431,7 +441,7 @@ fn ReportsTab() -> impl IntoView {
                     <h3>{move || tx("settings.reports.resolved")}</h3>
                     {done.into_iter().map(|r| view! {
                         <div class="report-done muted small">
-                            {let r = r.clone(); move || i18n::text("settings.reports.done_line", &[("time", &util::long_time(r.resolved_at.unwrap_or_default())), ("resolution", &resolution_label(r.resolution.as_deref().unwrap_or_default())), ("content", &r.content.chars().take(80).collect::<String>()), ("author", &name(r.author_id))])}
+                            {let r = r.clone(); move || i18n::text(if r.photo { "settings.reports.done_photo" } else { "settings.reports.done_line" }, &[("time", &util::long_time(r.resolved_at.unwrap_or_default())), ("resolution", &resolution_label(r.resolution.as_deref().unwrap_or_default())), ("content", &r.content.chars().take(80).collect::<String>()), ("author", &name(r.author_id))])}
                         </div>
                     }).collect_view()}
                 })}

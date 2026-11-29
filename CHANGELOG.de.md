@@ -14,6 +14,8 @@
   richtige Reihenfolge. Sie erscheinen als Reihe in deiner Profilkarte, in jedem Space gleich; ein Klick zeigt ein Foto
   ganz, mit Pfeilen (oder ← →) zu den anderen, Foto speichern und Foto kopieren. Leute, die du blockiert hast, sehen sie
   nicht.
+- **Ein Profilfoto melden.** In der Fotoansicht schickt ⋯ › Foto melden… es an die Admins des Servers. In
+  Einstellungen › Meldungen sehen sie das Foto und können genau dieses entfernen, ohne den Rest des Profils anzufassen.
 
 ### Für alle, die Laklak betreiben oder bauen
 

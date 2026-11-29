@@ -196,7 +196,7 @@ pub fn PhotoViewer(user: Id, photos: Vec<Photo>, index: usize) -> impl IntoView 
         let r = el.get_bounding_client_rect();
         let url = api::url(&p.url);
         let copy_url = url.clone();
-        let items = vec![
+        let mut items = vec![
             Some(MenuItem::new(text("photos.save", &[]), move || util::save_url(&url))),
             Some(MenuItem::new(text("photos.copy", &[]), move || {
                 let url = copy_url.clone();
@@ -209,6 +209,12 @@ pub fn PhotoViewer(user: Id, photos: Vec<Photo>, index: usize) -> impl IntoView 
                 });
             })),
         ];
+        let moderation = s.info.with_untracked(|i| i.as_ref().is_some_and(|i| i.moderation));
+        if user != s.me_id() && moderation {
+            let photo = p.id;
+            items.push(None);
+            items.push(Some(MenuItem::new(text("photos.report", &[]), move || store().modal.set(Some(Modal::ReportPhoto { user, photo }))).danger()));
+        }
         s.menu.set(Some(Menu { x: r.left() as i32, y: r.bottom() as i32 + 4, items, head: None }));
     };
     view! {

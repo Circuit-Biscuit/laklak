@@ -72,7 +72,9 @@
       "other": "Something else",
       "what": "What's wrong with it?",
       "button": "Report",
-      "thanks": "Thanks. The server's admins will look at it."
+      "thanks": "Thanks. The server's admins will look at it.",
+      "photo_title": "Report photo",
+      "photo_note": "The server's admins see the photo and what you write here. Its owner isn't told who reported it."
     },
     "cs": {
       "title": "Create a space",
@@ -986,7 +988,7 @@
     "pinned": "Message pinned.",
     "unpinned": "Message unpinned.",
     "marked_unread": "Marked as unread.",
-    "reported": "Someone reported a message: Settings › Reports",
+    "reported": "New report: Settings › Reports",
     "blocked": "Blocked. Their messages are hidden, and they can't message or ring you.",
     "unblocked": "Unblocked."
   },
@@ -1057,7 +1059,7 @@
     },
     "reports": {
       "someone": "someone",
-      "hint": "Messages people reported to this server's admins. Resolved reports go after 90 days.",
+      "hint": "Messages and profile photos people reported to this server's admins. Resolved reports go after 90 days.",
       "none": "Nothing to look at.",
       "line": "{{ reporter }} reported {{ author }} · {{ time }}",
       "reason": "Reason:",
@@ -1070,7 +1072,12 @@
       "suspended": "Suspended accounts",
       "lift": "Lift suspension",
       "resolved": "Resolved",
-      "done_line": "{{ time }} · {{ resolution }}: “{{ content }}” ({{ author }})"
+      "done_line": "{{ time }} · {{ resolution }}: “{{ content }}” ({{ author }})",
+      "photo": "Profile photo",
+      "photo_gone": "The photo is no longer on their profile.",
+      "remove_photo": "Remove photo",
+      "res_photo_removed": "Photo removed",
+      "done_photo": "{{ time }} · {{ resolution }}: a profile photo ({{ author }})"
     },
     "tf": {
       "title": "Two-factor sign-in",
@@ -1656,6 +1663,7 @@
     "next": "Next photo",
     "of": "Photo {{ n }} of {{ count }}",
     "prev": "Previous photo",
+    "report": "Report photo…",
     "save": "Save photo"
   }
 }

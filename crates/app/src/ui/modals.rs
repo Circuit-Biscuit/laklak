@@ -40,7 +40,12 @@ pub fn ModalHost() -> impl IntoView {
                 Modal::WordGame(sp) => view! { <super::word::WordGame space=sp/> }.into_any(),
                 Modal::GoLive => view! { <super::call::GoLive/> }.into_any(),
                 Modal::ResetPassword(u) => view! { <ResetPassword user=u/> }.into_any(),
-                Modal::Report { channel, message } => view! { <ReportDialog channel=channel message=message/> }.into_any(),
+                Modal::Report { channel, message } => view! {
+                    <ReportDialog path=format!("/api/channels/{channel}/messages/{message}/report") title="modals.report.title" note="modals.report.note"/>
+                }.into_any(),
+                Modal::ReportPhoto { user, photo } => view! {
+                    <ReportDialog path=format!("/api/users/{user}/photos/{photo}/report") title="modals.report.photo_title" note="modals.report.photo_note"/>
+                }.into_any(),
                 Modal::Photos { user, photos, index } => view! { <super::photos::PhotoViewer user photos index/> }.into_any(),
                 Modal::Confirm { title, body, ok, action, focus_cancel } => view! { <Confirm title=title body=body ok=ok action=action focus_cancel=focus_cancel/> }.into_any(),
                 Modal::WhatsNew(seen) => view! { <WhatsNew seen=seen/> }.into_any(),
@@ -306,11 +311,12 @@ fn ResetPassword(user: Id) -> impl IntoView {
     }
 }
 
-/// Report a message to the server's admins: they see a copy of it and the reason, and can delete it or suspend
-/// its author. The author isn't told who reported it.
+/// Report a message or a profile photo (`path`) to the server's admins: they see it and the reason, and can remove
+/// it or suspend its author. The author isn't told who reported it. `title` and `note` are locale keys.
 #[component]
-fn ReportDialog(channel: Id, message: Id) -> impl IntoView {
+fn ReportDialog(path: String, title: &'static str, note: &'static str) -> impl IntoView {
     let i18n = use_i18n();
+    let path = StoredValue::new(path);
     let reason = RwSignal::new(String::new());
     let error = RwSignal::new(None::<String>);
     let busy = RwSignal::new(false);
@@ -321,7 +327,7 @@ fn ReportDialog(channel: Id, message: Id) -> impl IntoView {
         busy.set(true);
         let body = ReportReq { reason: reason.get_untracked() };
         spawn_local(async move {
-            match api::call::<_, ()>("POST", &format!("/api/channels/{channel}/messages/{message}/report"), &body).await {
+            match api::call::<_, ()>("POST", &path.get_value(), &body).await {
                 Ok(()) => {
                     close();
                     store().toast(text("modals.report.thanks", &[]), false);
@@ -332,8 +338,8 @@ fn ReportDialog(channel: Id, message: Id) -> impl IntoView {
         });
     };
     view! {
-        <h2>{t!(i18n, modals.report.title)}</h2>
-        <p class="modal-text">{t!(i18n, modals.report.note)}</p>
+        <h2>{move || text(title, &[])}</h2>
+        <p class="modal-text">{move || text(note, &[])}</p>
         <form class="form" on:submit=send>
             <div class="report-reasons">
                 {["modals.report.spam", "modals.report.harassment", "modals.report.explicit", "modals.report.minor", "modals.report.other"].map(|r| view! {

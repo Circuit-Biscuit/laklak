@@ -72,7 +72,9 @@
       "other": "Başka bir şey",
       "what": "Sorun ne?",
       "button": "Bildir",
-      "thanks": "Sağ ol. Sunucunun yöneticileri bakacak."
+      "thanks": "Sağ ol. Sunucunun yöneticileri bakacak.",
+      "photo_title": "Fotoğrafı bildir",
+      "photo_note": "Sunucunun yöneticileri fotoğrafı ve burada yazdıklarını görür. Fotoğrafın sahibine kimin bildirdiği söylenmez."
     },
     "cs": {
       "title": "Bir alan oluştur",
@@ -986,7 +988,7 @@
     "pinned": "Mesaj sabitlendi.",
     "unpinned": "Mesajın sabitlemesi kaldırıldı.",
     "marked_unread": "Okunmadı olarak işaretlendi.",
-    "reported": "Biri bir mesajı bildirdi: Ayarlar › Şikayetler",
+    "reported": "Yeni şikayet: Ayarlar › Şikayetler",
     "blocked": "Engellendi. Mesajları gizlenir ve sana mesaj atamaz ya da seni arayamaz.",
     "unblocked": "Engel kaldırıldı."
   },
@@ -1057,7 +1059,7 @@
     },
     "reports": {
       "someone": "biri",
-      "hint": "İnsanların bu sunucunun yöneticilerine bildirdiği mesajlar. Çözülen şikayetler 90 gün sonra silinir.",
+      "hint": "İnsanların bu sunucunun yöneticilerine bildirdiği mesajlar ve profil fotoğrafları. Çözülen şikayetler 90 gün sonra silinir.",
       "none": "Bakılacak bir şey yok.",
       "line": "{{ reporter }}, {{ author }} kullanıcısını bildirdi · {{ time }}",
       "reason": "Sebep:",
@@ -1070,7 +1072,12 @@
       "suspended": "Askıya alınan hesaplar",
       "lift": "Askıyı kaldır",
       "resolved": "Çözülenler",
-      "done_line": "{{ time }} · {{ resolution }}: “{{ content }}” ({{ author }})"
+      "done_line": "{{ time }} · {{ resolution }}: “{{ content }}” ({{ author }})",
+      "photo": "Profil fotoğrafı",
+      "photo_gone": "Fotoğraf artık profilinde değil.",
+      "remove_photo": "Fotoğrafı kaldır",
+      "res_photo_removed": "Fotoğraf kaldırıldı",
+      "done_photo": "{{ time }} · {{ resolution }}: bir profil fotoğrafı ({{ author }})"
     },
     "tf": {
       "title": "İki adımlı giriş",
@@ -1656,6 +1663,7 @@
     "next": "Sonraki fotoğraf",
     "of": "Fotoğraf {{ n }}/{{ count }}",
     "prev": "Önceki fotoğraf",
+    "report": "Fotoğrafı bildir…",
     "save": "Fotoğrafı kaydet"
   }
 }

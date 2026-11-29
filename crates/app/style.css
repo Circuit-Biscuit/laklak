@@ -1457,3 +1457,4 @@ html.pip .call-focus .tile > :not(video) { display: none; }
 .pv-strip :is(img, canvas) { opacity: .6; cursor: pointer; }
 .pv-strip .sel :is(img, canvas) { opacity: 1; box-shadow: 0 0 0 2px #1f2040, 0 0 0 4px var(--accent); }
 @media (max-width: 560px) { .photo-viewer { padding: 64px 8px 76px; } .pv-prev, .pv-next { display: none; } }
+.report-photo { max-width: 240px; max-height: 240px; object-fit: contain; border-radius: 6px; display: block; }
