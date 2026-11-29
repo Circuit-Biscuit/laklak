@@ -4,6 +4,8 @@
 
 ### Added
 
+- **Privacy & safety** in Settings: choose who can message you (people in your spaces, or nobody) and who can call you (same as messages, or nobody), and whether others see you typing. Chats you already have stay open. The Blocked list moved here from My account.
+- **Quiet a big space:** right-click a space › Privacy in This Space to stop DMs and calls from its members, unless you share another space with them.
 ### For people who run or build Laklak
 
 - **Search API filters:** `/api/search` also takes `has` (image, file, link, video), `mentions` (a user id), `pinned=true`, and `since` / `until` (unix ms); `q` understands "quoted phrases" and -word. `before` is still the paging cursor.

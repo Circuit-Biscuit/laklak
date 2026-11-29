@@ -35,6 +35,7 @@ pub fn UserSettings() -> impl IntoView {
                 <div class="settings-group">"USER SETTINGS"</div>
                 {item("account", "My account")}
                 {item("profile", "Profile")}
+                {item("privacy", "Privacy & safety")}
                 {item("devices", "Devices")}
                 <Show when=move || store().me.with(|m| m.as_ref().is_some_and(|m| m.admin))
                     && store().info.with(|i| i.as_ref().is_some_and(|i| i.moderation))>
@@ -60,6 +61,7 @@ pub fn UserSettings() -> impl IntoView {
                 <button class="settings-close icon-btn" title="Close (Esc)" on:click=|_| store().modal.set(None)><Icon name="x"/></button>
                 {move || match tab.get() {
                     "profile" => view! { <ProfileTab/> }.into_any(),
+                    "privacy" => view! { <PrivacyTab/> }.into_any(),
                     "appearance" => view! { <AppearanceTab/> }.into_any(),
                     "accessibility" => view! { <AccessibilityTab/> }.into_any(),
                     "notifications" => view! { <NotificationsTab/> }.into_any(),
@@ -195,18 +197,6 @@ fn AccountTab() -> impl IntoView {
             <Show when=move || s.info.with(|i| i.as_ref().is_some_and(|i| i.totp))>
                 <TwoFactor/>
             </Show>
-        </Show>
-        <Show when=move || !s.blocked.with(|b| b.is_empty())>
-            <h3>"Blocked"</h3>
-            <div class="blocked-list">
-                {move || s.blocked.get().into_iter().map(|u| view! {
-                    <div class="blocked-row">
-                        <Avatar user=u size=28/>
-                        <span>{move || s.name(u, None)}</span>
-                        <button class="btn small" on:click=move |_| crate::store::set_blocked(u, false)>"Unblock"</button>
-                    </div>
-                }).collect_view()}
-            </div>
         </Show>
         <h3>"Server"</h3>
         <p class="muted">{move || {
@@ -443,6 +433,64 @@ fn TwoFactor() -> impl IntoView {
             }.into_any(),
         }}
         {move || msg.get().map(|(ok, m)| view! { <div class=if ok { "form-ok" } else { "form-error" }>{m}</div> })}
+    }
+}
+
+#[component]
+fn PrivacyTab() -> impl IntoView {
+    let s = store();
+    let st = s.settings;
+    let seg = move |options: [(&'static str, &'static str); 2], get: fn(&crate::store::Settings) -> &String, set: fn(&mut crate::store::Settings, &'static str)| view! {
+        <div class="seg">
+            {options.into_iter().map(|(id, label)| view! {
+                <button class:active=move || st.with(|x| get(x) == id) on:click=move |_| s.update_settings(|x| set(x, id))>{label}</button>
+            }).collect_view()}
+        </div>
+    };
+    view! {
+        <h2>"Privacy & safety"</h2>
+        <h3>"Who can message you"</h3>
+        <p class="muted small">"New DMs only. Chats you already have stay open. Turn off one space from its right-click menu."</p>
+        {seg([("spaces", "People in your spaces"), ("nobody", "Nobody")], |x| &x.dm_from, |x, v| x.dm_from = v.into())}
+        <h3>"Who can call you"</h3>
+        {seg([("same", "Same as messages"), ("nobody", "Nobody")], |x| &x.calls_from, |x, v| x.calls_from = v.into())}
+        <label class="switch-row">
+            <div class="grow">
+                <div class="switch-label">"Show when I'm typing"</div>
+                <div class="muted small">{move || format!("Others see “{} is typing…” in DMs and channels.", s.me.with(|m| m.as_ref().map(|m| m.display_name.clone()).unwrap_or_default()))}</div>
+            </div>
+            <input type="checkbox" class="switch" prop:checked=move || st.with(|x| x.typing)
+                on:change=move |e| { let on = event_target_checked(&e); s.update_settings(|x| x.typing = on) }/>
+        </label>
+        <h3>"Blocked " <span class="muted">{move || match s.blocked.with(|b| b.len()) { 1 => "1 person".to_string(), n => format!("{n} people") }}</span></h3>
+        <p class="muted small">"They can't message or call you, and their messages in spaces are hidden."</p>
+        <div class="blocked-list">
+            {move || s.blocked.get().into_iter().map(|u| view! {
+                <div class="blocked-row">
+                    <Avatar user=u size=28/>
+                    <span>{move || s.name(u, None)}</span>
+                    <button class="btn small" on:click=move |_| crate::store::set_blocked(u, false)>"Unblock"</button>
+                </div>
+            }).collect_view()}
+        </div>
+    }
+}
+
+/// Allow DMs and calls from one space's members (right-click a space).
+#[component]
+pub fn SpacePrivacy(space: Id) -> impl IntoView {
+    let s = store();
+    view! {
+        <h2>{format!("Privacy in {}", s.space(space).map(|sp| sp.name).unwrap_or_default())}</h2>
+        {switch("Allow messages from members of this space", "Off: people here can't DM or call you, unless you share another space with them.",
+            move || s.settings.with(|x| !x.dm_blocked_spaces.contains(&space)),
+            move |on| s.update_settings(|x| {
+                x.dm_blocked_spaces.retain(|&id| id != space);
+                if !on {
+                    x.dm_blocked_spaces.push(space);
+                }
+            }))}
+        <div class="modal-foot"><button class="btn primary" on:click=|_| store().modal.set(None)>"Done"</button></div>
     }
 }
 

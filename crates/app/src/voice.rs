@@ -398,8 +398,10 @@ pub fn apply_devices() {
 
 /// Start a call in a DM: join it and ring the others.
 pub fn call_dm(channel: Id) {
-    join(channel);
     spawn_local(async move {
-        let _ = api::act("POST", &format!("/api/channels/{channel}/ring")).await;
+        match api::act("POST", &format!("/api/channels/{channel}/ring")).await {
+            Err(e) if e.code.as_deref() == Some("call_closed") => store().error(e),
+            _ => join(channel),
+        }
     });
 }
