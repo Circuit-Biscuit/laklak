@@ -8,6 +8,7 @@
 - **Favorites.** Right-click a channel › Add to Favorites puts it at the top of its space. Settings › Notifications › Only favorites notify keeps the other channels quiet: they still show what's unread, and direct messages and @mentions always get through. Saved to your account, so your phone and PC match.
 - **Remove a link preview.** Right-click your own message › Remove Link Preview hides its previews for good, also after you edit it.
 - **Announcement and Rules channels.** Creating a channel now offers Text, Voice, Announcement and Rules. In an announcement channel only the roles you pick can post (Permissions opens right after); everyone else reads and reacts. A rules channel is read-only, new members land there first, and "I've read it" takes them on to the chat. Both sit at the top of their category, with a real megaphone and a book for icons. Read-only channels you already have are announcement channels now and work as before.
+- **Bot trap.** Edit channel › Bot trap turns a channel into a trap for spam bots: whoever posts there is banned at once and their messages from the last hour are deleted. People with Manage messages are never caught. The channel gets a warning mark, a banner and a warning in the message box, and the app asks before you post. Catches show in Space settings › Bans, where Unban works as usual.
 - **Slow mode.** Edit channel › Slow mode makes people wait between messages, from 5 seconds to an hour; the message box shows how long is left. People with Manage messages aren't slowed down.
 
 ### Changed
@@ -17,6 +18,7 @@
 ### For people who run or build Laklak
 
 - **Database migration 0014** runs on start: channels get a type (`text`, `announcement`, `rules`), slow mode and a bot trap switch; link previews can be removed. Channels that were read-only become announcement channels and keep who can post in them. `CreateChannel` takes `channel_type`; `UpdateChannel` takes `channel_type`, `slow_mode` (0–21600 seconds) and `bot_trap`.
+- **Older apps and the bot trap:** apps from before this release (Android until its next update) show no warning in a trap channel, so their users are banned without being asked first. Name and describe trap channels so nobody posts by mistake.
 - **Slow mode answers 429** with `code: "slow_mode"` and `retry_after_ms` when someone posts too soon. Older apps show the message as an error.
 
 ## [0.13.3] — 2026-11-28
