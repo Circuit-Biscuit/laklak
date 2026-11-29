@@ -33,9 +33,11 @@ struct State {
 #[derive(Default)]
 pub struct Overlay(Mutex<State>);
 
-/// Linux only lets an app keep a window above a game under X11.
+/// Linux only lets an app keep a window above a game under X11. `GDK_BACKEND` is a list ("x11,wayland"); its first
+/// entry wins.
 pub fn is_wayland(session: Option<&str>, wayland_display: bool, gdk_backend: Option<&str>) -> bool {
-    gdk_backend != Some("x11") && (session == Some("wayland") || wayland_display)
+    let gdk = gdk_backend.and_then(|b| b.split(',').next()).map(str::trim);
+    gdk != Some("x11") && (session == Some("wayland") || wayland_display)
 }
 
 #[tauri::command]
@@ -72,14 +74,17 @@ pub async fn overlay_set(app: AppHandle, state: Value) -> Option<String> {
     apply(&app, &mut st)
 }
 
-/// The overlay page has mounted: it gets the last state.
+/// The overlay page has mounted and listens: it gets the last state as an event, under the lock, so a newer
+/// `overlay_set` can't arrive before it.
 #[tauri::command]
-pub async fn overlay_ready(app: AppHandle) -> Option<Value> {
+pub async fn overlay_ready(app: AppHandle) {
     let o = app.state::<Overlay>();
-    let mut st = o.0.lock().ok()?;
+    let Ok(mut st) = o.0.lock() else { return };
     st.ready = true;
+    if let Some(last) = &st.last {
+        let _ = app.emit_to(LABEL, "overlay_state", last);
+    }
     apply(&app, &mut st);
-    st.last.clone()
 }
 
 #[tauri::command]
@@ -105,14 +110,12 @@ pub async fn overlay_action(app: AppHandle, action: String) {
     let _ = app.emit_to("main", "overlay_action", action);
 }
 
-/// `set_keybinds` just unregistered every hotkey, the unlock key among them.
-pub fn rekey(app: &AppHandle) {
+/// Alt+F4 on the unlocked overlay: it stays (the main window owns it) and locks, giving the game its mouse back.
+pub fn close_requested(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         if let Ok(mut st) = app.state::<Overlay>().0.lock() {
-            st.key = None;
-            st.failed = None;
-            apply(&app, &mut st);
+            set_unlocked(&app, &mut st, false);
         }
     });
 }
@@ -123,7 +126,13 @@ fn window(app: &AppHandle) -> Option<WebviewWindow> {
 
 /// Show or hide the window as the state says, and hold the unlock key only while it shows.
 fn apply(app: &AppHandle, st: &mut State) -> Option<String> {
-    let w = window(app)?;
+    let Some(w) = window(app) else {
+        // The window went away without us (it can't, but then nothing may stay held).
+        st.shown = false;
+        st.unlocked = false;
+        unregister(app, st);
+        return None;
+    };
     let last = st.last.as_ref();
     let visible = last.and_then(|v| v.get("visible")).and_then(Value::as_bool).unwrap_or(false);
     let key = last.and_then(|v| v.get("key")).and_then(Value::as_str).unwrap_or_default().to_string();
@@ -210,5 +219,7 @@ mod tests {
         assert!(!is_wayland(Some("wayland"), true, Some("x11")));
         assert!(!is_wayland(Some("x11"), false, None));
         assert!(!is_wayland(None, false, None));
+        assert!(!is_wayland(Some("wayland"), true, Some("x11,wayland")), "GDK_BACKEND is a list, the first wins");
+        assert!(is_wayland(Some("wayland"), true, Some("wayland,x11")));
     }
 }

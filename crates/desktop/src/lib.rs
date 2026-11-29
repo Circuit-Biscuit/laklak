@@ -195,8 +195,11 @@ fn set_keybinds(app: AppHandle, binds: Vec<Bind>) -> Vec<String> {
         use std::str::FromStr;
         use tauri::Emitter;
         use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
+        // Only the keybinds registered here last time: the overlay holds its unlock key itself.
+        static HELD: Mutex<Vec<Shortcut>> = Mutex::new(Vec::new());
         let gs = app.global_shortcut();
-        let _ = gs.unregister_all();
+        let mut held = HELD.lock().unwrap_or_else(|e| e.into_inner());
+        let _ = gs.unregister_multiple(held.drain(..));
         let mut failed = vec![];
         for b in binds {
             let Ok(shortcut) = Shortcut::from_str(&b.keys) else {
@@ -216,9 +219,10 @@ fn set_keybinds(app: AppHandle, binds: Vec<Bind>) -> Vec<String> {
             });
             if ok.is_err() {
                 failed.push(b.keys);
+            } else {
+                held.push(shortcut);
             }
         }
-        overlay::rekey(&app);
         failed
     }
     #[cfg(mobile)]
@@ -441,6 +445,13 @@ pub fn run() {
         .on_window_event(|window, ev| {
             // Closing the window keeps Laklak running in the tray (calls and notifications continue),
             // unless that's switched off in Settings › System.
+            #[cfg(desktop)]
+            if let tauri::WindowEvent::CloseRequested { api, .. } = ev
+                && window.label() == "overlay"
+            {
+                api.prevent_close();
+                overlay::close_requested(window.app_handle());
+            }
             #[cfg(desktop)]
             if let tauri::WindowEvent::CloseRequested { api, .. } = ev
                 && window.label() == "main"

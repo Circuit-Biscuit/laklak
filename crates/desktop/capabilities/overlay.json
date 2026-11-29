@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "overlay",
+  "description": "The in-game overlay window only listens to its state and emits nothing else; it calls the overlay_* commands. Its additionalBrowserArgs in tauri.conf.json must stay equal to the main window's: WebView2 refuses a second window with different ones.",
+  "windows": [
+    "overlay"
+  ],
+  "permissions": [
+    "core:event:default"
+  ]
+}
