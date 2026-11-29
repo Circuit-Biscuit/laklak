@@ -51,6 +51,16 @@ pub fn DeviceMenu(kind: &'static str, x: f64, y: f64, open: RwSignal<Option<(&'s
                 }).collect_view()}
         </div>
     });
+    let volume = (kind == "head").then(|| view! {
+        <div class="pm-sep"></div>
+        <div class="pm-head">"Volume"</div>
+        <div class="slider-row dm-seg">
+            <input type="range" min="0" max="100" prop:value=move || s.prefs.with(|p| p.output_volume).to_string()
+                on:input=move |e| { let v = event_target_value(&e).parse().unwrap_or(100); s.prefs.update(|p| p.output_volume = v); voice::apply_volumes(); }
+                on:change=move |_| s.save_prefs()/>
+            <span class="slider-value">{move || format!("{}%", s.prefs.with(|p| p.output_volume))}</span>
+        </div>
+    });
     let quality = (kind == "cam").then(|| view! {
         <div class="pm-sep"></div>
         <div class="pm-head">"Quality"</div>
@@ -75,6 +85,7 @@ pub fn DeviceMenu(kind: &'static str, x: f64, y: f64, open: RwSignal<Option<(&'s
             <div class="pm-head">{title}</div>
             {rows}
             {noise}
+            {volume}
             {quality}
             <div class="pm-sep"></div>
             <button class="pm-link" on:click=move |_| { close(); super::settings::open_at("voice"); }><Icon name="gear" size=16/>{link}</button>
