@@ -148,10 +148,13 @@
     "search_has_invalid": "\"has:\" geht mit image, file, link oder video.",
     "send_denied": "Du darfst hier keine Nachrichten senden.",
     "send_too_fast": "Du sendest zu schnell Nachrichten.",
+    "server_status": "Serverfehler ({{ status }})",
+    "session_ended": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
     "session_not_found": "Sitzung nicht gefunden.",
     "settings_too_large": "Die Einstellungen sind größer als 64 KB.",
     "sign_in_first": "Melde dich zuerst an.",
     "signups_closed": "Dieser Server nimmt keine neuen Konten an.",
+    "slow_down": "Etwas langsamer.",
     "slow_mode": "Langsam-Modus ist an. Warte {{ seconds }} s.",
     "slow_mode_range": "Der Langsam-Modus geht von 0 bis 21600 Sekunden.",
     "space_not_found": "Space nicht gefunden.",
@@ -168,6 +171,7 @@
     "thread_permissions": "Threads folgen den Berechtigungen ihres Kanals.",
     "threads_endpoint": "Starte Threads aus einer Nachricht oder über die Thread-Route des Kanals.",
     "threads_text_only": "Threads gibt es nur in Textkanälen.",
+    "too_large": "Diese Datei ist für diesen Server zu groß.",
     "too_many_attempts": "Zu viele Versuche. Versuch es in ein paar Minuten nochmal.",
     "too_many_attempts_network": "Zu viele Versuche aus deinem Netzwerk. Versuch es später nochmal.",
     "too_many_files": "Höchstens {{ max }} Dateien pro Nachricht.",
@@ -188,6 +192,10 @@
     "word_length": "Fünf Buchstaben bitte.",
     "word_unknown": "Steht nicht in der Wortliste.",
     "wrong_credentials": "Nutzername oder Passwort falsch."
+  },
+  "glue": {
+    "no_mic": "Kein Mikrofon verfügbar — du bist nur als Zuhörer beigetreten.",
+    "reneg": "Anruf konnte nicht neu ausgehandelt werden: {{ detail }}"
   },
   "field": {
     "space_name": "Space-Name",

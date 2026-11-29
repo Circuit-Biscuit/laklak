@@ -148,10 +148,13 @@
     "search_has_invalid": "\"has:\" için image, file, link ya da video yaz.",
     "send_denied": "Burada mesaj gönderemezsin.",
     "send_too_fast": "Çok hızlı mesaj gönderiyorsun.",
+    "server_status": "Sunucu hatası ({{ status }})",
+    "session_ended": "Oturumun sona erdi. Lütfen yeniden giriş yap.",
     "session_not_found": "Oturum bulunamadı.",
     "settings_too_large": "Ayarlar 64 KB'tan büyük.",
     "sign_in_first": "Önce giriş yap.",
     "signups_closed": "Bu sunucu yeni hesap kabul etmiyor.",
+    "slow_down": "Biraz yavaşla.",
     "slow_mode": "Yavaş mod açık. {{ seconds }} sn bekle.",
     "slow_mode_range": "Yavaş mod 0 ile 21600 saniye arasında olmalı.",
     "space_not_found": "Alan bulunamadı.",
@@ -168,6 +171,7 @@
     "thread_permissions": "Konular kanalının yetkilerini izler.",
     "threads_endpoint": "Konuları bir mesajdan ya da kanalın konu yolundan başlat.",
     "threads_text_only": "Konular metin kanallarında açılır.",
+    "too_large": "Bu dosya bu sunucu için çok büyük.",
     "too_many_attempts": "Çok fazla deneme. Birkaç dakika sonra tekrar dene.",
     "too_many_attempts_network": "Ağından çok fazla deneme geldi. Sonra tekrar dene.",
     "too_many_files": "Mesaj başına en fazla {{ max }} dosya.",
@@ -188,6 +192,10 @@
     "word_length": "Beş harf olsun.",
     "word_unknown": "Kelime listesinde yok.",
     "wrong_credentials": "Kullanıcı adı ya da şifre yanlış."
+  },
+  "glue": {
+    "no_mic": "Mikrofon yok — dinleyici olarak katıldın.",
+    "reneg": "Arama yeniden kurulamadı: {{ detail }}"
   },
   "field": {
     "space_name": "Alan adı",

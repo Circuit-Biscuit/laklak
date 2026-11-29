@@ -211,7 +211,7 @@ enum JsEvent {
     Speaking { user: Id, on: bool },
     Tracks,
     State { state: String },
-    Warn { text: String },
+    Warn { code: String, #[serde(default)] detail: String },
     ScreenEnded,
     Pip { on: bool },
 }
@@ -251,7 +251,7 @@ pub fn init() {
                     s.call.update(|c| c.popped = None);
                 }
             }
-            JsEvent::Warn { text } => s.toast(text, true),
+            JsEvent::Warn { code, detail } => s.toast(crate::i18n::text(&format!("glue.{code}"), &[("detail", &detail)]), true),
             JsEvent::ScreenEnded => {
                 s.call.update(|c| c.screen = false);
                 push_state();

@@ -148,10 +148,13 @@
     "search_has_invalid": "\"has:\" is image, file, link or video.",
     "send_denied": "You can't send messages here.",
     "send_too_fast": "You're sending messages too fast.",
+    "server_status": "Server error ({{ status }})",
+    "session_ended": "Your session has ended. Please sign in again.",
     "session_not_found": "Session not found.",
     "settings_too_large": "Settings are larger than 64 KB.",
     "sign_in_first": "Sign in first.",
     "signups_closed": "This server doesn't accept new accounts.",
+    "slow_down": "Slow down a little.",
     "slow_mode": "Slow mode is on. Wait {{ seconds }} s.",
     "slow_mode_range": "Slow mode is 0 to 21600 seconds.",
     "space_not_found": "Space not found.",
@@ -168,6 +171,7 @@
     "thread_permissions": "Threads follow their channel's permissions.",
     "threads_endpoint": "Start threads from a message or from a channel's thread route.",
     "threads_text_only": "Threads live in text channels.",
+    "too_large": "That file is too large for this server.",
     "too_many_attempts": "Too many attempts. Try again in a few minutes.",
     "too_many_attempts_network": "Too many attempts from your network. Try again later.",
     "too_many_files": "At most {{ max }} files per message.",
@@ -188,6 +192,10 @@
     "word_length": "Five letters, please.",
     "word_unknown": "Not in the word list.",
     "wrong_credentials": "Wrong username or password."
+  },
+  "glue": {
+    "no_mic": "No microphone available — you joined listen-only.",
+    "reneg": "Call renegotiation failed: {{ detail }}"
   },
   "field": {
     "space_name": "Space name",
