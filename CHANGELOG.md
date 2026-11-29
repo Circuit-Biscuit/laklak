@@ -4,6 +4,19 @@
      that phrase). Text for server operators goes under "### For people who run or build Laklak"; the app hides
      sections whose heading starts with "For people who". -->
 
+## Unreleased
+
+### Changed
+
+- **A brighter tray icon.** With the Classic app icon, the icon next to the clock is now the logo inverted: a purple to
+  turquoise tile with a dark L, so it stands out among the grey tray icons. The app icon itself and macOS stay as they were.
+
+### Fixed
+
+- **No soundboard button on older servers.** On a server still running 0.14, owners and admins saw a soundboard
+  button that couldn't play anything, and a Sounds tab whose uploads failed with error 405. Both now appear once
+  the server runs 0.15 or later.
+
 ## [0.15.1] — 2026-11-29
 
 ### Fixed

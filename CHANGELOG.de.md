@@ -6,6 +6,19 @@
      und Abschnittsreihenfolge bleiben wie in CHANGELOG.md. Beim Release `## Unreleased` in allen drei Dateien
      umbenennen. -->
 
+## Unreleased
+
+### Geändert
+
+- **Ein helleres Symbol im Infobereich.** Mit dem App-Symbol Klassisch ist das Symbol neben der Uhr jetzt das Logo umgekehrt:
+  eine Kachel von Lila nach Türkis mit dunklem L, die zwischen den grauen Symbolen auffällt. Das App-Symbol selbst und macOS bleiben, wie sie sind.
+
+### Behoben
+
+- **Kein Soundboard-Knopf auf älteren Servern.** Auf einem Server mit 0.14 sahen Eigentümer und Admins einen
+  Soundboard-Knopf, der nichts abspielen konnte, und einen Tab Sounds, dessen Uploads mit Fehler 405 scheiterten. Beides
+  erscheint jetzt, sobald der Server 0.15 oder neuer läuft.
+
 ## [0.15.1] — 2026-11-29
 
 ### Behoben

@@ -1281,7 +1281,8 @@ fn DevicesTab() -> impl IntoView {
 #[component]
 pub fn SpaceSettings(space: Id) -> impl IntoView {
     let s = store();
-    let can = move |p: u64| s.can(Some(space), p);
+    // Sounds needs a server that has them (0.15+): an admin on an older one holds the bit but gets 405s.
+    let can = move |p: u64| s.can(Some(space), p) && (p != perm::MANAGE_SOUNDS || crate::soundboard::on_server());
     let tabs = [("overview", "settings.space.overview", perm::MANAGE_SPACE), ("roles", "settings.space.roles", perm::MANAGE_ROLES), ("members", "settings.space.members", 0),
         ("sounds", "settings.space.sounds", perm::MANAGE_SOUNDS), ("invites", "settings.space.invites", 0), ("bans", "settings.space.bans", perm::BAN_MEMBERS)];
     let asked = SPACE_TAB.take().filter(|t| tabs.iter().any(|(id, _, need)| id == t && can(*need)));

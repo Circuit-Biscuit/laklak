@@ -114,7 +114,18 @@ pub fn available() -> Option<(Id, Id)> {
     let (ch, connecting) = s.call.with(|c| (c.channel, c.connecting));
     let ch = ch.filter(|_| !connecting)?;
     let space = s.channel(ch)?.space_id?;
-    s.can_in(ch, perm::USE_SOUNDBOARD).then_some((ch, space))
+    (on_server() && s.can_in(ch, perm::USE_SOUNDBOARD)).then_some((ch, space))
+}
+
+/// The server I'm connected to has a soundboard (reactive).
+pub fn on_server() -> bool {
+    store().info.with(|i| i.as_ref().is_some_and(|i| server_has(&i.version)))
+}
+
+/// The server has a soundboard (0.15 and later). An older one has no sound routes, yet an admin there holds every
+/// permission bit, Use soundboard included.
+pub fn server_has(version: &str) -> bool {
+    !crate::changelog::newer("0.15.0", version)
 }
 
 /// Ask the server to play a sound in my call.
@@ -188,6 +199,13 @@ pub async fn clip_ms(file: &web_sys::Blob) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_servers_with_a_soundboard() {
+        // On a 0.14 server an admin's "every permission" includes Use soundboard, but the routes don't exist.
+        assert!(server_has("0.15.0") && server_has("0.15.1") && server_has("0.16.0"));
+        assert!(!server_has("0.14.0") && !server_has("0.13.3"));
+    }
 
     fn snd(id: Id, name: &str, starter: Option<&str>) -> SoundDef {
         SoundDef { id, name: name.into(), starter: starter.map(Into::into), url: String::new(), duration_ms: 1000, volume: 100, added_by: None }

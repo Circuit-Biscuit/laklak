@@ -5,6 +5,19 @@
      uygulama başlığı "Laklak'ı kuranlar" ile başlayan bölümleri gizler. Sürüm başlıkları ve bölüm sırası
      CHANGELOG.md ile aynı kalır. Yayın yaparken `## Unreleased` başlığını üç dosyada da değiştir. -->
 
+## Unreleased
+
+### Değişenler
+
+- **Daha parlak bildirim alanı simgesi.** Klasik uygulama simgesinde, saatin yanındaki simge artık logonun tersi: mordan
+  turkuaza geçen bir kare üzerinde koyu bir L. Gri simgelerin arasında hemen göze çarpıyor. Uygulama simgesi ve macOS aynı kalıyor.
+
+### Düzeltilenler
+
+- **Eski sunucularda ses tahtası düğmesi yok.** Hâlâ 0.14 çalıştıran bir sunucuda sahipler ve yöneticiler hiçbir şey
+  çalamayan bir ses tahtası düğmesi ve yüklemeleri 405 hatasıyla biten bir Sesler sekmesi görüyordu. İkisi de artık
+  sunucu 0.15 veya sonrasını çalıştırınca görünüyor.
+
 ## [0.15.1] — 2026-11-29
 
 ### Düzeltilenler
