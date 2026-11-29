@@ -23,6 +23,9 @@
   your own tile stays first.
 - **Bigger status badges.** The dot on avatars is larger, so its shape (dot, moon, bar, ring) reads at a glance,
   not only its colour.
+- **Share sound on and off while live.** In Stream settings, Share audio now mutes or unmutes the screen's sound at
+  once, without picking the window again. If the share started without sound, "Share again with sound" asks for the
+  window once more.
 
 ### Fixed
 
