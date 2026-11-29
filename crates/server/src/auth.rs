@@ -172,6 +172,7 @@ pub async fn info(State(st): State<St>) -> R<Json<ServerInfo>> {
         totp: true,
         moderation: true,
         email_confirm: email_confirm(&st),
+        photos: true,
     }))
 }
 
@@ -937,6 +938,9 @@ pub async fn update_me(
                 .execute(&st.db)
                 .await?;
         }
+    }
+    if let Some(ids) = &req.photos {
+        crate::photos::set(&st, me, ids).await?;
     }
     if let Some(status) = req.status {
         if status == Status::Offline {

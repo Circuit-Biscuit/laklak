@@ -4,6 +4,15 @@
      that phrase). Text for server operators goes under "### For people who run or build Laklak"; the app hides
      sections whose heading starts with "For people who". -->
 
+## Unreleased
+
+### For people who run or build Laklak
+
+- **Database migration 0018** adds `profile_photos` and `reports.photo`. `GET /api/users/{id}/photos` lists someone's
+  profile photos (for people who share a space or a DM with them; an empty list for people they blocked), `PATCH /api/me`
+  takes `photos` (upload ids in order, at most 5, JPG/PNG/WebP/GIF up to 8 MB) and `ServerInfo.photos` tells apps the
+  server has them. Removed photos go to the uploads clean-up like replaced avatars.
+
 ## [0.14.0] — 2026-11-29
 
 ### New

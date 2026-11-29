@@ -10,7 +10,7 @@ use axum::extract::{Path, State};
 use axum::http::{Method, Request, StatusCode};
 use axum::routing::{any, delete, get, post};
 use futures_util::StreamExt;
-use laklak_proto::{Event, Id, Registration, id_time, perm};
+use laklak_proto::{Event, Id, MAX_PHOTO_BYTES, Registration, id_time, perm};
 use serde_json::{Value, json};
 use tokio_tungstenite::tungstenite::Message as WsMessage;
 use tower::ServiceExt;
@@ -1586,19 +1586,84 @@ async fn signup(app: &Router, username: &str, display: &str) -> (String, Id) {
     (a["token"].as_str().unwrap().to_string(), a["user"]["id"].as_i64().unwrap())
 }
 
+const PNG_2X3: &[u8] = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x02\0\0\0\x03\x08\x06\0\0\0\x9d\x07\xab\x0f";
+
 /// Uploads a 2×3 PNG (not tied to a channel) and returns its upload id.
 async fn upload_png(app: &Router, token: &str) -> Id {
-    let png: &[u8] = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x02\0\0\0\x03\x08\x06\0\0\0\x9d\x07\xab\x0f";
+    upload_raw(app, token, "image/png", PNG_2X3).await
+}
+
+async fn upload_raw(app: &Router, token: &str, content_type: &str, body: &'static [u8]) -> Id {
     let req = Request::post("/api/uploads")
         .header("authorization", format!("Bearer {token}"))
-        .header("content-type", "image/png")
-        .header("x-filename", "dot.png")
-        .body(Body::from(png))
+        .header("content-type", content_type)
+        .header("x-filename", "f.bin")
+        .body(Body::from(body))
         .unwrap();
     let res = app.clone().oneshot(req).await.unwrap();
     assert_eq!(res.status(), StatusCode::OK);
     let att: Value = serde_json::from_slice(&axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap()).unwrap();
     att["id"].as_i64().unwrap()
+}
+
+#[tokio::test]
+async fn profile_photos() {
+    let (app, st, data) = open_server().await;
+    let (ta, alice) = signup(&app, "alice", "Alice").await;
+    let (tb, bob) = signup(&app, "bob", "Bob").await;
+    let (tc, _) = signup(&app, "carol", "Carol").await;
+    assert_eq!(call(&app, "GET", "/api/info", None, None).await.1["photos"], true);
+    let (_, space) = call(&app, "POST", "/api/spaces", Some(&ta), Some(json!({"name": "Home"}))).await;
+    let sid = space["id"].as_i64().unwrap();
+    let (_, inv) = call(&app, "POST", &format!("/api/spaces/{sid}/invites"), Some(&ta), Some(json!({}))).await;
+    call(&app, "POST", &format!("/api/invites/{}", inv["code"].as_str().unwrap()), Some(&tb), None).await;
+    let mut p = vec![];
+    for _ in 0..6 { p.push(upload_png(&app, &tb).await); }
+    let set = |ids: Value| { let (app, tb) = (app.clone(), tb.clone()); async move { call(&app, "PATCH", "/api/me", Some(&tb), Some(json!({"photos": ids}))).await } };
+    let photos = |t: String| { let app = app.clone(); async move { call(&app, "GET", &format!("/api/users/{bob}/photos"), Some(&t), None).await } };
+    let ids = |v: &Value| v.as_array().unwrap().iter().map(|x| x["id"].as_i64().unwrap()).collect::<Vec<Id>>();
+    let used = |id: Id| { let db = st.db.clone(); async move { sqlx::query_as::<_, (i64, i64)>("SELECT used, created_at FROM uploads WHERE id = ?").bind(id).fetch_one(&db).await.unwrap() } };
+    let code = |r: (StatusCode, Value)| (r.0, r.1["code"].as_str().map(String::from));
+    let bad = |c: &str| (StatusCode::BAD_REQUEST, Some(c.to_string()));
+
+    assert_eq!(code(set(json!(p)).await), bad("photos_too_many"));
+    assert_eq!(set(json!([p[0], p[1], p[2]])).await.0, StatusCode::OK);
+    let (s, v) = photos(ta.clone()).await;
+    assert_eq!((s, ids(&v)), (StatusCode::OK, vec![p[0], p[1], p[2]]));
+    assert!(v[0]["url"].as_str().unwrap().starts_with("/files/"));
+    assert_eq!(photos(tb.clone()).await.0, StatusCode::OK, "your own");
+    assert_eq!(photos(tc.clone()).await.0, StatusCode::NOT_FOUND, "carol shares nothing with bob");
+    assert_eq!(used(p[1]).await.0, 1);
+    // Reorder and remove one: it goes to the uploads GC.
+    assert_eq!(set(json!([p[2], p[0], p[2]])).await.0, StatusCode::OK);
+    assert_eq!(ids(&photos(ta.clone()).await.1), [p[2], p[0]], "duplicates dropped");
+    assert_eq!(used(p[1]).await, (0, 0));
+    // What can't be a photo; a refused save changes nothing.
+    let txt = upload_raw(&app, &tb, "text/plain", b"hello").await;
+    assert_eq!(code(set(json!([txt])).await), bad("upload_not_image"));
+    let bmp = upload_raw(&app, &tb, "image/bmp", PNG_2X3).await;
+    assert_eq!(code(set(json!([bmp])).await), bad("photo_type"));
+    sqlx::query("UPDATE uploads SET size = ? WHERE id = ?").bind(MAX_PHOTO_BYTES as i64 + 1).bind(p[3]).execute(&st.db).await.unwrap();
+    let (s, e) = set(json!([p[3]])).await;
+    assert_eq!((s, e["code"].as_str(), e["args"]["max"].as_str()), (StatusCode::BAD_REQUEST, Some("photo_too_large"), Some("8")));
+    assert_eq!(call(&app, "PATCH", "/api/me", Some(&tb), Some(json!({"avatar": p[4]}))).await.0, StatusCode::OK);
+    assert_eq!(code(set(json!([p[4]])).await), bad("upload_unknown"), "the avatar can't double as a photo");
+    let a1 = upload_png(&app, &ta).await;
+    assert_eq!(code(set(json!([a1])).await), bad("upload_unknown"), "someone else's upload");
+    assert_eq!(ids(&photos(ta.clone()).await.1), [p[2], p[0]]);
+    // People bob blocked see none; unblocking brings them back.
+    assert_eq!(call(&app, "PUT", &format!("/api/me/blocks/{alice}"), Some(&tb), None).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(photos(ta.clone()).await, (StatusCode::OK, json!([])));
+    assert_eq!(call(&app, "DELETE", &format!("/api/me/blocks/{alice}"), Some(&tb), None).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(ids(&photos(ta.clone()).await.1).len(), 2);
+    // An app that doesn't know photos leaves them alone.
+    assert_eq!(call(&app, "PATCH", "/api/me", Some(&tb), Some(json!({"about": "hi"}))).await.0, StatusCode::OK);
+    assert_eq!(ids(&photos(ta.clone()).await.1).len(), 2);
+    // Deleting the account takes them along.
+    assert_eq!(call(&app, "DELETE", "/api/me", Some(&tb), Some(json!({"password": "hunter2hunter2"}))).await.0, StatusCode::NO_CONTENT);
+    let left: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM profile_photos WHERE user_id = ?").bind(bob).fetch_one(&st.db).await.unwrap();
+    assert_eq!(left, 0);
+    std::fs::remove_dir_all(data).ok();
 }
 
 #[tokio::test]

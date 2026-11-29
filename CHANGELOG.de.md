@@ -6,6 +6,16 @@
      und Abschnittsreihenfolge bleiben wie in CHANGELOG.md. Beim Release `## Unreleased` in allen drei Dateien
      umbenennen. -->
 
+## Unreleased
+
+### Für alle, die Laklak betreiben oder bauen
+
+- **Datenbankmigration 0018** fügt `profile_photos` und `reports.photo` hinzu. `GET /api/users/{id}/photos` listet die
+  Profilfotos einer Person (für alle, die mit ihr einen Space oder eine DM teilen; leer für Leute, die sie blockiert
+  hat), `PATCH /api/me` nimmt `photos` (Upload-IDs in Reihenfolge, höchstens 5, JPG/PNG/WebP/GIF bis 8 MB), und
+  `ServerInfo.photos` sagt den Apps, dass der Server Fotos kann. Entfernte Fotos gehen wie ersetzte Avatare an die
+  Upload-Bereinigung.
+
 ## [0.14.0] — 2026-11-29
 
 ### Neu

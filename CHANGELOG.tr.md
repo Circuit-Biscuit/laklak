@@ -5,6 +5,16 @@
      uygulama başlığı "Laklak'ı kuranlar" ile başlayan bölümleri gizler. Sürüm başlıkları ve bölüm sırası
      CHANGELOG.md ile aynı kalır. Yayın yaparken `## Unreleased` başlığını üç dosyada da değiştir. -->
 
+## Unreleased
+
+### Laklak'ı kuranlar ve geliştirenler için
+
+- **0018 numaralı veritabanı geçişi** `profile_photos` tablosunu ve `reports.photo` sütununu ekler.
+  `GET /api/users/{id}/photos` birinin profil fotoğraflarını listeler (onunla bir alanı ya da DM'i paylaşanlara;
+  engellediği kişilere boş liste), `PATCH /api/me` `photos` alır (sıralı yükleme kimlikleri, en fazla 5, 8 MB'a kadar
+  JPG/PNG/WebP/GIF) ve `ServerInfo.photos` uygulamalara sunucuda fotoğraf olduğunu söyler. Kaldırılan fotoğraflar,
+  değiştirilen avatarlar gibi yükleme temizliğine gider.
+
 ## [0.14.0] — 2026-11-29
 
 ### Yeni
