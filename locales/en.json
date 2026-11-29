@@ -1586,7 +1586,11 @@
     "sound_too_long": "Sounds can be at most 5 seconds long.",
     "sound_too_big": "Sounds can be at most 1 MB.",
     "sound_bad_type": "Sounds must be MP3, OGG or WAV files.",
-    "sounds_full": "A Space can have at most {{ max }} sounds."
+    "sounds_full": "A Space can have at most {{ max }} sounds.",
+    "soundboard_space_only": "The soundboard works in a Space's voice channels.",
+    "soundboard_denied": "You can't use the soundboard here.",
+    "soundboard_muted": "A moderator muted you, so you can't play sounds.",
+    "sound_cooldown": "Wait a moment before the next sound."
   },
   "glue": {
     "join_failed": "Could not join the call.",

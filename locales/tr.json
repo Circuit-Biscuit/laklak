@@ -1586,7 +1586,11 @@
     "sound_too_long": "Sesler en fazla 5 saniye olabilir.",
     "sound_too_big": "Sesler en fazla 1 MB olabilir.",
     "sound_bad_type": "Sesler MP3, OGG ya da WAV dosyası olmalı.",
-    "sounds_full": "Bir alanda en fazla {{ max }} ses olabilir."
+    "sounds_full": "Bir alanda en fazla {{ max }} ses olabilir.",
+    "soundboard_space_only": "Ses tahtası yalnızca alanların ses kanallarında çalışır.",
+    "soundboard_denied": "Burada ses tahtasını kullanamazsın.",
+    "soundboard_muted": "Bir moderatör seni susturdu, o yüzden ses çalamazsın.",
+    "sound_cooldown": "Sonraki ses için biraz bekle."
   },
   "glue": {
     "join_failed": "Aramaya katılınamadı.",

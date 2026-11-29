@@ -7,13 +7,14 @@ use std::collections::{HashMap, HashSet};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, UdpSocket};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use laklak_proto::{
-    Event, IceServer, IceServers, Id, MessageKind, Millis, VoiceAnswer, VoiceJoin, VoiceState, VoiceUpdate, perm,
+    Event, IceServer, IceServers, Id, MAX_SOUND_MS, MessageKind, Millis, PlaySound, SOUND_COOLDOWN_MS, VoiceAnswer,
+    VoiceJoin, VoiceState, VoiceUpdate, perm,
 };
 use str0m::bwe::Bitrate;
 use str0m::change::SdpOffer;
@@ -23,7 +24,7 @@ use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 
 use crate::auth::Auth;
 use crate::sfu::{SfuCmd, SfuEvent};
-use crate::{Config, R, St, bad, db, forbidden, internal, messages, not_found, now_ms};
+use crate::{ApiErr, Config, R, St, bad, db, forbidden, internal, messages, not_found, now_ms};
 
 struct Entry {
     state: VoiceState,
@@ -47,6 +48,9 @@ pub struct Voice {
     /// Members a moderator muted: (space, user).
     // ponytail: lost on restart; persist in a table if moderators ask.
     server_muted: Mutex<HashSet<(Id, Id)>>,
+    /// When each person may play their next soundboard sound.
+    // ponytail: in memory, lost on restart; fine for a 3 s wait.
+    sound_ready: Mutex<HashMap<Id, Instant>>,
     next_client: AtomicU64,
 }
 
@@ -109,6 +113,7 @@ impl Voice {
             states: Mutex::default(),
             calls: Mutex::default(),
             server_muted: Mutex::default(),
+            sound_ready: Mutex::default(),
             next_client: AtomicU64::new(1),
         };
         Ok((voice, ev_rx))
@@ -320,6 +325,56 @@ pub async fn update(
     Ok(StatusCode::NO_CONTENT)
 }
 
+/// One sound per person at a time, then `SOUND_COOLDOWN_MS`: Ok = when the next may start, Err = how long to wait.
+fn cooldown(ready: Option<Instant>, now: Instant, ms: u32) -> Result<Instant, Duration> {
+    match ready {
+        Some(r) if r > now => Err(r - now),
+        _ => Ok(now + Duration::from_millis(u64::from(ms + SOUND_COOLDOWN_MS))),
+    }
+}
+
+/// Play a soundboard sound in your call. Every app that sees the channel hears of it; the ones in the call play it.
+pub async fn play_sound(State(st): State<St>, auth: Auth, Json(req): Json<PlaySound>) -> R<StatusCode> {
+    let me = auth.user;
+    let (channel, space, muted) = st
+        .voice
+        .states
+        .lock()
+        .unwrap()
+        .get(&me)
+        .map(|e| (e.state.channel_id, e.space, e.state.server_muted))
+        .ok_or_else(|| not_found("call_not_found", "call (you're not in one)"))?;
+    let space = space.ok_or_else(|| bad("soundboard_space_only", "the soundboard works in a space's voice channels"))?;
+    if muted {
+        return Err(forbidden("soundboard_muted", "a moderator muted you, so you can't play sounds"));
+    }
+    if !db::access(&st.db, me, channel).await?.has(perm::USE_SOUNDBOARD) {
+        return Err(forbidden("soundboard_denied", "you can't use the soundboard here"));
+    }
+    let sound = crate::sounds::list(&st.db, space)
+        .await?
+        .into_iter()
+        .find(|s| s.id == req.sound_id)
+        .ok_or_else(|| not_found("sound_not_found", "sound"))?;
+    {
+        let mut ready = st.voice.sound_ready.lock().unwrap();
+        match cooldown(ready.get(&me).copied(), Instant::now(), sound.duration_ms.min(MAX_SOUND_MS)) {
+            Ok(next) => ready.insert(me, next),
+            Err(wait) => {
+                return Err(ApiErr {
+                    status: StatusCode::TOO_MANY_REQUESTS,
+                    msg: "wait a moment before the next sound".into(),
+                    retry_after_ms: Some(wait.as_millis() as u64),
+                    code: "sound_cooldown",
+                    args: Vec::new(),
+                });
+            }
+        };
+    }
+    broadcast(&st, channel, &Event::SoundPlay { channel_id: channel, user_id: me, sound }).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
 /// May `me` do `need` to `target`? The permission comes from the call channel when `target` is in a call in
 /// this space (so channel overrides count), else from the space; and `me` must outrank them.
 async fn moderate(st: &St, space: Id, me: Id, target: Id, need: u64) -> R<()> {
@@ -478,7 +533,18 @@ pub async fn watch_sfu(st: St, mut events: UnboundedReceiver<SfuEvent>) {
 
 #[cfg(test)]
 mod tests {
-    use super::turn_credential;
+    use std::time::Duration;
+
+    use super::{cooldown, turn_credential};
+
+    #[test]
+    fn one_sound_then_three_seconds() {
+        let t0 = std::time::Instant::now();
+        let next = cooldown(None, t0, 2000).unwrap();
+        assert_eq!(next - t0, Duration::from_millis(5000));
+        assert_eq!(cooldown(Some(next), t0 + Duration::from_millis(1000), 500), Err(Duration::from_millis(4000)));
+        assert!(cooldown(Some(next), next, 500).is_ok(), "ready again exactly then");
+    }
 
     #[test]
     fn turn_credentials() {

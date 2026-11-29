@@ -553,6 +553,7 @@ pub async fn build(cfg: Config) -> anyhow::Result<(Router, St)> {
         .route("/api/channels/{id}/voice", post(voice::join))
         .route("/api/voice", patch(voice::update).delete(voice::leave))
         .route("/api/voice/ice", get(voice::ice))
+        .route("/api/voice/sound", post(voice::play_sound))
         .route("/api/spaces/{id}/voice/{user_id}", delete(voice::disconnect_member))
         .route("/api/spaces/{id}/voice/{user_id}/mute", put(voice::mute_member).delete(voice::unmute_member))
         .route("/api/channels/{id}/ring", post(voice::ring));

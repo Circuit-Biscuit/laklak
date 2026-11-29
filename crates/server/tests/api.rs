@@ -1954,3 +1954,44 @@ async fn soundboard_migration_seeds_existing_spaces() {
     assert_ne!(everyone as u64 & perm::USE_SOUNDBOARD, 0);
     assert_eq!(everyone as u64, perm::EVERYONE_DEFAULT, "nothing else changes");
 }
+
+#[tokio::test]
+async fn soundboard_in_a_call() {
+    let t = two_members().await;
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn({
+        let app = t.app.clone();
+        async move { axum::serve(listener, app).await.unwrap() }
+    });
+    let (mut ws_bob, _) = tokio_tungstenite::connect_async(format!("ws://{addr}/gateway?token={}", t.bob)).await.unwrap();
+    next_event(&mut ws_bob, |e| matches!(e, Event::Ready(_))).await;
+    let play = |tok: String, id: Id| {
+        let app = t.app.clone();
+        async move { call(&app, "POST", "/api/voice/sound", Some(&tok), Some(json!({"sound_id": id}))).await }
+    };
+    let ids: Vec<Id> = sqlx::query_scalar("SELECT id FROM sounds WHERE space_id = ? ORDER BY id").bind(t.sid).fetch_all(&t.st.db).await.unwrap();
+    let starter = |i: usize| ids[i];
+    assert_eq!(play(t.owner.clone(), starter(0)).await.0, StatusCode::NOT_FOUND, "not in a call");
+    assert_eq!(join_call(&t.app, &t.bob, t.voice).await, StatusCode::OK);
+    assert_eq!(join_call(&t.app, &t.owner, t.voice).await, StatusCode::OK);
+    assert_eq!(play(t.owner.clone(), starter(0)).await.0, StatusCode::NO_CONTENT);
+    next_event(&mut ws_bob, |e| matches!(e, Event::SoundPlay { sound, .. } if sound.starter.as_deref() == Some("applause"))).await;
+    let (s, e) = play(t.owner.clone(), starter(1)).await;
+    assert_eq!((s, e["code"].as_str()), (StatusCode::TOO_MANY_REQUESTS, Some("sound_cooldown")));
+    assert!(e["retry_after_ms"].as_u64().unwrap() > 0);
+    assert_eq!(play(t.bob.clone(), 1).await.0, StatusCode::NOT_FOUND, "not a sound of this space");
+    // A deny on this voice channel for @everyone.
+    let ow = format!("/api/channels/{}/permissions/{}", t.voice, t.sid);
+    let (s, e) = call(&t.app, "PUT", &ow, Some(&t.owner), Some(json!({"kind": "role", "allow": 0, "deny": perm::USE_SOUNDBOARD}))).await;
+    assert!(s.is_success(), "{e}");
+    let (s, e) = play(t.bob.clone(), starter(1)).await;
+    assert_eq!((s, e["code"].as_str()), (StatusCode::FORBIDDEN, Some("soundboard_denied")));
+    call(&t.app, "DELETE", &ow, Some(&t.owner), None).await;
+    // Server-muted: no sounds either.
+    let (s, e) = call(&t.app, "PUT", &format!("/api/spaces/{}/voice/{}/mute", t.sid, t.bob_id), Some(&t.owner), None).await;
+    assert!(s.is_success(), "{e}");
+    let (s, e) = play(t.bob.clone(), starter(1)).await;
+    assert_eq!((s, e["code"].as_str()), (StatusCode::FORBIDDEN, Some("soundboard_muted")));
+    let _ = std::fs::remove_dir_all(&t.data);
+}

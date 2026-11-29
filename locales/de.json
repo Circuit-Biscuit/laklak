@@ -1586,7 +1586,11 @@
     "sound_too_long": "Sounds dürfen höchstens 5 Sekunden lang sein.",
     "sound_too_big": "Sounds dürfen höchstens 1 MB groß sein.",
     "sound_bad_type": "Sounds müssen MP3-, OGG- oder WAV-Dateien sein.",
-    "sounds_full": "Ein Space kann höchstens {{ max }} Sounds haben."
+    "sounds_full": "Ein Space kann höchstens {{ max }} Sounds haben.",
+    "soundboard_space_only": "Das Soundboard funktioniert in den Sprachkanälen eines Space.",
+    "soundboard_denied": "Du kannst das Soundboard hier nicht benutzen.",
+    "soundboard_muted": "Ein Moderator hat dich stummgeschaltet, deshalb kannst du keine Sounds abspielen.",
+    "sound_cooldown": "Warte kurz bis zum nächsten Sound."
   },
   "glue": {
     "join_failed": "Dem Anruf konnte nicht beigetreten werden.",
