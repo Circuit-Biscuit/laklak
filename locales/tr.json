@@ -621,5 +621,397 @@
     "leave_title": "'{{ name }}' alanından ayrıl",
     "leave_body": "Tekrar davet edilmediğin sürece yeniden katılamazsın.",
     "leave_ok": "Ayrıl"
+  },
+  "chat": {
+    "people": "Kişiler",
+    "welcome": {
+      "title": "Laklak'a hoş geldin",
+      "text": "Ekibin için bir alan oluştur ya da davet bağlantısıyla bir alana katıl.",
+      "button": "Alan oluştur veya katıl"
+    },
+    "message": "Mesaj",
+    "nobody": "Burada henüz kimse yok.",
+    "in_channel_one": "Kanalda {{ count }} kişi",
+    "in_channel_other": "Kanalda {{ count }} kişi",
+    "join_voice": "Sese katıl",
+    "back": "Geri",
+    "voice_call": "Sesli arama başlat",
+    "video_call": "Görüntülü arama başlat",
+    "show_chat": "Sohbeti göster",
+    "threads": "Alt başlıklar",
+    "daily_word": "Daily Word",
+    "pins": "Sabitlenmiş mesajlar (Ctrl+P)",
+    "members": "Üye listesi",
+    "remove": "Kaldır",
+    "mark_read": "Okundu olarak işaretle",
+    "trap": {
+      "title": "Buraya yazma.",
+      "text": "Bu kanal spam botlarını yakalar. Buraya yazarsan {{ space }} alanından yasaklanırsın."
+    },
+    "new": "Yeni",
+    "jump_present": "En yeni mesaja git",
+    "drop": {
+      "title": "Yükle: {{ name }}",
+      "nextcloud": "Dosyalar Nextcloud'una kaydedilir ve bağlantıyla paylaşılır.",
+      "attach": "Eklemek için dosyaları bırak."
+    },
+    "start": {
+      "dm": "Bu, {{ name }} ile direkt mesaj geçmişinin başlangıcı.",
+      "thread_by": "{{ name }} başlattı.",
+      "welcome": "#{{ name }} kanalına hoş geldin!",
+      "trap": "Mesaj yok. Böyle görünmesi gerekiyor.",
+      "channel": "Bu, #{{ name }} kanalının başlangıcı.",
+      "jump": "Asıl mesaja git"
+    },
+    "thread": {
+      "archived": "arşivlendi",
+      "no_replies": "Henüz yanıt yok. İlk yanıtlayan sen ol.",
+      "archived_toast": "Alt başlık arşivlendi. Kanal başlığındaki Alt başlıklar'dan tekrar bulabilirsin.",
+      "unarchive": "Alt başlığı arşivden çıkar",
+      "archive": "Alt başlığı arşivle",
+      "close": "Alt başlığı kapat",
+      "banner": "Bu alt başlık arşivlendi. Mesaj göndermek onu geri getirir."
+    },
+    "more": "Daha fazla",
+    "close": "Kapat",
+    "blocked": "Engellediğin birinden bir mesaj.",
+    "show": "Göster",
+    "edited": "(düzenlendi)",
+    "failed": {
+      "text": "Mesaj gönderilemedi.",
+      "retry": "Tekrar dene",
+      "delete": "Sil"
+    },
+    "sys": {
+      "join": "{{ name }} alana katıldı. Selam ver!",
+      "pin": "{{ name }} bu kanala {{ message }} sabitledi.",
+      "pin_message": "bir mesaj",
+      "see_pins": "Sabitlenmiş tüm mesajları gör.",
+      "thread": "{{ name }} bir alt başlık başlattı: {{ thread }}.",
+      "see_threads": "Tüm alt başlıkları gör.",
+      "call": "{{ name }} bir arama başlattı.",
+      "call_lasted": "{{ name }} bir arama başlattı ve {{ duration }} sürdü."
+    },
+    "duration": {
+      "few": "birkaç saniye",
+      "hm": "{{ h }}sa {{ m }}dk"
+    },
+    "note_delete": "Notu sil",
+    "reply": {
+      "deleted": "Asıl mesaj silindi",
+      "attachment": "Eki görmek için tıkla"
+    },
+    "editor": {
+      "hint": "esc ile {{ cancel }} • enter ile {{ save }}",
+      "cancel": "iptal et",
+      "save": "kaydet"
+    },
+    "open_nextcloud": "Nextcloud'da aç",
+    "react": {
+      "title": "{{ names }}, {{ emoji }} ile tepki verdi",
+      "title_more": "{{ names }} ve {{ more }} kişi daha {{ emoji }} ile tepki verdi",
+      "add": "Tepki ekle",
+      "with": "{{ emoji }} ile tepki ver"
+    },
+    "tool": {
+      "reply": "Yanıtla",
+      "edit": "Düzenle",
+      "thread": "Alt başlık oluştur",
+      "pin": "Sabitle",
+      "delete": "Sil (Shift basılıyken onay istenmez)"
+    },
+    "search_empty": "Hiçbir şey bulunamadı. Daha az ya da farklı kelimeler dene.",
+    "code": {
+      "copy": "Kopyala",
+      "copied": "Kopyalandı"
+    },
+    "unknown_channel": "#bilinmeyen",
+    "channel_ph": "#kanal"
+  },
+  "search": {
+    "placeholder": "Ara",
+    "filter_by": "Filtrele",
+    "head": {
+      "from": "Gönderen",
+      "in_ch": "Kanal",
+      "has": "İçeriyor",
+      "mentions": "Bahsedenler",
+      "before": "Önce",
+      "after": "Sonra",
+      "on_date": "Tarih",
+      "pinned": "Sabitlenmiş"
+    },
+    "hint": {
+      "person": "bir kişi",
+      "channel": "bir kanal",
+      "has": "image, file, link, video",
+      "date": "bir tarih",
+      "yes": "yes"
+    },
+    "exact": "Tam ifade için kelimeleri \"tırnak\" içine al.",
+    "exclude": "-kelime bir kelimeyi dışarıda bırakır."
+  },
+  "composer": {
+    "upload": {
+      "too_large": "{{ name }} çok büyük (sınır {{ limit }}).",
+      "too_many": "Bir mesaja en fazla {{ max }} dosya ekleyebilirsin."
+    },
+    "mention": {
+      "everyone": "Bu kanaldaki herkese bildirim gönder",
+      "here": "Çevrimiçi olan herkese bildirim gönder"
+    },
+    "trap": {
+      "title": "Yine de yazılsın mı? Yasaklanacaksın.",
+      "text": "Bu kanal spam botlarını yakalar. Buraya yazarsan {{ space }} alanından yasaklanırsın ve son bir saatteki mesajların silinir.",
+      "button": "Yaz ve yasaklan"
+    },
+    "placeholder": {
+      "trap": "Buraya yazarsan yasaklanırsın",
+      "dm": "@{{ name }} kişisine mesaj",
+      "channel": "#{{ name }} kanalına mesaj"
+    },
+    "slow": {
+      "label": "Yavaş mod: {{ label }}",
+      "seconds": "{{ n }} saniye",
+      "wait": "Yavaş mod: {{ s }} sn bekle",
+      "toast": "Yavaş mod: {{ s }} sn sonra tekrar gönderebilirsin."
+    },
+    "still_uploading": "Hâlâ yükleniyor, bir saniye.",
+    "too_long": "Mesajlar en fazla {{ max }} karakter olabilir.",
+    "menu": {
+      "upload": "Dosya yükle",
+      "nextcloud": "Nextcloud'dan paylaş…"
+    },
+    "typing": {
+      "one": "{{ a }} yazıyor…",
+      "two": "{{ a }} ve {{ b }} yazıyor…",
+      "three": "{{ a }}, {{ b }} ve {{ c }} yazıyor…",
+      "many": "Birkaç kişi yazıyor…"
+    },
+    "replying": "{{ name }} kişisine yanıt veriliyor",
+    "ping_title": "Yazara bahset",
+    "ping_on": "@ AÇIK",
+    "ping_off": "@ KAPALI",
+    "cancel_reply": "Yanıtı iptal et (Esc)",
+    "uploading": "Yükleniyor…",
+    "remove": "Kaldır",
+    "upload_file": "Dosya yükle",
+    "gifs": "GIF'ler",
+    "emoji": "Emoji",
+    "send": "Gönder",
+    "locked": {
+      "read_only": "Bu kanala yalnızca Mesajları Yönet yetkisi olan üyeler yazabilir.",
+      "no_perm": "Burada mesaj gönderme iznin yok."
+    },
+    "read_it": "Okudum"
+  },
+  "call": {
+    "mute": "Sustur (Ctrl+Shift+M)",
+    "deafen": "Sağırlaştır (Ctrl+Shift+D)",
+    "camera": "Kamera",
+    "leave": "Aramadan ayrıl",
+    "theater_exit": "Pencereyi doldurmayı kapat (Esc)",
+    "theater": "Pencereyi doldur",
+    "full_exit": "Tam ekrandan çık",
+    "full": "Tam ekran",
+    "connecting": "Bağlanıyor…",
+    "ptt_talking": "Konuşuyor",
+    "ptt_hint": "Bas-konuş: {{ key }} tuşuna basılı tut",
+    "click_focus": "Odaklanmak için tıkla",
+    "quality_title": "Aldığın kalite",
+    "quality": {
+      "auto": "Otomatik",
+      "source": "Kaynak"
+    },
+    "pop_out_tip": "Küçük pencerede izlemeye devam et",
+    "pop_out": "Ayrı pencere",
+    "stop_watching": "İzlemeyi bırak",
+    "floating": "Yüzen pencerede izleniyor",
+    "bring_back": "Geri getir",
+    "live": "Canlı",
+    "watch_stream": "Yayını izle",
+    "watching": "{{ n }} kişi izliyor",
+    "preset": {
+      "text": {
+        "name": "Metin ve ayrıntı",
+        "what": "15 fps'de 1080p. Kod, belge ve slaytlar net kalır."
+      },
+      "gaming": {
+        "name": "Akıcı oyun",
+        "what": "60 fps'de 720p. Oyunlar ve videolar."
+      },
+      "low": {
+        "name": "Düşük bant genişliği",
+        "what": "30 fps'de 720p. Yükleme hızın düşükken."
+      }
+    },
+    "held": {
+      "bandwidth": "Bit hızı yüzünden sınırlı: yükleme hızın ya da bit hızı ayarı. Bit hızını artır ya da çözünürlüğü veya kare hızını düşür.",
+      "cpu": "Bu bilgisayar yüzünden sınırlı: bu kadarını kodlayamıyor. Daha düşük çözünürlük ya da kare hızı dene.",
+      "other": "Tarayıcı yüzünden sınırlı."
+    },
+    "golive": {
+      "stream_settings": "Yayın ayarları",
+      "share_screen": "Ekranını paylaş",
+      "note_live": "Değişiklikler hemen uygulanır; pencereyi yeniden seçmen gerekmez.",
+      "note": "Nasıl görüneceğini seç, sonra paylaşılacak ekranı ya da pencereyi seç.",
+      "resolution": "Çözünürlük",
+      "too_big": "Ekranından büyük",
+      "frame_rate": "Kare hızı",
+      "bitrate": "Bit hızı",
+      "auto_rate": "Otomatik · {{ rate }}",
+      "cant_keep_up": "Yetişemediğinde",
+      "sharp": "Net kalsın",
+      "sharp_tip": "Daha az kare, hepsi net: yazılar okunaklı kalır",
+      "smooth": "Akıcı kalsın",
+      "smooth_tip": "Daha düşük çözünürlük, kareler akmaya devam eder: hareket akıcı kalır",
+      "audio_live": "Sesi paylaş (hemen açılıp kapanır)",
+      "audio": "Sesi paylaş: ekranın ya da pencerenin sesi, sistemin izin verdiği yerde",
+      "no_sound": "Bu paylaşım sessiz başladı.",
+      "share_again": "Sesle yeniden paylaş",
+      "live_now": "Şu an yayında",
+      "sending": "Gönderilen: {{ stats }}",
+      "measuring": "Ölçülüyor…",
+      "stop": "Paylaşımı durdur",
+      "done": "Bitti",
+      "cancel": "İptal",
+      "go_live": "Yayına geç"
+    }
+  },
+  "word": {
+    "praise": {
+      "p1": "İnanılmaz!",
+      "p2": "Muhteşem!",
+      "p3": "Harika!",
+      "p4": "Güzel!",
+      "p5": "İyi!",
+      "p6": "Kıl payı!",
+      "done": "Bitti!"
+    },
+    "not_enough": "Yeterli harf yok",
+    "tab": {
+      "play": "Oyna",
+      "stats": "İstatistikler",
+      "board": "Sıralama"
+    },
+    "close": "Kapat",
+    "nobody": "Bugün henüz kimse oynamadı, ilk sen ol.",
+    "next_in": "Sonraki bulmacaya kalan",
+    "copy": "Sonucu kopyala",
+    "copied": "Sonuç kopyalandı.",
+    "posted": "#{{ name }} kanalına gönderildi",
+    "admins": "Alan yöneticileri sonuçlar için bir kanalı Alan Ayarları'ndan seçebilir",
+    "delete": "Sil",
+    "hard": "Zor mod",
+    "hard_tip": "Ortaya çıkan ipuçları sonraki tahminlerde kullanılmalı (ilk tahminden önce ayarla)",
+    "hard_tag": "zor",
+    "contrast": "Yüksek kontrastlı renkler",
+    "stats": {
+      "played": "Oynanan",
+      "win": "Kazanma %",
+      "streak": "Güncel seri",
+      "best": "En iyi seri",
+      "distribution": "Tahmin dağılımı"
+    },
+    "period": {
+      "week": "Bu hafta",
+      "month": "Bu ay",
+      "all": "Tüm zamanlar"
+    },
+    "points": "Puan: tek denemede bulursan 6, altı denemede bulursan 1; İngilizce ve Türkçe birlikte sayılır.",
+    "empty": "Henüz biten oyun yok.",
+    "won": "{{ won }}/{{ played }} kazanıldı"
+  },
+  "emoji": {
+    "group": {
+      "smileys": "Yüzler",
+      "people": "İnsanlar",
+      "nature": "Doğa",
+      "food": "Yiyecek",
+      "travel": "Seyahat",
+      "activities": "Etkinlikler",
+      "objects": "Nesneler",
+      "symbols": "Semboller",
+      "flags": "Bayraklar"
+    },
+    "search": "Mükemmel emojiyi bul",
+    "frequent": "Sık kullanılanlar",
+    "shift_hint": "Birden fazla seçmek için Shift+tıkla"
+  },
+  "embed": {
+    "youtube": "YouTube videosu",
+    "play": "Oynat",
+    "channel_link": "Kanal bağlantısı",
+    "no_access": "Erişim yok",
+    "no_access_text": "Bu kanalı göremiyorsun ya da silinmiş.",
+    "kind": {
+      "voice": "Ses kanalı",
+      "thread": "Alt başlık",
+      "rules": "Kurallar kanalı",
+      "announcement": "Duyuru kanalı",
+      "text": "Yazı kanalı"
+    },
+    "joined": "Katıldın",
+    "join_voice": "Sese katıl",
+    "open_thread": "Alt başlığı aç",
+    "go_channel": "Kanala git"
+  },
+  "gif": {
+    "favorite": "Favori",
+    "back": "Geri",
+    "failed": "KLIPY'ye ulaşılamadı. Birazdan tekrar dene.",
+    "fav_empty": "Burada tutmak için bir GIF'i yıldızla.",
+    "empty_search": "“{{ query }}” için GIF bulunamadı.",
+    "trending": "Popüler GIF'ler",
+    "favorites": "Favoriler",
+    "search": "KLIPY'de ara",
+    "loading": "Yükleniyor…"
+  },
+  "desktop": {
+    "keybind_conflict": "Başka bir uygulama zaten {{ keys }} kullanıyor, farklı bir tuş seç.",
+    "update_failed": "Güncelleme yüklenemedi. Laklak daha sonra tekrar deneyecek.",
+    "update_confirm": {
+      "title": "Şimdi güncellensin mi?",
+      "text": "Laklak güncellenmek için yeniden başlar, bu da aramanı sonlandırır.",
+      "ok": "Yeniden başlat ve güncelle"
+    },
+    "keybind": {
+      "toggle_mute": "Susturmayı aç/kapat",
+      "toggle_deafen": "Sağırlaştırmayı aç/kapat",
+      "toggle_camera": "Kamerayı aç/kapat",
+      "toggle_screen": "Ekran paylaşımını aç/kapat",
+      "leave_call": "Aramadan ayrıl",
+      "toggle_window": "Laklak'ı göster / gizle",
+      "next_preset": "Sonraki cihaz ön ayarı"
+    }
+  },
+  "notify": {
+    "calling": "{{ name }} arıyor",
+    "answer": "Yanıtlamak için Laklak'ı aç.",
+    "files_one": "{{ count }} dosya gönderdi",
+    "files_other": "{{ count }} dosya gönderdi",
+    "stream": "{{ name }} yayına başladı · {{ channel }} kanalında"
+  },
+  "store": {
+    "unknown_user": "Bilinmeyen kullanıcı",
+    "delete_message": {
+      "title": "Mesajı sil",
+      "text": "Bu mesajı silmek istediğine emin misin? İpucu: bunu atlamak için Shift'e basılı tut.",
+      "ok": "Sil"
+    },
+    "pinned": "Mesaj sabitlendi.",
+    "unpinned": "Mesajın sabitlemesi kaldırıldı.",
+    "marked_unread": "Okunmadı olarak işaretlendi.",
+    "reported": "Biri bir mesajı bildirdi: Ayarlar › Bildirilenler",
+    "blocked": "Engellendi. Mesajları gizlenir ve sana mesaj atamaz ya da seni arayamaz.",
+    "unblocked": "Engel kaldırıldı."
+  },
+  "voice": {
+    "lost": "Arama bağlantısı koptu, yeniden bağlanılıyor…",
+    "udp": "Arama sunucusunun medya portuna (UDP) ulaşılamıyor. Güvenlik duvarını kontrol et.",
+    "join_failed": "Aramaya katılınamadı",
+    "watch": "İzle",
+    "camera_failed": "Kamera başlatılamadı. Kullanımda mı yoksa engelli mi?",
+    "camera_switch_failed": "Bu kameraya geçilemedi. Başka bir uygulama kullanıyor olabilir mi?"
   }
 }

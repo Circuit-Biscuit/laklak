@@ -136,6 +136,12 @@ pub const KEYBIND_ACTIONS: [(&str, &str); 7] = [
     ("next_preset", "Next device preset"),
 ];
 
+/// A keybind action's label (`KEYBIND_ACTIONS` keeps the English one), in the language shown.
+#[allow(dead_code)] // Settings switches to it with its own translation task
+pub fn keybind_label(id: &str) -> String {
+    crate::i18n::text(&format!("desktop.keybind.{id}"), &[])
+}
+
 pub fn run_keybind(action: &str, down: bool) {
     if action == "ptt" {
         return voice::ptt(down);
@@ -199,7 +205,7 @@ pub fn sync_keybinds() {
         let failed: Vec<String> = js_sys::Array::from(&failed).iter().filter_map(|v| v.as_string()).collect();
         if !failed.is_empty() {
             let keys: Vec<String> = failed.iter().map(|k| combo_label(k)).collect();
-            store().toast(format!("Another app already uses {} — pick a different key.", keys.join(", ")), true);
+            store().toast(crate::i18n::text("desktop.keybind_conflict", &[("keys", &keys.join(", "))]), true);
         }
     });
 }
@@ -292,11 +298,16 @@ pub fn install_update() {
             // On success Laklak restarts and this never returns.
             invoke("install_update", "{}").await;
             store().update.set(None);
-            store().toast("Couldn't install the update. Laklak will try again later.", true);
+            store().toast(crate::i18n::text("desktop.update_failed", &[]), true);
         });
     };
     if store().call.with_untracked(|c| c.channel.is_some()) {
-        store().confirm("Update now?", "Laklak restarts to update, which ends your call.", "Restart and update", go);
+        store().confirm(
+            &crate::i18n::text("desktop.update_confirm.title", &[]),
+            &crate::i18n::text("desktop.update_confirm.text", &[]),
+            &crate::i18n::text("desktop.update_confirm.ok", &[]),
+            go,
+        );
     } else {
         go();
     }

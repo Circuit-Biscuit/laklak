@@ -363,7 +363,7 @@ pub fn plain(text: &str, name: &dyn Fn(Id) -> String) -> String {
                     out.push('@');
                     out.push_str(&name(*id));
                 }
-                Inline::Channel(_) => out.push_str("#channel"),
+                Inline::Channel(_) => out.push_str(&crate::i18n::text("chat.channel_ph", &[])),
                 Inline::Everyone(w) => out.push_str(w),
                 Inline::Br => out.push(' '),
             }
@@ -418,7 +418,7 @@ fn block(b: Block, space: Option<Id>) -> AnyView {
                         crate::util::copy_text(&copy);
                         copied.set(true);
                         set_timeout(move || copied.set(false), std::time::Duration::from_millis(1500));
-                    }>{move || if copied.get() { "Copied" } else { "Copy" }}</button>
+                    }>{move || crate::i18n::text(if copied.get() { "chat.code.copied" } else { "chat.code.copy" }, &[])}</button>
                 </div>
             }
             .into_any()
@@ -501,7 +501,7 @@ fn one(i: Inline, space: Option<Id>) -> AnyView {
                     {move || match s.channel(id) {
                         Some(c) if c.kind == laklak_proto::ChannelKind::Voice => format!("🔊 {}", c.name),
                         Some(c) => format!("#{}", c.name),
-                        None => "#unknown".into(),
+                        None => crate::i18n::text("chat.unknown_channel", &[]),
                     }}
                 </span>
             }

@@ -8,7 +8,7 @@ use laklak_proto::*;
 
 use super::icons::Icon;
 use super::{emoji, gif};
-use crate::i18n::fold;
+use crate::i18n::{fold, text as tt};
 use crate::store::{MenuItem, Modal, store};
 use crate::{api, gateway, util};
 
@@ -44,11 +44,11 @@ pub fn add_files(up: Uploads, channel: Id, files: web_sys::FileList) {
         let Some(f) = files.get(i) else { continue };
         let size = f.size() as u64;
         if size > max {
-            s.toast(format!("{} is too large (limit {}).", f.name(), util::file_size(max)), true);
+            s.toast(tt("composer.upload.too_large", &[("name", &f.name()), ("limit", &util::file_size(max))]), true);
             continue;
         }
         if up.0.with_untracked(|v| v.len()) >= MAX_ATTACHMENTS {
-            s.toast(format!("You can attach up to {MAX_ATTACHMENTS} files per message."), true);
+            s.toast(tt("composer.upload.too_many", &[("max", &MAX_ATTACHMENTS.to_string())]), true);
             break;
         }
         let key = (js_sys::Math::random() * 1e9) as u32;
@@ -133,9 +133,9 @@ fn suggestions(channel: Id, tok: &str) -> Vec<Suggestion> {
             out.sort_by_key(|x| (!x.detail.starts_with(&q), s.status(x.user.unwrap_or(0)) == Status::Offline, util::name_key(&x.label)));
             out.truncate(8);
             if s.can_in(c.id, perm::MENTION_EVERYONE) {
-                for (w, d) in [("everyone", "Notify everyone in this channel"), ("here", "Notify everyone online")] {
+                for (w, d) in [("everyone", "composer.mention.everyone"), ("here", "composer.mention.here")] {
                     if w.starts_with(&q) {
-                        out.push(Suggestion { insert: format!("@{w} "), label: format!("@{w}"), detail: d.into(), user: None });
+                        out.push(Suggestion { insert: format!("@{w} "), label: format!("@{w}"), detail: tt(d, &[]), user: None });
                     }
                 }
             }
@@ -257,9 +257,9 @@ fn trap_guard(channel: Id, f: impl Fn() + Send + Sync + 'static) {
         Some(c) => {
             let space = c.space_id.and_then(|sp| s.space(sp)).map(|sp| sp.name).unwrap_or_default();
             s.confirm_risky(
-                "Post anyway? You'll be banned.",
-                &format!("This channel catches spam bots. Posting bans you from {space} and deletes your messages from the last hour."),
-                "Post and get banned",
+                &tt("composer.trap.title", &[]),
+                &tt("composer.trap.text", &[("space", &space)]),
+                &tt("composer.trap.button", &[]),
                 f,
             );
         }
@@ -283,9 +283,9 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
         s.can_in(c.id, perm::SEND_MESSAGES) && (!c.read_only || s.can_in(c.id, perm::MANAGE_MESSAGES))
     };
     let placeholder = move || match s.channel(channel) {
-        Some(c) if c.bot_trap => "Posting here bans you".to_string(),
-        Some(c) if c.kind.is_dm() => format!("Message @{}", s.channel_title(&c)),
-        Some(c) => format!("Message #{}", c.name),
+        Some(c) if c.bot_trap => tt("composer.placeholder.trap", &[]),
+        Some(c) if c.kind.is_dm() => tt("composer.placeholder.dm", &[("name", &s.channel_title(&c))]),
+        Some(c) => tt("composer.placeholder.channel", &[("name", &c.name)]),
         None => String::new(),
     };
 
@@ -369,17 +369,17 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
         let c = s.channel(channel).filter(|c| c.slow_mode > 0)?;
         let w = slow_wait();
         Some(if w == 0 {
-            let l = super::modals::SLOW_MODES.iter().find(|m| m.0 == c.slow_mode).map_or_else(|| format!("{} seconds", c.slow_mode), |m| m.1.to_string());
-            format!("Slow mode: {l}")
+            let l = super::modals::SLOW_MODES.iter().find(|m| m.0 == c.slow_mode).map_or_else(|| tt("composer.slow.seconds", &[("n", &c.slow_mode.to_string())]), |m| m.1.to_string());
+            tt("composer.slow.label", &[("label", &l)])
         } else {
-            format!("Slow mode: wait {}s", w.div_ceil(1000))
+            tt("composer.slow.wait", &[("s", &w.div_ceil(1000).to_string())])
         })
     };
 
     let send = move || {
         let mut content = text.get_untracked();
         if uploads.0.with_untracked(|v| v.iter().any(|u| u.state == UpState::Uploading)) {
-            s.toast("Still uploading — one moment.", false);
+            s.toast(tt("composer.still_uploading", &[]), false);
             return;
         }
         let atts: Vec<Attachment> = uploads.0.with_untracked(|v| v.iter().filter_map(|u| match &u.state { UpState::Done(a) => Some(a.clone()), _ => None }).collect());
@@ -387,12 +387,12 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
             return;
         }
         if content.chars().count() > MAX_MESSAGE_LEN {
-            s.toast(format!("Messages can be up to {MAX_MESSAGE_LEN} characters."), true);
+            s.toast(tt("composer.too_long", &[("max", &MAX_MESSAGE_LEN.to_string())]), true);
             return;
         }
         let wait = slow_wait();
         if wait > 0 {
-            s.toast(format!("Slow mode: you can send again in {}s.", wait.div_ceil(1000)), false);
+            s.toast(tt("composer.slow.toast", &[("s", &wait.div_ceil(1000).to_string())]), false);
             return;
         }
         let mut silent = false;
@@ -475,13 +475,13 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
     };
 
     let plus_menu = move |e: leptos::ev::MouseEvent| {
-        let mut items = vec![Some(MenuItem::new("Upload a file", move || {
+        let mut items = vec![Some(MenuItem::new(tt("composer.menu.upload", &[]), move || {
             if let Some(i) = file_input.get_untracked() {
                 i.click();
             }
         }))];
         if s.nextcloud_session.get_untracked() {
-            items.push(Some(MenuItem::new("Share from Nextcloud…", move || s.modal.set(Some(Modal::Nextcloud)))));
+            items.push(Some(MenuItem::new(tt("composer.menu.nextcloud", &[]), move || s.modal.set(Some(Modal::Nextcloud)))));
         }
         s.open_menu(&e, items);
     };
@@ -509,10 +509,10 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
         let names: Vec<String> = who.iter().map(|&u| s.name(u, space)).collect();
         match names.len() {
             0 => String::new(),
-            1 => format!("{} is typing…", names[0]),
-            2 => format!("{} and {} are typing…", names[0], names[1]),
-            3 => format!("{}, {} and {} are typing…", names[0], names[1], names[2]),
-            _ => "Several people are typing…".into(),
+            1 => tt("composer.typing.one", &[("a", &names[0])]),
+            2 => tt("composer.typing.two", &[("a", &names[0]), ("b", &names[1])]),
+            3 => tt("composer.typing.three", &[("a", &names[0]), ("b", &names[1]), ("c", &names[2])]),
+            _ => tt("composer.typing.many", &[]),
         }
     };
 
@@ -541,13 +541,13 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
                 let author = m.author_id;
                 view! {
                     <div class="reply-to">
-                        <span>"Replying to " <b>{s.name(author, space)}</b></span>
+                        <span>{move || super::chat::rich("composer.replying", vec![("name", view! { <b>{s.name(author, space)}</b> }.into_any())])}</span>
                         <span class="spacer"></span>
-                        <button class="ping-toggle" class:on=move || ping_reply.get() title="Mention the author"
+                        <button class="ping-toggle" class:on=move || ping_reply.get() title=move || tt("composer.ping_title", &[])
                             on:click=move |_| ping_reply.update(|v| *v = !*v)>
-                            {move || if ping_reply.get() { "@ ON" } else { "@ OFF" }}
+                            {move || tt(if ping_reply.get() { "composer.ping_on" } else { "composer.ping_off" }, &[])}
                         </button>
-                        <button class="icon-btn" title="Cancel reply (Esc)" on:click=move |_| s.reply_to.set(None)><Icon name="x" size=16/></button>
+                        <button class="icon-btn" title=move || tt("composer.cancel_reply", &[]) on:click=move |_| s.reply_to.set(None)><Icon name="x" size=16/></button>
                     </div>
                 }
             })}
@@ -564,11 +564,11 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
                                     }}
                                     <div class="upload-name ellipsis" title=u.name.clone()>{u.name.clone()}</div>
                                     <div class="upload-state">{let (state, size) = (u.state.clone(), u.size); move || match &state {
-                                        UpState::Uploading => "Uploading…".to_string(),
+                                        UpState::Uploading => tt("composer.uploading", &[]),
                                         UpState::Done(_) => util::file_size(size),
                                         UpState::Failed(e) => e.clone(),
                                     }}</div>
-                                    <button class="icon-btn remove" title="Remove" on:click=move |_| uploads.0.update(|v| v.retain(|x| x.key != key))><Icon name="trash" size=16/></button>
+                                    <button class="icon-btn remove" title=move || tt("composer.remove", &[]) on:click=move |_| uploads.0.update(|v| v.retain(|x| x.key != key))><Icon name="trash" size=16/></button>
                                 </div>
                             }
                         }
@@ -580,7 +580,7 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
             } else if can_post() {
                 view! {
                     <div class="composer" class:has-reply=move || s.reply_to.get().is_some()>
-                        <button class="icon-btn plus" title="Upload a file" on:click=plus_menu><Icon name="plus" size=20/></button>
+                        <button class="icon-btn plus" title=move || tt("composer.upload_file", &[]) on:click=plus_menu><Icon name="plus" size=20/></button>
                         <textarea id=format!("composer-{channel}") node_ref=el rows="1" placeholder=placeholder
                             prop:value=move || text.get()
                             on:input=move |e| {
@@ -602,12 +602,12 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
                         </Show>
                         <Show when=move || gif::key().is_some()>
                             // A GIF goes out as its own message; what's typed stays (as in Discord).
-                            <button class="icon-btn gif-btn" title="GIFs" on:click=move |e| {
+                            <button class="icon-btn gif-btn" title=move || tt("composer.gifs", &[]) on:click=move |e| {
                                 gif::open_picker(&e, move |g| {
                                     trap_guard(channel, move || {
                                         let wait = slow_wait();
                                         if wait > 0 {
-                                            s.toast(format!("Slow mode: you can send again in {}s.", wait.div_ceil(1000)), false);
+                                            s.toast(tt("composer.slow.toast", &[("s", &wait.div_ceil(1000).to_string())]), false);
                                             return;
                                         }
                                         crate::store::send_message(channel, g.url.clone(), vec![], false, ping_reply.get_untracked());
@@ -616,7 +616,7 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
                                 });
                             }><span>"GIF"</span></button>
                         </Show>
-                        <button class="icon-btn" title="Emoji" on:click=move |e| {
+                        <button class="icon-btn" title=move || tt("composer.emoji", &[]) on:click=move |e| {
                             emoji::open_picker(&e, move |em: String| {
                                 let Some(t) = el.get_untracked() else { return };
                                 let v = t.value();
@@ -629,7 +629,7 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
                             });
                         }><Icon name="smile" size=22/></button>
                         <Show when=move || s.mobile.get()>
-                            <button class="icon-btn send" title="Send" on:mousedown=|e| e.prevent_default() on:click=move |_| trap_guard(channel, send)><Icon name="send" size=20/></button>
+                            <button class="icon-btn send" title=move || tt("composer.send", &[]) on:mousedown=|e| e.prevent_default() on:click=move |_| trap_guard(channel, send)><Icon name="send" size=20/></button>
                         </Show>
                         <input type="file" multiple=true class="hidden" node_ref=file_input on:change=move |e| {
                             let input: web_sys::HtmlInputElement = event_target(&e);
@@ -639,12 +639,12 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
                     </div>
                 }.into_any()
             } else {
-                view! { <div class="composer locked"><Icon name="lock" size=18/>{move || if s.channel(channel).is_some_and(|c| c.read_only) { "Only members with Manage messages can post in this channel." } else { "You don't have permission to send messages here." }}
+                view! { <div class="composer locked"><Icon name="lock" size=18/>{move || tt(if s.channel(channel).is_some_and(|c| c.read_only) { "composer.locked.read_only" } else { "composer.locked.no_perm" }, &[])}
                     {move || {
                         let c = s.channel(channel).filter(|c| c.channel_type == ChannelType::Rules)?;
                         let chans = c.space_id.and_then(|sp| s.space(sp)).map(|sp| sp.channels).unwrap_or_default();
                         let t = crate::store::first_text_channel(&chans, Some(ChannelType::Text))?;
-                        Some(view! { <button class="btn primary small" on:click=move |_| crate::store::open_channel(t)>"I've read it"</button> })
+                        Some(view! { <button class="btn primary small" on:click=move |_| crate::store::open_channel(t)>{tt("composer.read_it", &[])}</button> })
                     }}</div> }.into_any()
             }}
             <div class="typing">

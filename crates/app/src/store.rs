@@ -673,7 +673,7 @@ impl Store {
         if let Some(n) = space.and_then(|s| self.member(s, user)).and_then(|m| m.nickname) {
             return n;
         }
-        self.user(user).map(|u| u.display_name).unwrap_or_else(|| "Unknown user".into())
+        self.user(user).map(|u| u.display_name).unwrap_or_else(|| crate::i18n::text("store.unknown_user", &[]))
     }
 
     /// Their status line in the space, else their own.
@@ -1385,9 +1385,12 @@ pub fn delete_with_confirm(channel: Id, id: Id) {
     if s.shift.get_untracked() {
         delete_message(channel, id);
     } else {
-        s.confirm("Delete message", "Are you sure you want to delete this message? Tip: hold Shift to skip this.", "Delete", move || {
-            delete_message(channel, id)
-        });
+        s.confirm(
+            &crate::i18n::text("store.delete_message.title", &[]),
+            &crate::i18n::text("store.delete_message.text", &[]),
+            &crate::i18n::text("store.delete_message.ok", &[]),
+            move || delete_message(channel, id),
+        );
     }
 }
 
@@ -1455,7 +1458,7 @@ pub fn set_pinned(channel: Id, id: Id, pin: bool) {
     spawn_local(async move {
         let method = if pin { "PUT" } else { "DELETE" };
         match api::act(method, &format!("/api/channels/{channel}/pins/{id}")).await {
-            Ok(()) => s.toast(if pin { "Message pinned." } else { "Message unpinned." }, false),
+            Ok(()) => s.toast(crate::i18n::text(if pin { "store.pinned" } else { "store.unpinned" }, &[]), false),
             Err(e) => s.error(e),
         }
     });
@@ -1479,7 +1482,7 @@ pub fn mark_unread(channel: Id, message: Id) {
         l.get(&channel).and_then(|l| l.msgs.iter().rev().find(|m| m.id < message).map(|m| m.id))
     });
     set_read(channel, prev.unwrap_or(message - 1));
-    s.toast("Marked as unread.", false);
+    s.toast(crate::i18n::text("store.marked_unread", &[]), false);
 }
 
 fn set_read(channel: Id, id: Id) {
@@ -1681,12 +1684,12 @@ pub fn apply(ev: Event) {
                 s.ringing.set(Some((channel_id, caller_id)));
                 crate::sound::ring(true);
                 let name = s.name(caller_id, None);
-                crate::desktop::notify(&format!("{name} is calling"), "Open Laklak to answer.", Some(channel_id));
+                crate::desktop::notify(&crate::i18n::text("notify.calling", &[("name", &name)]), &crate::i18n::text("notify.answer", &[]), Some(channel_id));
             }
         }
         Event::ReportsChanged { open } => {
             if open > s.open_reports.get_untracked() {
-                s.toast("Someone reported a message: Settings › Reports", false);
+                s.toast(crate::i18n::text("store.reported", &[]), false);
             }
             s.open_reports.set(open);
         }
@@ -1853,7 +1856,7 @@ fn on_message(m: Message, from_gateway: bool) {
             };
             let mut body = crate::markdown::plain(&m.content, &|id| s.name(id, in_space));
             if body.is_empty() && !m.attachments.is_empty() {
-                body = format!("Sent {} file(s)", m.attachments.len());
+                body = crate::util::plural(crate::i18n::current(), "notify.files", m.attachments.len(), &[]);
             }
             crate::desktop::notify(&title, &body, Some(channel));
         }
@@ -1904,7 +1907,7 @@ pub fn set_blocked(user: Id, on: bool) {
                         b.remove(&user);
                     }
                 });
-                s.toast(if on { "Blocked. Their messages are hidden, and they can't message or ring you." } else { "Unblocked." }, false);
+                s.toast(crate::i18n::text(if on { "store.blocked" } else { "store.unblocked" }, &[]), false);
             }
             Err(e) => store().toast(e.message, true),
         }

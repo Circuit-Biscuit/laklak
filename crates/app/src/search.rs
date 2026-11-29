@@ -3,14 +3,14 @@
 
 use laklak_proto::Millis;
 
-/// The "Filter by" rows, in board order.
+/// The "Filter by" rows, in board order: what to type, and the locale key of its hint.
 pub const FILTERS: [(&str, &str); 6] = [
-    ("from:", "a person"),
-    ("in:", "a channel"),
-    ("has:", "image, file, link, video"),
-    ("mentions:", "a person"),
-    ("before: / after: / on:", "a date"),
-    ("pinned:", "yes"),
+    ("from:", "search.hint.person"),
+    ("in:", "search.hint.channel"),
+    ("has:", "search.hint.has"),
+    ("mentions:", "search.hint.person"),
+    ("before: / after: / on:", "search.hint.date"),
+    ("pinned:", "search.hint.yes"),
 ];
 pub const HAS: [&str; 4] = ["image", "file", "link", "video"];
 const KEYS: [&str; 8] = ["from", "in", "has", "mentions", "before", "after", "on", "pinned"];
