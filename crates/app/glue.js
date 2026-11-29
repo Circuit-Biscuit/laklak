@@ -110,7 +110,11 @@ function ensureAudioContext() {
     actx = new AudioContext();
     if (opts.output && actx.setSinkId) actx.setSinkId(opts.output).catch(() => {});
     // Sleep/wake, an unplugged sink or WebKit "interrupted" suspend it mid-call: wake it again.
-    const wake = () => { if (pc && actx.state !== "running") actx.resume().catch(() => {}); };
+    const wake = () => {
+      if (!pc) return;
+      if (actx.state !== "running") actx.resume().catch(() => {});
+      if (voiceOut?.paused) voiceOut.play().catch(() => {}); // autoplay may have blocked it
+    };
     actx.onstatechange = wake;
     navigator.mediaDevices?.addEventListener("devicechange", wake);
     addEventListener("pointerdown", wake, true);
@@ -136,6 +140,7 @@ function callOut(ctx) {
     voiceOut.style.display = "none";
     document.body.appendChild(voiceOut);
     setOutSink();
+    voiceOut.play().catch(() => {}); // retried by wake on the next click if blocked
   }
   return voiceDest;
 }
@@ -324,6 +329,7 @@ export function voiceLeave() {
     local[k] = null;
   }
   for (const key of [...audioEls.keys()]) dropAudio(key);
+  if (voiceOut) voiceOut.srcObject = null;
   voiceOut?.remove();
   voiceOut = voiceDest = null;
   remote.clear();
