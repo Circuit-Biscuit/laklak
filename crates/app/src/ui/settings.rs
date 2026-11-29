@@ -52,9 +52,10 @@ pub fn UserSettings() -> impl IntoView {
                 {item("keybinds", "Keybinds")}
                 {desktop::is_desktop().then(|| item("system", "System"))}
                 <button on:click=|_| store().modal.set(Some(Modal::Shortcuts))>"Keyboard shortcuts"</button>
+                {item("whats_new", "What's new")}
                 <div class="settings-sep"></div>
                 <button class="danger" on:click=|_| crate::store::sign_out()><Icon name="logout" size=16/>" Sign out"</button>
-                <div class="settings-version">{format!("Laklak {}", env!("CARGO_PKG_VERSION"))}</div>
+                <button class="settings-version" on:click=move |_| tab.set("whats_new")>{format!("Laklak {}", env!("CARGO_PKG_VERSION"))}</button>
             </nav>
             <section class="settings-body scroll">
                 <button class="settings-close icon-btn" title="Close (Esc)" on:click=|_| store().modal.set(None)><Icon name="x"/></button>
@@ -68,10 +69,43 @@ pub fn UserSettings() -> impl IntoView {
                     "system" => view! { <SystemTab/> }.into_any(),
                     "devices" => view! { <DevicesTab/> }.into_any(),
                     "reports" => view! { <ReportsTab/> }.into_any(),
+                    "whats_new" => view! { <WhatsNewTab/> }.into_any(),
                     _ => view! { <AccountTab/> }.into_any(),
                 }}
             </section>
         </div>
+    }
+}
+
+/// The on/off switch for the popup, and the classic changelog: one lead phrase per change, click for the rest.
+#[component]
+fn WhatsNewTab() -> impl IntoView {
+    use crate::{changelog, markdown};
+    let s = store();
+    let st = s.settings;
+    view! {
+        <h2>"What's new"</h2>
+        {switch("Show what's new after an update",
+            "A short window with the changes, once per update. Turned off from the popup? Turn it on here.",
+            move || st.with(|x| x.whats_new), move |on| s.update_settings(|x| x.whats_new = on))}
+        <h3>"Changelog"</h3>
+        <div class="muted small">"Click a line to read more."</div>
+        {changelog::parse(changelog::TEXT).into_iter().map(|r| view! {
+            <div class="wn-head">
+                <b class="wn-ver">{r.version.clone()}</b>
+                <span class="muted small">{format!("· {}", changelog::date(&r.date))}</span>
+                {(r.version == env!("CARGO_PKG_VERSION")).then(|| view! { <span class="wn-new">"You're on this"</span> })}
+            </div>
+            {r.sections.into_iter().map(|x| view! {
+                {(!x.heading.is_empty()).then(|| view! { <div class="wn-sec">{x.heading}</div> })}
+                {x.entries.into_iter().map(|e| view! {
+                    <details class="wn-line">
+                        <summary><Icon name="chevron" size=14/>{changelog::lead(&e).to_string()}</summary>
+                        {markdown::render(&e, None)}
+                    </details>
+                }).collect_view()}
+            }).collect_view()}
+        }).collect_view()}
     }
 }
 
