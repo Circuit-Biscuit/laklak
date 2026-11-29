@@ -525,7 +525,9 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
                     </For>
                 </div>
             </Show>
-            {move || if can_post() {
+            {move || if let Some(line) = s.dm_closed_line(channel) {
+                view! { <div class="composer locked"><Icon name="lock" size=18/>{line}</div> }.into_any()
+            } else if can_post() {
                 view! {
                     <div class="composer" class:has-reply=move || s.reply_to.get().is_some()>
                         <button class="icon-btn plus" title="Upload a file" on:click=plus_menu><Icon name="plus" size=20/></button>

@@ -5,6 +5,8 @@
 ### Added
 
 - **Mouse back and forward buttons** move between the channels and spaces you visited, like a browser.
+- **Privacy & safety** in Settings: choose who can message you (people in your spaces, or nobody) and who can call you (same as messages, or nobody), and whether others see you typing. Chats you already have stay open. The Blocked list moved here from My account.
+- **Quiet a big space:** right-click a space › Privacy in This Space to stop DMs and calls from its members, unless you share another space with them.
 
 ### For people who run or build Laklak
 

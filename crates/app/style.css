@@ -338,6 +338,7 @@ a:hover { text-decoration: underline; }
 .icon-btn:hover { color: var(--strong); background: var(--hover); }
 .icon-btn.danger { color: var(--danger); }
 .icon-btn.on { color: var(--strong); }
+.icon-btn:disabled { opacity: .4; background: none; color: var(--muted); cursor: not-allowed; }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 38px; padding: 0 16px;

@@ -64,6 +64,15 @@ pub struct Settings {
     /// Settings saved before Splash became the default lack this; `migrate` moves them to Splash once.
     #[serde(default)]
     pub splash_default: bool,
+    // people
+    /// Privacy (read by the server, moderation::refusal): who can start a DM, "spaces" or "nobody".
+    pub dm_from: String,
+    /// Who can ring you: "same" (as messages) or "nobody".
+    pub calls_from: String,
+    /// Send typing indicators.
+    pub typing: bool,
+    /// Spaces whose members can't DM or ring you (unless you share another space).
+    pub dm_blocked_spaces: Vec<Id>,
 }
 
 impl Settings {
@@ -123,6 +132,10 @@ impl Default for Settings {
             recent_emoji: vec!["👍".into(), "❤️".into(), "😂".into(), "🎉".into(), "👀".into()],
             fav_gifs: vec![],
             emoticons: true,
+            dm_from: "spaces".into(),
+            calls_from: "same".into(),
+            typing: true,
+            dm_blocked_spaces: vec![],
         }
     }
 }
@@ -279,6 +292,8 @@ pub enum Modal {
     ChannelPermissions(Id),
     /// Your nickname and status in one space.
     SpaceProfile(Id),
+    /// Allow DMs and calls from one space's members.
+    SpacePrivacy(Id),
     /// Daily Word, played from a space (results post there) or a DM.
     WordGame(Option<Id>),
     /// Screen share quality: before sharing (then Go Live), or live while sharing.
@@ -368,6 +383,8 @@ pub struct Store {
     pub totp: RwSignal<bool>,
     /// People you blocked: their messages show folded.
     pub blocked: RwSignal<HashSet<Id>>,
+    /// DMs the server refused to open for you (DM channel -> the server's line, e.g. "X isn't taking messages.").
+    pub dm_closed: RwSignal<HashMap<Id, String>>,
     /// Server admins: reports waiting for a look.
     pub open_reports: RwSignal<u32>,
     pub users: RwSignal<HashMap<Id, User>>,
@@ -477,6 +494,7 @@ impl Store {
             email: RwSignal::new(None),
             totp: RwSignal::new(false),
             blocked: RwSignal::new(HashSet::new()),
+            dm_closed: RwSignal::new(HashMap::new()),
             open_reports: RwSignal::new(0),
             users: RwSignal::new(HashMap::new()),
             presence: RwSignal::new(HashMap::new()),
@@ -532,6 +550,11 @@ impl Store {
         self.spaces
             .with(|s| s.iter().flat_map(|s| s.channels.iter()).find(|c| c.id == id).cloned())
             .or_else(|| self.dms.with(|d| d.iter().find(|c| c.id == id).cloned()))
+    }
+
+    /// The server's line for a DM it won't open for you, while nobody has written in it yet.
+    pub fn dm_closed_line(&self, channel: Id) -> Option<String> {
+        self.dm_closed.with(|m| m.get(&channel).cloned()).filter(|_| self.channel(channel).is_some_and(|c| c.last_message_id.is_none()))
     }
 
     pub fn member(&self, space: Id, user: Id) -> Option<Member> {
@@ -1199,6 +1222,11 @@ fn post_message(channel: Id, body: SendMessage) {
                     s.failed.update(|f| {
                         f.insert(nonce.clone());
                     });
+                    if e.code.as_deref() == Some("dm_closed") {
+                        s.dm_closed.update(|m| {
+                            m.insert(channel, e.message.clone());
+                        });
+                    }
                     if e.status != 0 {
                         s.error(e);
                     }
@@ -1813,5 +1841,12 @@ mod tests {
         h.visit(n(1), n(2));
         h.visit(n(2), n(3));
         assert_eq!(h.back(n(3), |x| x.channel != Some(2)), Some(n(1)), "deleted channel skipped");
+    }
+
+    #[test]
+    fn privacy_defaults_for_old_settings() {
+        let old: Settings = serde_json::from_str("{}").unwrap();
+        assert_eq!((old.dm_from.as_str(), old.calls_from.as_str(), old.typing), ("spaces", "same", true));
+        assert!(old.dm_blocked_spaces.is_empty());
     }
 }

@@ -166,9 +166,10 @@ fn ChannelHeader(channel: Id, show_chat: Option<RwSignal<bool>>) -> impl IntoVie
             <span class="spacer"></span>
             {move || c().filter(|c| c.kind.is_dm()).map(|c| {
                 let id = c.id;
+                let closed = move || s.dm_closed_line(id).is_some();
                 view! {
-                    <button class="icon-btn" title="Start voice call" on:click=move |_| voice::call_dm(id)><Icon name="phone"/></button>
-                    <button class="icon-btn" title="Start video call" on:click=move |_| {
+                    <button class="icon-btn" title="Start voice call" prop:disabled=closed on:click=move |_| voice::call_dm(id)><Icon name="phone"/></button>
+                    <button class="icon-btn" title="Start video call" prop:disabled=closed on:click=move |_| {
                         voice::call_dm(id);
                         set_timeout(voice::toggle_camera, std::time::Duration::from_millis(1500));
                     }><Icon name="video"/></button>

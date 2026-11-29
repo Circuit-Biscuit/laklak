@@ -35,6 +35,7 @@ pub fn ModalHost() -> impl IntoView {
                 Modal::Threads(c) => view! { <ThreadBrowser channel=c/> }.into_any(),
                 Modal::ChannelPermissions(c) => view! { <settings::ChannelPermissions channel=c/> }.into_any(),
                 Modal::SpaceProfile(sp) => view! { <SpaceProfile space=sp/> }.into_any(),
+                Modal::SpacePrivacy(sp) => view! { <settings::SpacePrivacy space=sp/> }.into_any(),
                 Modal::WordGame(sp) => view! { <super::word::WordGame space=sp/> }.into_any(),
                 Modal::GoLive => view! { <super::call::GoLive/> }.into_any(),
                 Modal::ResetPassword(u) => view! { <ResetPassword user=u/> }.into_any(),
