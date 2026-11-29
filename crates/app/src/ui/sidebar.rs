@@ -2,7 +2,7 @@
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
-use laklak_proto::{Channel, ChannelKind, Event, Id, Status, UpdateChannel, VoiceState, perm};
+use laklak_proto::{Channel, ChannelKind, ChannelType, Event, Id, Status, UpdateChannel, VoiceState, perm};
 use wasm_bindgen::JsCast;
 
 use super::icons::Icon;
@@ -10,18 +10,29 @@ use super::{Avatar, menu};
 use crate::store::{MenuItem, Modal, SIDEBAR_WIDTH, open_channel, set_status, store};
 use crate::{api, voice};
 
+/// Rules first, then announcements, other text, voice; then the saved position.
+fn sort_key(c: &Channel) -> (u8, i32, Id) {
+    let rank = match (c.kind, c.channel_type) {
+        (ChannelKind::Voice, _) => 3,
+        (_, ChannelType::Rules) => 0,
+        (_, ChannelType::Announcement) => 1,
+        _ => 2,
+    };
+    (rank, c.position, c.id)
+}
+
 /// Channels in display order: loose channels first, then each category followed by its children.
 pub fn ordered_channels(chans: &[Channel]) -> Vec<Channel> {
     let mut loose: Vec<&Channel> =
         chans.iter().filter(|c| c.kind != ChannelKind::Category && c.parent_id.is_none_or(|p| !chans.iter().any(|x| x.id == p))).collect();
-    loose.sort_by_key(|c| (c.kind == ChannelKind::Voice, c.position, c.id));
+    loose.sort_by_key(|c| sort_key(c));
     let mut cats: Vec<&Channel> = chans.iter().filter(|c| c.kind == ChannelKind::Category).collect();
     cats.sort_by_key(|c| (c.position, c.id));
     let mut out: Vec<Channel> = loose.into_iter().cloned().collect();
     for cat in cats {
         out.push(cat.clone());
         let mut kids: Vec<&Channel> = chans.iter().filter(|c| c.parent_id == Some(cat.id) && c.kind != ChannelKind::Category).collect();
-        kids.sort_by_key(|c| (c.kind == ChannelKind::Voice, c.position, c.id));
+        kids.sort_by_key(|c| sort_key(c));
         out.extend(kids.into_iter().cloned());
     }
     out
@@ -44,7 +55,7 @@ fn plan_move(chans: &[Channel], src: Id, target: Id, after: bool) -> Option<(Opt
         (false, true) => (Some(target), in_cat(Some(target)).collect(), None),
         (false, false) => (cat_of(b), in_cat(cat_of(b)).collect(), Some(target)),
     };
-    group.sort_by_key(|c| (c.kind == ChannelKind::Voice, c.position, c.id));
+    group.sort_by_key(|c| sort_key(c));
     let mut ids: Vec<Id> = group.iter().map(|c| c.id).filter(|&id| id != src).collect();
     let i = match at {
         Some(t) => ids.iter().position(|&x| x == t)? + usize::from(after),
@@ -242,10 +253,10 @@ fn SpaceChannels(space: Id) -> impl IntoView {
             <Show when=move || !favs().is_empty()>
                 <div class="category static favorites"><Icon name="star" size=12/><span>"FAVORITES"</span></div>
             </Show>
-            <For each=favs key=|c| (c.id, c.name.clone(), c.kind, c.parent_id, c.position, c.read_only, c.last_message_id) let:c>
+            <For each=favs key=|c| (c.id, c.name.clone(), c.kind, c.parent_id, c.position, c.read_only, c.channel_type, c.bot_trap, c.last_message_id) let:c>
                 <ChannelRow channel=c dnd=dnd draggable=draggable/>
             </For>
-            <For each=rows key=|c| (c.id, c.name.clone(), c.kind, c.parent_id, c.position, c.read_only, c.last_message_id) let:c>
+            <For each=rows key=|c| (c.id, c.name.clone(), c.kind, c.parent_id, c.position, c.read_only, c.channel_type, c.bot_trap, c.last_message_id) let:c>
                 {
                     let id = c.id;
                     if c.kind == ChannelKind::Category {
@@ -286,11 +297,7 @@ fn ChannelRow(channel: Channel, dnd: Dnd, draggable: impl Fn() -> &'static str +
     let s = store();
     let id = channel.id;
     let kind = channel.kind;
-    let icon = match (kind, channel.read_only) {
-        (ChannelKind::Voice, _) => "speaker",
-        (_, true) => "megaphone",
-        _ => "hash",
-    };
+    let icon = super::icons::channel_icon(&channel);
     let active = move || s.nav.get().channel == Some(id);
     let unread = move || !s.muted(id) && s.channel(id).is_some_and(|c| s.unread(&c));
     let mentions = move || s.mentions(id);
@@ -552,13 +559,22 @@ fn MeCard() -> impl IntoView {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use laklak_proto::ChannelType;
 
     fn ch(id: Id, kind: ChannelKind, position: i32, parent_id: Option<Id>) -> Channel {
         Channel {
             id, space_id: Some(1), kind, name: String::new(), topic: String::new(), position, parent_id, read_only: false,
             channel_type: ChannelType::Text, slow_mode: 0, bot_trap: false, last_message_id: None, recipients: vec![], thread: None, overwrites: vec![],
         }
+    }
+
+    #[test]
+    fn rules_and_announcements_lead_their_category() {
+        use ChannelKind::*;
+        let typed = |id, pos, t| Channel { channel_type: t, ..ch(id, Text, pos, Some(10)) };
+        let v = [ch(10, Category, 0, None), ch(11, Text, 0, Some(10)), typed(12, 1, ChannelType::Announcement),
+                 ch(13, Voice, 2, Some(10)), typed(14, 3, ChannelType::Rules)];
+        let ids: Vec<Id> = ordered_channels(&v).iter().map(|c| c.id).collect();
+        assert_eq!(ids, vec![10, 14, 12, 11, 13]);
     }
 
     #[test]

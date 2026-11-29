@@ -7,6 +7,7 @@
 - **Copy a link to a message.** Right-click a message › Copy Message Link. Clicking the link in a chat, or opening it in a browser, goes straight to the message.
 - **Favorites.** Right-click a channel › Add to Favorites puts it at the top of its space. Settings › Notifications › Only favorites notify keeps the other channels quiet: they still show what's unread, and direct messages and @mentions always get through. Saved to your account, so your phone and PC match.
 - **Remove a link preview.** Right-click your own message › Remove Link Preview hides its previews for good, also after you edit it.
+- **Announcement and Rules channels.** Creating a channel now offers Text, Voice, Announcement and Rules. In an announcement channel only the roles you pick can post (Permissions opens right after); everyone else reads and reacts. A rules channel is read-only, new members land there first, and "I've read it" takes them on to the chat. Both sit at the top of their category, with a real megaphone and a book for icons. Read-only channels you already have are announcement channels now and work as before.
 
 ### Changed
 

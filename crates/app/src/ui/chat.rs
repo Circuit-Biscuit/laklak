@@ -145,12 +145,7 @@ fn ChannelHeader(channel: Id, show_chat: Option<RwSignal<bool>>) -> impl IntoVie
             }
         });
     };
-    let icon = move || match c() {
-        Some(c) if c.kind == ChannelKind::Voice => "speaker",
-        Some(c) if c.kind.is_dm() => "at",
-        Some(c) if c.read_only => "megaphone",
-        _ => "hash",
-    };
+    let icon = move || c().map_or("hash", |c| super::icons::channel_icon(&c));
     view! {
         <header class="chat-head">
             <Show when=move || s.mobile.get()>

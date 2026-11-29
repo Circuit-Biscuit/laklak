@@ -580,7 +580,13 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
                     </div>
                 }.into_any()
             } else {
-                view! { <div class="composer locked"><Icon name="lock" size=18/>{move || if s.channel(channel).is_some_and(|c| c.read_only) { "Only members with Manage messages can post in this channel." } else { "You don't have permission to send messages here." }}</div> }.into_any()
+                view! { <div class="composer locked"><Icon name="lock" size=18/>{move || if s.channel(channel).is_some_and(|c| c.read_only) { "Only members with Manage messages can post in this channel." } else { "You don't have permission to send messages here." }}
+                    {move || {
+                        let c = s.channel(channel).filter(|c| c.channel_type == ChannelType::Rules)?;
+                        let chans = c.space_id.and_then(|sp| s.space(sp)).map(|sp| sp.channels).unwrap_or_default();
+                        let t = crate::store::first_text_channel(&chans, Some(ChannelType::Text))?;
+                        Some(view! { <button class="btn primary small" on:click=move |_| crate::store::open_channel(t)>"I've read it"</button> })
+                    }}</div> }.into_any()
             }}
             <div class="typing">
                 <Show when=move || !typing_line().is_empty()>
