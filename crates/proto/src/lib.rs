@@ -25,7 +25,9 @@ pub fn id_time(id: Id) -> Millis {
 /// Milliseconds `slow_mode_secs` still asks of someone whose last message was `last_own`; 0 means they may post.
 pub fn slow_mode_wait(slow_mode_secs: u32, last_own: Option<Id>, now: Millis) -> u64 {
     let Some(last) = last_own.filter(|_| slow_mode_secs > 0) else { return 0 };
-    (i64::from(slow_mode_secs) * 1000 - (now - id_time(last))).max(0) as u64
+    // Clamped: a client clock running behind must not ask for more than the configured wait.
+    let full = i64::from(slow_mode_secs) * 1000;
+    (full - (now - id_time(last))).clamp(0, full) as u64
 }
 
 pub const MAX_MESSAGE_LEN: usize = 4000;
@@ -1381,6 +1383,7 @@ mod tests {
         let last = 7_000 << 10; // posted at EPOCH_MS + 7 s
         assert_eq!(slow_mode_wait(30, Some(last), EPOCH_MS + 17_000), 20_000);
         assert_eq!(slow_mode_wait(30, Some(last), EPOCH_MS + 40_000), 0);
+        assert_eq!(slow_mode_wait(30, Some(last), EPOCH_MS), 30_000);
         assert_eq!((slow_mode_wait(0, Some(last), EPOCH_MS + 7_001), slow_mode_wait(30, None, EPOCH_MS)), (0, 0));
     }
 

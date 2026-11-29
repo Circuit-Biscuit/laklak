@@ -121,11 +121,13 @@ fn Profile(user: Id, x: i32, y: i32) -> impl IntoView {
             return;
         }
         open_dm(user);
-        // Wait for the DM to open, then send.
+        // Wait for the DM to open, then send; never into whatever other channel is open.
         set_timeout(
             move || {
-                if let Some(c) = store().nav.get_untracked().channel {
-                    crate::store::send_message(c, text, vec![], false, false);
+                let s = store();
+                match s.nav.get_untracked().channel.and_then(|c| s.channel(c)).filter(|c| c.kind.is_dm() && c.recipients.contains(&user)) {
+                    Some(c) => crate::store::send_message(c.id, text, vec![], false, false),
+                    None => s.toast("Couldn't open the conversation.", true),
                 }
             },
             std::time::Duration::from_millis(400),

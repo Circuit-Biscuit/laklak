@@ -602,6 +602,11 @@ pub fn Composer(channel: Id, uploads: Uploads) -> impl IntoView {
                             <button class="icon-btn gif-btn" title="GIFs" on:click=move |e| {
                                 gif::open_picker(&e, move |g| {
                                     trap_guard(channel, move || {
+                                        let wait = slow_wait();
+                                        if wait > 0 {
+                                            s.toast(format!("Slow mode: you can send again in {}s.", wait.div_ceil(1000)), false);
+                                            return;
+                                        }
                                         crate::store::send_message(channel, g.url.clone(), vec![], false, ping_reply.get_untracked());
                                         ping_reply.set(true);
                                     });

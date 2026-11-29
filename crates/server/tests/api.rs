@@ -1418,6 +1418,18 @@ async fn slow_mode() {
 }
 
 #[tokio::test]
+async fn settings_merge() {
+    let t = two_members().await;
+    let put = async |b: Value| call(&t.app, "PUT", "/api/me/settings", Some(&t.bob), Some(b)).await.0;
+    assert_eq!(put(json!({"favorites": [1, 2], "theme": "dark"})).await, StatusCode::NO_CONTENT);
+    // An older client saves without the newer fields.
+    assert_eq!(put(json!({"theme": "light"})).await, StatusCode::NO_CONTENT);
+    let s: String = sqlx::query_scalar("SELECT settings FROM users WHERE id = ?").bind(t.bob_id).fetch_one(&t.st.db).await.unwrap();
+    let s: Value = serde_json::from_str(&s).unwrap();
+    assert_eq!((&s["theme"], &s["favorites"]), (&json!("light"), &json!([1, 2])), "{s}");
+}
+
+#[tokio::test]
 async fn bot_trap() {
     let t = two_members().await;
     let req = async |m: &str, p: String, tok: &str, b: Option<Value>| call(&t.app, m, &p, Some(tok), b).await;

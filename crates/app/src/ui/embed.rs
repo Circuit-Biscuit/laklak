@@ -16,10 +16,11 @@ fn open(url: String) -> impl Fn(leptos::ev::MouseEvent) + Clone {
     }
 }
 
-/// GIFs and animated WebPs (judged by the URL path).
+/// GIFs, and WebPs from KLIPY (its GIF picker serves animated WebP; other .webp files are usually photos).
 pub fn is_animated(url: &str) -> bool {
     let path = url.split(['?', '#']).next().unwrap_or("").to_ascii_lowercase();
-    path.ends_with(".gif") || path.ends_with(".webp")
+    let host = path.split("://").nth(1).and_then(|r| r.split('/').next()).unwrap_or("");
+    path.ends_with(".gif") || (path.ends_with(".webp") && (host == "klipy.com" || host.ends_with(".klipy.com")))
 }
 
 /// An image that, if animated and autoplay is off, shows its first frame until hovered. Click opens the viewer.
@@ -220,6 +221,7 @@ mod tests {
     fn animated() {
         assert!(super::is_animated("https://static.klipy.com/ii/a/cat.webp"));
         assert!(super::is_animated("/files/tok/Party.GIF?x=1"));
+        assert!(!super::is_animated("https://x.org/photo.webp"));
         assert!(!super::is_animated("https://x.org/a.png"));
         assert!(!super::is_animated("https://x.org/gif"));
     }
