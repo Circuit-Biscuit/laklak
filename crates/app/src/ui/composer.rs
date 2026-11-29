@@ -8,6 +8,7 @@ use laklak_proto::*;
 
 use super::icons::Icon;
 use super::{emoji, gif};
+use crate::i18n::fold;
 use crate::store::{MenuItem, Modal, store};
 use crate::{api, gateway, util};
 
@@ -114,7 +115,7 @@ fn token_at(text: &str, caret: usize) -> Option<(usize, String)> {
 fn suggestions(channel: Id, tok: &str) -> Vec<Suggestion> {
     let s = store();
     let Some(c) = s.channel(channel) else { return vec![] };
-    let q = tok[1..].to_lowercase();
+    let q = fold(&tok[1..]);
     let mut out = Vec::new();
     match tok.chars().next() {
         Some('@') => {
@@ -125,7 +126,7 @@ fn suggestions(channel: Id, tok: &str) -> Vec<Suggestion> {
             for id in ids {
                 let Some(u) = s.user(id) else { continue };
                 let name = s.name(id, c.space_id);
-                if u.username.contains(&q) || name.to_lowercase().contains(&q) {
+                if u.username.contains(&q) || fold(&name).contains(&q) {
                     out.push(Suggestion { insert: format!("@{} ", u.username), label: name, detail: u.username.clone(), user: Some(id) });
                 }
             }
@@ -141,7 +142,7 @@ fn suggestions(channel: Id, tok: &str) -> Vec<Suggestion> {
         }
         Some('#') => {
             if let Some(sp) = c.space_id.and_then(|sp| s.space(sp)) {
-                for ch in sp.channels.iter().filter(|x| x.kind.has_messages() && x.name.contains(&q)) {
+                for ch in sp.channels.iter().filter(|x| x.kind.has_messages() && fold(&x.name).contains(&q)) {
                     out.push(Suggestion { insert: format!("#{} ", ch.name), label: format!("#{}", ch.name), detail: String::new(), user: None });
                 }
                 out.truncate(8);

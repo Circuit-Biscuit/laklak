@@ -1,0 +1,137 @@
+//! Interface language: leptos_i18n over the workspace `locales/*.json`, plus language choice and Turkish-aware casing.
+
+use laklak_proto::i18n::normalize;
+
+leptos_i18n::load_locales!();
+
+use leptos::prelude::{GetUntracked, WithUntracked};
+use leptos_i18n::I18nContext;
+
+#[allow(unused_imports)]
+pub use i18n::{I18nContextProvider, Locale, t, t_string, use_i18n};
+
+use crate::{store, util};
+
+/// Key in local storage for the language this device shows.
+const KEY: &str = "laklak.lang";
+
+/// The stored choice if it is a known language, else the first browser language we have, else English.
+pub fn resolve_lang(stored: Option<&str>, navigator: &[String]) -> &'static str {
+    let known = |l: &str| ["tr", "de", "en"].iter().copied().find(|k| l.len() >= 2 && l[..2].eq_ignore_ascii_case(k));
+    stored.filter(|l| !l.is_empty()).and_then(known).or_else(|| navigator.iter().find_map(|l| known(l))).unwrap_or("en")
+}
+
+/// The synced choice wins; empty means this device decides.
+pub fn effective_lang(settings_lang: &str, local: &str) -> &'static str {
+    normalize(if settings_lang.is_empty() { local } else { settings_lang })
+}
+
+thread_local! {
+    /// The locale handle, kept here because gateway callbacks run outside any component and can't `use_i18n`.
+    static CTX: std::cell::Cell<Option<I18nContext<Locale>>> = const { std::cell::Cell::new(None) };
+}
+
+fn ctx() -> I18nContext<Locale> {
+    CTX.get().expect("i18n::init runs at startup")
+}
+
+/// Show `code` and remember it on this device.
+fn show(code: &'static str) {
+    ctx().set_locale(match code {
+        "tr" => Locale::tr,
+        "de" => Locale::de,
+        _ => Locale::en,
+    });
+    util::storage_set(KEY, code);
+}
+
+/// `show`, and mirror it into the synced settings.
+pub fn set_lang(code: &'static str) {
+    show(code);
+    let s = store::store();
+    // Before sign-in (or before the synced settings arrived) there is nothing to save yet.
+    if s.me.get_untracked().is_some() && s.settings.with_untracked(|st| st.ui_lang != code) {
+        s.update_settings(|st| st.ui_lang = code.into());
+    }
+}
+
+/// The language shown now; reactive, so views that use it follow a change.
+pub fn current() -> &'static str {
+    lang_of(CTX.get().map(|c| c.get_locale()))
+}
+
+fn peek() -> &'static str {
+    lang_of(CTX.get().map(|c| c.get_locale_untracked()))
+}
+
+fn lang_of(l: Option<Locale>) -> &'static str {
+    match l {
+        Some(Locale::tr) => "tr",
+        Some(Locale::de) => "de",
+        _ => "en",
+    }
+}
+
+/// Settings loaded at sign-in: follow their language choice, and record it as `ui_lang`.
+pub fn follow(settings_lang: &str) {
+    set_lang(effective_lang(settings_lang, peek()));
+}
+
+/// Another device changed the settings: follow its choice. Doesn't write `ui_lang` back, or two devices would echo each other forever.
+pub fn follow_remote(settings_lang: &str) {
+    show(effective_lang(settings_lang, peek()));
+}
+
+/// First start, inside the provider: the stored language, else the browser's.
+pub fn init() {
+    CTX.set(Some(use_i18n()));
+    let nav: Vec<String> = util::window().navigator().languages().iter().filter_map(|l| l.as_string()).collect();
+    set_lang(resolve_lang(util::storage_get(KEY).as_deref(), &nav));
+}
+
+/// Upper-case for display. Turkish keeps the dot: i → İ, ı → I.
+pub fn upper(s: &str, lang: &str) -> String {
+    if lang == "tr" { s.replace('i', "İ").replace('ı', "I").to_uppercase() } else { s.to_uppercase() }
+}
+
+/// Case-insensitive comparison key for filters: İ, I and ı all fold to `i`, so Turkish and English typing both match.
+pub fn fold(s: &str) -> String {
+    s.chars().flat_map(char::to_lowercase).map(|c| if c == 'ı' { 'i' } else { c }).filter(|&c| c != '\u{307}').collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn nav(v: &[&str]) -> Vec<String> {
+        v.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn resolve_lang_cases() {
+        assert_eq!(resolve_lang(None, &nav(&["tr-TR"])), "tr");
+        assert_eq!(resolve_lang(None, &nav(&["fr-FR", "de-AT"])), "de");
+        assert_eq!(resolve_lang(None, &[]), "en");
+        assert_eq!(resolve_lang(Some("de"), &nav(&["tr"])), "de");
+        assert_eq!(resolve_lang(Some(""), &nav(&["tr"])), "tr");
+    }
+
+    #[test]
+    fn effective_lang_cases() {
+        assert_eq!(effective_lang("de", "tr"), "de");
+        assert_eq!(effective_lang("", "tr"), "tr");
+    }
+
+    #[test]
+    fn upper_turkish() {
+        assert_eq!(upper("istanbul ılık", "tr"), "İSTANBUL ILIK");
+        assert_eq!(upper("istanbul", "en"), "ISTANBUL");
+    }
+
+    #[test]
+    fn fold_turkish() {
+        assert_eq!(fold("KIRMIZI"), fold("kırmızı"));
+        assert_eq!(fold("İstanbul"), "istanbul");
+        assert_eq!(fold("ISTANBUL"), "istanbul");
+    }
+}

@@ -10,6 +10,7 @@ use wasm_bindgen::closure::Closure;
 
 use super::icons::Icon;
 use super::{Avatar, call, composer, emoji, menu};
+use crate::i18n::fold;
 use crate::search::{self, Chip};
 use crate::store::{Modal, PENDING_BASE, ack, jump_to, store};
 use crate::{api, markdown, util, voice};
@@ -186,7 +187,7 @@ fn ChannelHeader(channel: Id, show_chat: Option<RwSignal<bool>>) -> impl IntoVie
         });
     };
     // The filter word being typed (`from:gr`), and the chips it could become.
-    let filter = Memo::new(move |_| query.with(|q| q.rsplit(char::is_whitespace).next().and_then(search::split_filter).map(|(k, v)| (k, v.to_lowercase()))));
+    let filter = Memo::new(move |_| query.with(|q| q.rsplit(char::is_whitespace).next().and_then(search::split_filter).map(|(k, v)| (k, fold(v)))));
     let sugg = Memo::new(move |_| {
         let (Some((key, x)), Some(ch)) = (filter.get(), c()) else { return vec![] };
         let chip = |label: String, value: String| Chip { key, label, value };
@@ -200,13 +201,13 @@ fn ChannelHeader(channel: Id, show_chat: Option<RwSignal<bool>>) -> impl IntoVie
                     .filter_map(|id| {
                         let u = s.user(id)?;
                         let name = s.name(id, ch.space_id);
-                        (name.to_lowercase().contains(&x) || u.username.to_lowercase().contains(&x)).then(|| (chip(name, id.to_string()), Some(id), u.username))
+                        (fold(&name).contains(&x) || fold(&u.username).contains(&x)).then(|| (chip(name, id.to_string()), Some(id), u.username))
                     })
                     .take(8)
                     .collect()
             }
             "in" => ch.space_id.and_then(|sp| s.space(sp)).map(|sp| {
-                sp.channels.iter().filter(|c| c.kind == ChannelKind::Text && c.name.to_lowercase().contains(&x))
+                sp.channels.iter().filter(|c| c.kind == ChannelKind::Text && fold(&c.name).contains(&x))
                     .map(|c| (chip(format!("#{}", c.name), c.id.to_string()), None, String::new())).collect()
             }).unwrap_or_default(),
             "has" => search::HAS.iter().filter(|h| h.starts_with(&x)).map(|h| (chip(h.to_string(), h.to_string()), None, String::new())).collect(),

@@ -7,6 +7,7 @@ use wasm_bindgen::JsCast;
 
 use super::icons::Icon;
 use super::{Avatar, menu};
+use crate::i18n::upper;
 use crate::store::{MenuItem, Modal, SIDEBAR_WIDTH, open_channel, set_status, store};
 use crate::{api, voice};
 
@@ -269,7 +270,7 @@ fn SpaceChannels(space: Id) -> impl IntoView {
                                 if let Some(i) = st.collapsed.iter().position(|&x| x == id) { st.collapsed.remove(i); } else { st.collapsed.push(id); }
                             }) on:contextmenu=move |e| s.open_menu(&e, menu::channel_menu(id))>
                                 <span class="chev" class:closed=move || collapsed(id)><Icon name="chevron" size=12/></span>
-                                <span class="ellipsis">{cname.to_uppercase()}</span>
+                                <span class="ellipsis">{upper(&cname, crate::i18n::current())}</span>
                                 <Show when=is_mod>
                                     <button class="icon-btn" title="Create channel" on:click=move |e| {
                                         e.stop_propagation();

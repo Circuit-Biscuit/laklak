@@ -94,6 +94,10 @@ pub struct Settings {
     pub typing: bool,
     /// Spaces whose members can't DM or ring you (unless you share another space).
     pub dm_blocked_spaces: Vec<Id>,
+    /// Chosen interface language: "tr", "en", "de", or empty = follow this device.
+    pub lang: String,
+    /// The language this device last showed (`i18n::set_lang` keeps it current), for server-side text.
+    pub ui_lang: String,
 }
 
 impl Settings {
@@ -168,6 +172,8 @@ impl Default for Settings {
             calls_from: "same".into(),
             typing: true,
             dm_blocked_spaces: vec![],
+            lang: String::new(),
+            ui_lang: String::new(),
         }
     }
 }
@@ -1691,6 +1697,7 @@ pub fn apply(ev: Event) {
             }
             if let Ok(st) = serde_json::from_value::<Settings>(v) {
                 util::storage_set("laklak.settings", &serde_json::to_string(&st).unwrap_or_default());
+                crate::i18n::follow_remote(&st.lang);
                 s.settings.set(st);
             }
         }
@@ -1717,7 +1724,9 @@ fn apply_ready(r: Ready) {
     if let Ok(mut st) = serde_json::from_value::<Settings>(r.settings.clone()) {
         if r.settings.as_object().is_some_and(|o| !o.is_empty()) {
             let changed = st.migrate();
+            let lang = st.lang.clone();
             s.settings.set(st);
+            crate::i18n::follow(&lang);
             if changed {
                 s.save_settings();
             }

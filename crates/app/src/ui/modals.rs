@@ -7,6 +7,7 @@ use laklak_proto::*;
 
 use super::icons::Icon;
 use super::{Avatar, chat, settings};
+use crate::i18n::fold;
 use crate::store::{Modal, open_channel, store};
 use crate::{api, changelog, util};
 
@@ -707,7 +708,7 @@ fn QuickSwitcher() -> impl IntoView {
     let q = RwSignal::new(String::new());
     let sel = RwSignal::new(0usize);
     let hits = move || -> Vec<Hit> {
-        let query = q.get().to_lowercase();
+        let query = fold(&q.get());
         let (kind, query) = match query.chars().next() {
             Some('#') => (Some('#'), query[1..].to_string()),
             Some('@') => (Some('@'), query[1..].to_string()),
@@ -718,7 +719,7 @@ fn QuickSwitcher() -> impl IntoView {
         let mut out: Vec<(i32, Hit)> = vec![];
         if kind != Some('@') {
             for c in chans {
-                let title = s.channel_title(&c).to_lowercase();
+                let title = fold(&s.channel_title(&c));
                 let score = if query.is_empty() {
                     if s.unread(&c) { 2 + s.mentions(c.id) as i32 * 10 } else { 0 }
                 } else if title.starts_with(&query) {
@@ -737,14 +738,14 @@ fn QuickSwitcher() -> impl IntoView {
         if kind != Some('#') && !query.is_empty() {
             let me = s.me_id();
             for u in s.users.with(|u| u.values().filter(|u| u.id != me).cloned().collect::<Vec<_>>()) {
-                let n = u.display_name.to_lowercase();
+                let n = fold(&u.display_name);
                 let score = if u.username.starts_with(&query) || n.starts_with(&query) { 45 } else if n.contains(&query) || u.username.contains(&query) { 15 } else { continue };
                 out.push((score, Hit::User(u)));
             }
         }
         if !query.is_empty() && kind.is_none() {
             for p in s.prefs.with(|v| v.presets.clone()) {
-                let n = p.name.to_lowercase();
+                let n = fold(&p.name);
                 let score = if n.starts_with(&query) { 48 } else if n.contains(&query) || "preset".starts_with(&query) { 18 } else { continue };
                 out.push((score, Hit::Preset(p)));
             }
@@ -844,8 +845,8 @@ fn NewDm() -> impl IntoView {
     let picked = RwSignal::new(Vec::<Id>::new());
     let people = move || {
         let me = s.me_id();
-        let query = q.get().to_lowercase();
-        let mut v: Vec<User> = s.users.with(|u| u.values().filter(|u| u.id != me && (u.display_name.to_lowercase().contains(&query) || u.username.contains(&query))).cloned().collect());
+        let query = fold(&q.get());
+        let mut v: Vec<User> = s.users.with(|u| u.values().filter(|u| u.id != me && (fold(&u.display_name).contains(&query) || u.username.contains(&query))).cloned().collect());
         v.sort_by_cached_key(|u| util::name_key(&u.display_name));
         v
     };

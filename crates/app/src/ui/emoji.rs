@@ -2,6 +2,7 @@
 
 use leptos::prelude::*;
 
+use crate::i18n::fold;
 use crate::store::store;
 
 #[derive(Clone)]
@@ -73,7 +74,7 @@ fn PickerView(p: Picker) -> impl IntoView {
         }
     };
     let list = move || -> Vec<(String, String)> {
-        let q = query.get().trim().to_lowercase().replace(':', "");
+        let q = fold(query.get().trim()).replace(':', "");
         if q.is_empty() {
             let g = GROUPS[group.get()].0;
             emojis::iter()

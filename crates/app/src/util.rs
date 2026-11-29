@@ -125,7 +125,7 @@ pub fn initials(name: &str) -> String {
     let mut words = name.split_whitespace();
     let a = words.next().and_then(|w| w.chars().next());
     let b = words.next().and_then(|w| w.chars().next());
-    a.into_iter().chain(b).flat_map(char::to_uppercase).collect()
+    crate::i18n::upper(&a.into_iter().chain(b).collect::<String>(), crate::i18n::current())
 }
 
 /// Sort key for people's names: A–Z ignoring case, with Turkish letters in Turkish order (c < ç < d, h < ı < i,

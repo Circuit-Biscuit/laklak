@@ -4,6 +4,8 @@ mod api;
 mod changelog;
 mod desktop;
 mod gateway;
+#[allow(deprecated)] // load_locales! is the documented way without a build script
+mod i18n;
 mod markdown;
 mod presets;
 mod search;

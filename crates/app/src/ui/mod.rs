@@ -31,7 +31,13 @@ use icons::Icon;
 
 #[component]
 pub fn App() -> impl IntoView {
+    view! { <crate::i18n::I18nContextProvider enable_cookie=false><AppShell /></crate::i18n::I18nContextProvider> }
+}
+
+#[component]
+fn AppShell() -> impl IntoView {
     let s = Store::init();
+    crate::i18n::init();
     // App-wide signals must be born under this root owner, or they die with the first component that touches them.
     voice::tracks_version();
     emoji::init();

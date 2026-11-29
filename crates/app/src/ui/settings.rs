@@ -6,6 +6,7 @@ use laklak_proto::*;
 
 use super::Avatar;
 use super::icons::Icon;
+use crate::i18n::{fold, upper};
 use crate::store::{Keybind, Modal, store};
 use crate::{api, desktop, sound, util, voice};
 
@@ -1167,7 +1168,7 @@ pub fn SpaceSettings(space: Id) -> impl IntoView {
     view! {
         <div class="settings">
             <nav class="settings-nav">
-                <div class="settings-group ellipsis">{move || s.space(space).map(|sp| sp.name.to_uppercase()).unwrap_or_default()}</div>
+                <div class="settings-group ellipsis">{move || s.space(space).map(|sp| upper(&sp.name, crate::i18n::current())).unwrap_or_default()}</div>
                 {[("overview", "Overview", perm::MANAGE_SPACE), ("roles", "Roles", perm::MANAGE_ROLES), ("members", "Members", 0),
                   ("invites", "Invites", 0), ("bans", "Bans", perm::BAN_MEMBERS)].into_iter().map(|(id, label, need)| view! {
                     <Show when=move || can(need)>
@@ -1259,9 +1260,9 @@ fn SpaceMembers(space: Id) -> impl IntoView {
     let s = store();
     let q = RwSignal::new(String::new());
     let members = move || {
-        let query = q.get().to_lowercase();
+        let query = fold(&q.get());
         let mut v: Vec<Member> = s.space(space).map(|sp| sp.members).unwrap_or_default();
-        v.retain(|m| s.name(m.user_id, Some(space)).to_lowercase().contains(&query) || s.user(m.user_id).is_some_and(|u| u.username.contains(&query)));
+        v.retain(|m| fold(&s.name(m.user_id, Some(space))).contains(&query) || s.user(m.user_id).is_some_and(|u| u.username.contains(&query)));
         v.sort_by_cached_key(|m| (std::cmp::Reverse(s.rank(space, m.user_id)), util::name_key(&s.name(m.user_id, Some(space)))));
         v
     };
@@ -1459,8 +1460,8 @@ fn SpaceRoles(space: Id) -> impl IntoView {
                         <span class="roles-actions"></span>
                     </div>
                     {move || {
-                        let query = q.get().to_lowercase();
-                        roles().into_iter().filter(|r| r.name.to_lowercase().contains(&query)).map(|r| {
+                        let query = fold(&q.get());
+                        roles().into_iter().filter(|r| fold(&r.name).contains(&query)).map(|r| {
                             let id = r.id;
                             let locked = !can_manage() || r.position >= my_rank();
                             let r2 = r.clone();
@@ -1755,7 +1756,7 @@ pub fn ChannelPermissions(channel: Id) -> impl IntoView {
     view! {
         <div class="settings">
             <nav class="settings-nav">
-                <div class="settings-group ellipsis">{move || ch().map(|c| if category { c.name.to_uppercase() } else { format!("#{}", c.name).to_uppercase() }).unwrap_or_default()}</div>
+                <div class="settings-group ellipsis">{move || ch().map(|c| upper(&if category { c.name.clone() } else { format!("#{}", c.name) }, crate::i18n::current())).unwrap_or_default()}</div>
                 <div class="settings-group">"ROLES / MEMBERS"</div>
                 {move || targets().into_iter().map(|t| view! {
                     <button class:active=move || selected.get() == t on:click=move |_| selected.set(t)>

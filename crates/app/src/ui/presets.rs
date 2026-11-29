@@ -7,6 +7,7 @@ use leptos::prelude::*;
 
 use super::icons::Icon;
 use crate::presets::{self, DevicePreset};
+use crate::i18n::fold;
 use crate::store::store;
 use crate::{desktop, voice};
 
@@ -164,8 +165,8 @@ fn PresetMenu(x: f64, y: f64, w: f64, open: RwSignal<Option<(f64, f64, f64)>>) -
     // From seven presets on, a filter leads the menu.
     let many = s.prefs.with_untracked(|v| v.presets.len() >= 7);
     let list = move || {
-        let q = q.get().to_lowercase();
-        s.prefs.with(|v| v.presets.iter().filter(|p| q.is_empty() || p.name.to_lowercase().contains(&q)).cloned().collect::<Vec<_>>())
+        let q = fold(&q.get());
+        s.prefs.with(|v| v.presets.iter().filter(|p| q.is_empty() || fold(&p.name).contains(&q)).cloned().collect::<Vec<_>>())
     };
     let pick = move |id: u32| {
         close();
