@@ -13,6 +13,11 @@
   version, one line per change: click a line for the details, or the version number at the bottom of the settings
   to get there.
 
+### Changed
+
+- **Pin notes can go.** Hover "… pinned a message" and click the bin, or right-click it › Delete Note; whoever
+  pinned it and anyone with Manage messages can. Unpinning a message now removes its note too.
+
 ### Fixed
 
 - **App sounds play on your chosen speakers.** Message, join, mute and other Laklak sounds used the system's default

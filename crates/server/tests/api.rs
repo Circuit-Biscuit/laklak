@@ -531,6 +531,27 @@ async fn full_flow() {
         (json!(2), json!(false))
     );
 
+    // Pin notes: unpinning removes the note; deleting the note by hand first doesn't break unpinning.
+    let pins = format!("/api/channels/{general}/pins/{mid}");
+    let list = format!("/api/channels/{general}/messages?limit=50");
+    let notes = async || {
+        let (_, log) = call(&app, "GET", &list, Some(&t1), None).await;
+        log.as_array().unwrap().iter().filter(|m| m["kind"] == "pin" && m["reply"]["id"] == mid).map(|m| m["id"].clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(call(&app, "PUT", &pins, Some(&t1), None).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(notes().await.len(), 1);
+    assert_eq!(call(&app, "DELETE", &pins, Some(&t1), None).await.0, StatusCode::NO_CONTENT);
+    assert!(notes().await.is_empty(), "unpin purges its note");
+    // The pinner (or Manage messages) may delete the note; then unpinning still works.
+    assert_eq!(call(&app, "PUT", &pins, Some(&t1), None).await.0, StatusCode::NO_CONTENT);
+    let note = notes().await[0].clone();
+    let note_path = format!("/api/channels/{general}/messages/{note}");
+    assert_eq!(call(&app, "DELETE", &note_path, Some(&t2), None).await.0, StatusCode::FORBIDDEN);
+    assert_eq!(call(&app, "DELETE", &note_path, Some(&t1), None).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(call(&app, "DELETE", &pins, Some(&t1), None).await.0, StatusCode::NO_CONTENT);
+    let (_, log) = call(&app, "GET", &list, Some(&t1), None).await;
+    assert!(log.as_array().unwrap().iter().any(|m| m["id"] == mid), "the pinned message itself stays");
+
     // Delete.
     let (s, _) = call(
         &app,
