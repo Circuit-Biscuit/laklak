@@ -13,6 +13,11 @@
   version, one line per change: click a line for the details, or the version number at the bottom of the settings
   to get there.
 
+### Fixed
+
+- **App sounds play on your chosen speakers.** Message, join, mute and other Laklak sounds used the system's default
+  output even when Settings › Voice & video picked another; now they follow it (except in Safari, which can't).
+
 ## [0.13.3] — 2026-11-28
 
 ### Added

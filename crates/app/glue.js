@@ -101,7 +101,10 @@ function applyMicEnabled() {
 }
 
 function ensureAudioContext() {
-  if (!actx) actx = new AudioContext();
+  if (!actx) {
+    actx = new AudioContext();
+    if (opts.output && actx.setSinkId) actx.setSinkId(opts.output).catch(() => {});
+  }
   if (actx.state === "suspended") actx.resume();
   return actx;
 }
@@ -516,6 +519,8 @@ export async function voiceSetDevices(input, output, noise) {
   opts.output = output;
   opts.noise = noise;
   for (const el of audioEls.values()) if (el.setSinkId) el.setSinkId(output).catch(() => {});
+  // UI sounds too; "" is the system default. WebKit has no AudioContext.setSinkId: they stay on the default.
+  if (actx && actx.setSinkId) actx.setSinkId(output).catch(() => {});
   if (pc && changed) {
     const old = local.mic;
     local.mic = await getMic();
