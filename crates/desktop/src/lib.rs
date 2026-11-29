@@ -13,6 +13,9 @@ use tauri::{AppHandle, Manager};
 use tauri_plugin_notification::{NotificationExt, PermissionState};
 use tauri_plugin_opener::OpenerExt;
 
+#[cfg(desktop)]
+mod overlay;
+
 /// Passed by the OS when Laklak starts with the computer.
 #[cfg(desktop)]
 const AUTOSTART_ARG: &str = "--autostart";
@@ -215,6 +218,7 @@ fn set_keybinds(app: AppHandle, binds: Vec<Bind>) -> Vec<String> {
                 failed.push(b.keys);
             }
         }
+        overlay::rekey(&app);
         failed
     }
     #[cfg(mobile)]
@@ -380,10 +384,13 @@ pub fn run() {
                         & !tauri_plugin_window_state::StateFlags::VISIBLE
                         & !tauri_plugin_window_state::StateFlags::DECORATIONS,
                 )
+                // The overlay always covers the monitor the main window is on.
+                .with_denylist(&["overlay"])
                 .build(),
         )
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(PendingUpdate::default())
+        .manage(overlay::Overlay::default())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec![AUTOSTART_ARG])));
     builder
@@ -402,7 +409,17 @@ pub fn run() {
             set_launch,
             get_autostart,
             check_update,
-            install_update
+            install_update,
+            #[cfg(desktop)]
+            overlay::overlay_supported,
+            #[cfg(desktop)]
+            overlay::overlay_set,
+            #[cfg(desktop)]
+            overlay::overlay_ready,
+            #[cfg(desktop)]
+            overlay::overlay_unlock,
+            #[cfg(desktop)]
+            overlay::overlay_action
         ])
         .setup(|_app| {
             #[cfg(desktop)]

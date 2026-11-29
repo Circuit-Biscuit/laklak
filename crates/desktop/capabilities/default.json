@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The Laklak window may listen to shell events (push-to-talk), call its own commands, and move, minimise, maximise and close itself from its own title bar.",
-  "windows": ["main"],
+  "description": "The Laklak window may listen to shell events (push-to-talk), call its own commands, and move, minimise, maximise and close itself from its own title bar. The overlay window gets the same events and commands. Its additionalBrowserArgs in tauri.conf.json must stay equal to the main window's: WebView2 refuses a second window with different ones.",
+  "windows": ["main", "overlay"],
   "permissions": [
     "core:default",
     "core:window:allow-start-dragging",
