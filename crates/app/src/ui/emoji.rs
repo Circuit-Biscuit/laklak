@@ -2,7 +2,7 @@
 
 use leptos::prelude::*;
 
-use crate::i18n::fold;
+use crate::i18n::{fold, text as tt};
 use crate::store::store;
 
 #[derive(Clone)]
@@ -41,17 +41,22 @@ pub fn open_picker_at(cx: i32, cy: i32, on_pick: impl Fn(String) + Send + Sync +
     picker().set(Some(Picker { x, y, on_pick: std::sync::Arc::new(on_pick) }));
 }
 
+/// (group, icon, locale key `emoji.group.<name>`).
 const GROUPS: [(emojis::Group, &str, &str); 9] = [
-    (emojis::Group::SmileysAndEmotion, "😀", "Smileys"),
-    (emojis::Group::PeopleAndBody, "👋", "People"),
-    (emojis::Group::AnimalsAndNature, "🐻", "Nature"),
-    (emojis::Group::FoodAndDrink, "🍔", "Food"),
-    (emojis::Group::TravelAndPlaces, "✈️", "Travel"),
-    (emojis::Group::Activities, "⚽", "Activities"),
-    (emojis::Group::Objects, "💡", "Objects"),
-    (emojis::Group::Symbols, "❤️", "Symbols"),
-    (emojis::Group::Flags, "🏳️", "Flags"),
+    (emojis::Group::SmileysAndEmotion, "😀", "smileys"),
+    (emojis::Group::PeopleAndBody, "👋", "people"),
+    (emojis::Group::AnimalsAndNature, "🐻", "nature"),
+    (emojis::Group::FoodAndDrink, "🍔", "food"),
+    (emojis::Group::TravelAndPlaces, "✈️", "travel"),
+    (emojis::Group::Activities, "⚽", "activities"),
+    (emojis::Group::Objects, "💡", "objects"),
+    (emojis::Group::Symbols, "❤️", "symbols"),
+    (emojis::Group::Flags, "🏳️", "flags"),
 ];
+
+fn group_name(i: usize) -> String {
+    tt(&format!("emoji.group.{}", GROUPS[i].2), &[])
+}
 
 #[component]
 pub fn PickerHost() -> impl IntoView {
@@ -94,7 +99,7 @@ fn PickerView(p: Picker) -> impl IntoView {
     view! {
         <div class="picker-backdrop" on:click=move |_| picker().set(None)></div>
         <div class="picker" style:left=format!("{}px", p.x) style:top=format!("{}px", p.y) on:click=|e| e.stop_propagation()>
-            <input class="picker-search" placeholder="Find the perfect emoji" autofocus=true
+            <input class="picker-search" placeholder=move || tt("emoji.search", &[]) autofocus=true
                 prop:value=move || query.get() on:input=move |e| query.set(event_target_value(&e))
                 on:keydown=move |e| {
                     if e.key() == "Enter" {
@@ -103,21 +108,21 @@ fn PickerView(p: Picker) -> impl IntoView {
                     if e.key() == "Escape" { e.stop_propagation(); picker().set(None); }
                 }/>
             <div class="picker-tabs">
-                {GROUPS.iter().enumerate().map(|(i, (_, icon, name))| view! {
-                    <button class:active=move || group.get() == i && query.with(|q| q.is_empty()) title=*name
+                {GROUPS.iter().enumerate().map(|(i, (_, icon, _))| view! {
+                    <button class:active=move || group.get() == i && query.with(|q| q.is_empty()) title=move || group_name(i)
                         on:click=move |_| { query.set(String::new()); group.set(i); }>{*icon}</button>
                 }).collect_view()}
             </div>
             <div class="picker-grid scroll">
                 <Show when=move || query.with(|q| q.is_empty()) && !recent().is_empty()>
-                    <div class="picker-label">"Frequently used"</div>
+                    <div class="picker-label">{move || tt("emoji.frequent", &[])}</div>
                     <div class="picker-row">
                         {move || recent().into_iter().map(|em| {
                             let e2 = em.clone();
                             view! { <button on:click=move |_| pick(e2.clone())>{em}</button> }
                         }).collect_view()}
                     </div>
-                    <div class="picker-label">{move || GROUPS[group.get()].2}</div>
+                    <div class="picker-label">{move || group_name(group.get())}</div>
                 </Show>
                 <div class="picker-row">
                     {move || list().into_iter().map(|(em, code)| {
@@ -133,7 +138,7 @@ fn PickerView(p: Picker) -> impl IntoView {
             <div class="picker-foot">
                 {move || hover.get().map(|(em, code)| view! { <span class="big">{em}</span><span>{format!(":{code}:")}</span> })}
                 <span class="spacer"></span>
-                <span class="muted small">"Shift+click to pick several"</span>
+                <span class="muted small">{move || tt("emoji.shift_hint", &[])}</span>
             </div>
         </div>
     }

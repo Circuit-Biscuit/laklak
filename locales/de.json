@@ -69,5 +69,397 @@
     "minutes_other": "{{ count }} Minuten",
     "thread_line_one": "{{ count }} Nachricht · gestartet von {{ name }} · aktiv {{ when }}",
     "thread_line_other": "{{ count }} Nachrichten · gestartet von {{ name }} · aktiv {{ when }}"
+  },
+  "chat": {
+    "people": "Personen",
+    "welcome": {
+      "title": "Willkommen bei Laklak",
+      "text": "Erstelle einen Space für dein Team oder tritt mit einem Einladungslink einem bei.",
+      "button": "Space erstellen oder beitreten"
+    },
+    "message": "Nachricht",
+    "nobody": "Noch niemand hier.",
+    "in_channel_one": "{{ count }} im Kanal",
+    "in_channel_other": "{{ count }} im Kanal",
+    "join_voice": "Sprache beitreten",
+    "back": "Zurück",
+    "voice_call": "Sprachanruf starten",
+    "video_call": "Videoanruf starten",
+    "show_chat": "Chat anzeigen",
+    "threads": "Threads",
+    "daily_word": "Daily Word",
+    "pins": "Angeheftete Nachrichten (Strg+P)",
+    "members": "Mitgliederliste",
+    "remove": "Entfernen",
+    "mark_read": "Als gelesen markieren",
+    "trap": {
+      "title": "Schreib hier nichts.",
+      "text": "Dieser Kanal fängt Spam-Bots. Wenn du hier schreibst, wirst du aus {{ space }} gebannt."
+    },
+    "new": "Neu",
+    "jump_present": "Zum Neuesten springen",
+    "drop": {
+      "title": "Hochladen nach {{ name }}",
+      "nextcloud": "Dateien werden in deiner Nextcloud gespeichert und per Link geteilt.",
+      "attach": "Zieh Dateien hierher, um sie anzuhängen."
+    },
+    "start": {
+      "dm": "Das ist der Anfang deines Direktnachrichtenverlaufs mit {{ name }}.",
+      "thread_by": "Gestartet von {{ name }}.",
+      "welcome": "Willkommen in #{{ name }}!",
+      "trap": "Keine Nachrichten. So soll es aussehen.",
+      "channel": "Das ist der Anfang des Kanals #{{ name }}.",
+      "jump": "Zur ursprünglichen Nachricht springen"
+    },
+    "thread": {
+      "archived": "archiviert",
+      "no_replies": "Noch keine Antworten. Sei der Erste.",
+      "archived_toast": "Thread archiviert. Du findest ihn wieder unter Threads in der Kanalkopfzeile.",
+      "unarchive": "Thread aus dem Archiv holen",
+      "archive": "Thread archivieren",
+      "close": "Thread schließen",
+      "banner": "Dieser Thread ist archiviert. Mit einer Nachricht holst du ihn zurück."
+    },
+    "more": "Mehr",
+    "close": "Schließen",
+    "blocked": "Eine Nachricht von jemandem, den du blockiert hast.",
+    "show": "Anzeigen",
+    "edited": "(bearbeitet)",
+    "failed": {
+      "text": "Nachricht konnte nicht gesendet werden.",
+      "retry": "Erneut versuchen",
+      "delete": "Löschen"
+    },
+    "sys": {
+      "join": "{{ name }} ist dem Space beigetreten. Sag Hallo!",
+      "pin": "{{ name }} hat {{ message }} an diesen Kanal angeheftet.",
+      "pin_message": "eine Nachricht",
+      "see_pins": "Alle angehefteten Nachrichten ansehen.",
+      "thread": "{{ name }} hat einen Thread gestartet: {{ thread }}.",
+      "see_threads": "Alle Threads ansehen.",
+      "call": "{{ name }} hat einen Anruf gestartet.",
+      "call_lasted": "{{ name }} hat einen Anruf gestartet, der {{ duration }} dauerte."
+    },
+    "duration": {
+      "few": "ein paar Sekunden",
+      "hm": "{{ h }} Std. {{ m }} Min."
+    },
+    "note_delete": "Notiz löschen",
+    "reply": {
+      "deleted": "Ursprüngliche Nachricht wurde gelöscht",
+      "attachment": "Klicken, um den Anhang zu sehen"
+    },
+    "editor": {
+      "hint": "Esc zum {{ cancel }} • Enter zum {{ save }}",
+      "cancel": "Abbrechen",
+      "save": "Speichern"
+    },
+    "open_nextcloud": "In Nextcloud öffnen",
+    "react": {
+      "title": "Reaktion von {{ names }}: {{ emoji }}",
+      "title_more": "Reaktion von {{ names }} und {{ more }} weiteren: {{ emoji }}",
+      "add": "Reaktion hinzufügen",
+      "with": "Mit {{ emoji }} reagieren"
+    },
+    "tool": {
+      "reply": "Antworten",
+      "edit": "Bearbeiten",
+      "thread": "Thread erstellen",
+      "pin": "Anheften",
+      "delete": "Löschen (ohne Rückfrage bei gedrückter Umschalttaste)"
+    },
+    "search_empty": "Nichts gefunden. Versuch es mit weniger oder anderen Wörtern.",
+    "code": {
+      "copy": "Kopieren",
+      "copied": "Kopiert"
+    },
+    "unknown_channel": "#unbekannt",
+    "channel_ph": "#Kanal"
+  },
+  "search": {
+    "placeholder": "Suchen",
+    "filter_by": "Filtern nach",
+    "head": {
+      "from": "Von",
+      "in_ch": "In",
+      "has": "Enthält",
+      "mentions": "Erwähnungen",
+      "before": "Vor",
+      "after": "Nach",
+      "on_date": "Am",
+      "pinned": "Angeheftet"
+    },
+    "hint": {
+      "person": "eine Person",
+      "channel": "ein Kanal",
+      "has": "image, file, link, video",
+      "date": "ein Datum",
+      "yes": "yes"
+    },
+    "exact": "Setz Wörter in \"Anführungszeichen\" für eine exakte Wortfolge.",
+    "exclude": "-Wort lässt ein Wort weg."
+  },
+  "composer": {
+    "upload": {
+      "too_large": "{{ name }} ist zu groß (Limit {{ limit }}).",
+      "too_many": "Du kannst höchstens {{ max }} Dateien pro Nachricht anhängen."
+    },
+    "mention": {
+      "everyone": "Alle in diesem Kanal benachrichtigen",
+      "here": "Alle, die online sind, benachrichtigen"
+    },
+    "trap": {
+      "title": "Trotzdem posten? Du wirst gebannt.",
+      "text": "Dieser Kanal fängt Spam-Bots. Wenn du hier schreibst, wirst du aus {{ space }} gebannt und deine Nachrichten der letzten Stunde werden gelöscht.",
+      "button": "Posten und gebannt werden"
+    },
+    "placeholder": {
+      "trap": "Wer hier postet, wird gebannt",
+      "dm": "Nachricht an @{{ name }}",
+      "channel": "Nachricht an #{{ name }}"
+    },
+    "slow": {
+      "label": "Langsamer Modus: {{ label }}",
+      "seconds": "{{ n }} Sekunden",
+      "wait": "Langsamer Modus: {{ s }} s warten",
+      "toast": "Langsamer Modus: Du kannst in {{ s }} s wieder senden."
+    },
+    "still_uploading": "Lädt noch hoch — einen Moment.",
+    "too_long": "Nachrichten dürfen höchstens {{ max }} Zeichen lang sein.",
+    "menu": {
+      "upload": "Datei hochladen",
+      "nextcloud": "Aus Nextcloud teilen…"
+    },
+    "typing": {
+      "one": "{{ a }} schreibt…",
+      "two": "{{ a }} und {{ b }} schreiben…",
+      "three": "{{ a }}, {{ b }} und {{ c }} schreiben…",
+      "many": "Mehrere Personen schreiben…"
+    },
+    "replying": "Antwort an {{ name }}",
+    "ping_title": "Autor erwähnen",
+    "ping_on": "@ AN",
+    "ping_off": "@ AUS",
+    "cancel_reply": "Antwort abbrechen (Esc)",
+    "uploading": "Lädt hoch…",
+    "remove": "Entfernen",
+    "upload_file": "Datei hochladen",
+    "gifs": "GIFs",
+    "emoji": "Emoji",
+    "send": "Senden",
+    "locked": {
+      "read_only": "In diesem Kanal können nur Mitglieder mit der Berechtigung „Nachrichten verwalten“ schreiben.",
+      "no_perm": "Du darfst hier keine Nachrichten senden."
+    },
+    "read_it": "Gelesen"
+  },
+  "call": {
+    "mute": "Stummschalten (Strg+Umschalt+M)",
+    "deafen": "Taub schalten (Strg+Umschalt+D)",
+    "camera": "Kamera",
+    "leave": "Anruf verlassen",
+    "theater_exit": "Fenstermodus beenden (Esc)",
+    "theater": "Fenster füllen",
+    "full_exit": "Vollbild beenden",
+    "full": "Vollbild",
+    "connecting": "Verbinde…",
+    "ptt_talking": "Du sprichst",
+    "ptt_hint": "Push-to-Talk: {{ key }} gedrückt halten",
+    "click_focus": "Zum Fokussieren klicken",
+    "quality_title": "Qualität, die du empfängst",
+    "quality": {
+      "auto": "Auto",
+      "source": "Original"
+    },
+    "pop_out_tip": "In einem kleinen Fenster weiterschauen",
+    "pop_out": "Abkoppeln",
+    "stop_watching": "Nicht mehr ansehen",
+    "floating": "Wird in einem schwebenden Fenster angesehen",
+    "bring_back": "Zurückholen",
+    "live": "Live",
+    "watch_stream": "Stream ansehen",
+    "watching": "{{ n }} sehen zu",
+    "preset": {
+      "text": {
+        "name": "Text & Details",
+        "what": "1080p mit 15 fps. Code, Dokumente und Folien bleiben scharf."
+      },
+      "gaming": {
+        "name": "Flüssiges Gaming",
+        "what": "720p mit 60 fps. Spiele und Videos."
+      },
+      "low": {
+        "name": "Wenig Bandbreite",
+        "what": "720p mit 30 fps. Wenn dein Upload langsam ist."
+      }
+    },
+    "held": {
+      "bandwidth": "Durch die Bitrate ausgebremst: deine Upload-Geschwindigkeit oder die Bitrate-Einstellung. Erhöhe die Bitrate oder senke Auflösung oder Bildrate.",
+      "cpu": "Durch diesen Computer ausgebremst: Er schafft so viel Kodierung nicht. Probier eine niedrigere Auflösung oder Bildrate.",
+      "other": "Vom Browser ausgebremst."
+    },
+    "golive": {
+      "stream_settings": "Stream-Einstellungen",
+      "share_screen": "Bildschirm teilen",
+      "note_live": "Änderungen gelten sofort; du musst das Fenster nicht neu auswählen.",
+      "note": "Wähl aus, wie es aussehen soll, und dann den Bildschirm oder das Fenster zum Teilen.",
+      "resolution": "Auflösung",
+      "too_big": "Größer als dein Bildschirm",
+      "frame_rate": "Bildrate",
+      "bitrate": "Bitrate",
+      "auto_rate": "Auto · {{ rate }}",
+      "cant_keep_up": "Wenn es nicht mithält",
+      "sharp": "Scharf bleiben",
+      "sharp_tip": "Weniger Bilder, jedes scharf: Text bleibt lesbar",
+      "smooth": "Flüssig bleiben",
+      "smooth_tip": "Niedrigere Auflösung, die Bilder laufen weiter: Bewegung bleibt flüssig",
+      "audio_live": "Audio teilen (wird sofort ein- und ausgeschaltet)",
+      "audio": "Audio teilen: der Ton des Bildschirms oder Fensters, sofern dein System es erlaubt",
+      "no_sound": "Diese Übertragung wurde ohne Ton gestartet.",
+      "share_again": "Erneut mit Ton teilen",
+      "live_now": "Jetzt live",
+      "sending": "Gesendet: {{ stats }}",
+      "measuring": "Messe…",
+      "stop": "Teilen beenden",
+      "done": "Fertig",
+      "cancel": "Abbrechen",
+      "go_live": "Live gehen"
+    }
+  },
+  "word": {
+    "praise": {
+      "p1": "Unglaublich!",
+      "p2": "Brillant!",
+      "p3": "Ausgezeichnet!",
+      "p4": "Gut gemacht!",
+      "p5": "Gut!",
+      "p6": "Knapp!",
+      "done": "Geschafft!"
+    },
+    "not_enough": "Nicht genug Buchstaben",
+    "tab": {
+      "play": "Spielen",
+      "stats": "Statistik",
+      "board": "Rangliste"
+    },
+    "close": "Schließen",
+    "nobody": "Heute hat noch niemand gespielt — sei der Erste.",
+    "next_in": "Nächstes Rätsel in",
+    "copy": "Ergebnis kopieren",
+    "copied": "Ergebnis kopiert.",
+    "posted": "In #{{ name }} gepostet",
+    "admins": "Space-Admins können in den Space-Einstellungen einen Kanal für Ergebnisse festlegen",
+    "delete": "Löschen",
+    "hard": "Schwerer Modus",
+    "hard_tip": "Aufgedeckte Hinweise müssen in späteren Versuchen genutzt werden (vor dem ersten Versuch einstellen)",
+    "hard_tag": "schwer",
+    "contrast": "Kontrastreiche Farben",
+    "stats": {
+      "played": "Gespielt",
+      "win": "Siege %",
+      "streak": "Aktuelle Serie",
+      "best": "Beste Serie",
+      "distribution": "Verteilung der Versuche"
+    },
+    "period": {
+      "week": "Diese Woche",
+      "month": "Dieser Monat",
+      "all": "Gesamt"
+    },
+    "points": "Punkte: 6 für ein Wort im ersten Versuch, bis runter zu 1 im sechsten; Englisch und Türkisch zählen beide.",
+    "empty": "Noch keine beendeten Spiele.",
+    "won": "{{ won }}/{{ played }} gewonnen"
+  },
+  "emoji": {
+    "group": {
+      "smileys": "Smileys",
+      "people": "Personen",
+      "nature": "Natur",
+      "food": "Essen",
+      "travel": "Reisen",
+      "activities": "Aktivitäten",
+      "objects": "Objekte",
+      "symbols": "Symbole",
+      "flags": "Flaggen"
+    },
+    "search": "Das perfekte Emoji finden",
+    "frequent": "Häufig verwendet",
+    "shift_hint": "Umschalt+Klick, um mehrere auszuwählen"
+  },
+  "embed": {
+    "youtube": "YouTube-Video",
+    "play": "Abspielen",
+    "channel_link": "Kanallink",
+    "no_access": "Kein Zugriff",
+    "no_access_text": "Du kannst diesen Kanal nicht sehen oder er wurde gelöscht.",
+    "kind": {
+      "voice": "Sprachkanal",
+      "thread": "Thread",
+      "rules": "Regelkanal",
+      "announcement": "Ankündigungskanal",
+      "text": "Textkanal"
+    },
+    "joined": "Beigetreten",
+    "join_voice": "Sprache beitreten",
+    "open_thread": "Thread öffnen",
+    "go_channel": "Zum Kanal"
+  },
+  "gif": {
+    "favorite": "Favorit",
+    "back": "Zurück",
+    "failed": "KLIPY ist nicht erreichbar. Versuch es gleich noch einmal.",
+    "fav_empty": "Markiere ein GIF mit einem Stern, um es hier zu behalten.",
+    "empty_search": "Keine GIFs für „{{ query }}“ gefunden.",
+    "trending": "Angesagte GIFs",
+    "favorites": "Favoriten",
+    "search": "KLIPY durchsuchen",
+    "loading": "Lädt…"
+  },
+  "desktop": {
+    "keybind_conflict": "Eine andere App nutzt {{ keys }} bereits — wähl eine andere Taste.",
+    "update_failed": "Das Update konnte nicht installiert werden. Laklak versucht es später erneut.",
+    "update_confirm": {
+      "title": "Jetzt aktualisieren?",
+      "text": "Laklak startet zum Aktualisieren neu, wodurch dein Anruf endet.",
+      "ok": "Neu starten und aktualisieren"
+    },
+    "keybind": {
+      "toggle_mute": "Stummschaltung umschalten",
+      "toggle_deafen": "Taubschaltung umschalten",
+      "toggle_camera": "Kamera umschalten",
+      "toggle_screen": "Bildschirmfreigabe umschalten",
+      "leave_call": "Anruf verlassen",
+      "toggle_window": "Laklak ein-/ausblenden",
+      "next_preset": "Nächstes Geräte-Preset"
+    }
+  },
+  "notify": {
+    "calling": "{{ name }} ruft an",
+    "answer": "Öffne Laklak, um anzunehmen.",
+    "files_one": "Hat {{ count }} Datei gesendet",
+    "files_other": "Hat {{ count }} Dateien gesendet",
+    "stream": "{{ name }} streamt jetzt · in {{ channel }}"
+  },
+  "store": {
+    "unknown_user": "Unbekannter Nutzer",
+    "delete_message": {
+      "title": "Nachricht löschen",
+      "text": "Willst du diese Nachricht wirklich löschen? Tipp: Halte Umschalt gedrückt, um das zu überspringen.",
+      "ok": "Löschen"
+    },
+    "pinned": "Nachricht angeheftet.",
+    "unpinned": "Nachricht nicht mehr angeheftet.",
+    "marked_unread": "Als ungelesen markiert.",
+    "reported": "Jemand hat eine Nachricht gemeldet: Einstellungen › Meldungen",
+    "blocked": "Blockiert. Die Nachrichten der Person sind ausgeblendet, und sie kann dir weder schreiben noch dich anrufen.",
+    "unblocked": "Blockierung aufgehoben."
+  },
+  "voice": {
+    "lost": "Anrufverbindung verloren — verbinde neu…",
+    "udp": "Der Medienport (UDP) des Anrufservers ist nicht erreichbar. Prüfe die Firewall.",
+    "join_failed": "Dem Anruf konnte nicht beigetreten werden",
+    "watch": "Ansehen",
+    "camera_failed": "Die Kamera konnte nicht gestartet werden. Wird sie benutzt oder ist sie blockiert?",
+    "camera_switch_failed": "Wechsel zu dieser Kamera nicht möglich. Nutzt eine andere App sie?"
   }
 }

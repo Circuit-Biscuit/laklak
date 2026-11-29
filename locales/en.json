@@ -69,5 +69,397 @@
     "minutes_other": "{{ count }} minutes",
     "thread_line_one": "{{ count }} message · started by {{ name }} · active {{ when }}",
     "thread_line_other": "{{ count }} messages · started by {{ name }} · active {{ when }}"
+  },
+  "chat": {
+    "people": "People",
+    "welcome": {
+      "title": "Welcome to Laklak",
+      "text": "Create a space for your team, or join one with an invite link.",
+      "button": "Create or join a space"
+    },
+    "message": "Message",
+    "nobody": "No one is here yet.",
+    "in_channel_one": "{{ count }} in the channel",
+    "in_channel_other": "{{ count }} in the channel",
+    "join_voice": "Join Voice",
+    "back": "Back",
+    "voice_call": "Start voice call",
+    "video_call": "Start video call",
+    "show_chat": "Show chat",
+    "threads": "Threads",
+    "daily_word": "Daily Word",
+    "pins": "Pinned messages (Ctrl+P)",
+    "members": "Member list",
+    "remove": "Remove",
+    "mark_read": "Mark as read",
+    "trap": {
+      "title": "Don't post here.",
+      "text": "This channel catches spam bots. Posting gets you banned from {{ space }}."
+    },
+    "new": "New",
+    "jump_present": "Jump to present",
+    "drop": {
+      "title": "Upload to {{ name }}",
+      "nextcloud": "Files are saved to your Nextcloud and shared by link.",
+      "attach": "Drop files to attach them."
+    },
+    "start": {
+      "dm": "This is the beginning of your direct message history with {{ name }}.",
+      "thread_by": "Started by {{ name }}.",
+      "welcome": "Welcome to #{{ name }}!",
+      "trap": "No messages. That's how it should look.",
+      "channel": "This is the start of the #{{ name }} channel.",
+      "jump": "Jump to the original message"
+    },
+    "thread": {
+      "archived": "archived",
+      "no_replies": "No replies yet. Be the first.",
+      "archived_toast": "Thread archived. Find it again under Threads in the channel header.",
+      "unarchive": "Unarchive thread",
+      "archive": "Archive thread",
+      "close": "Close thread",
+      "banner": "This thread is archived. Sending a message brings it back."
+    },
+    "more": "More",
+    "close": "Close",
+    "blocked": "A message from someone you blocked.",
+    "show": "Show",
+    "edited": "(edited)",
+    "failed": {
+      "text": "Message failed to send.",
+      "retry": "Retry",
+      "delete": "Delete"
+    },
+    "sys": {
+      "join": "{{ name }} joined the space. Say hi!",
+      "pin": "{{ name }} pinned {{ message }} to this channel.",
+      "pin_message": "a message",
+      "see_pins": "See all pinned messages.",
+      "thread": "{{ name }} started a thread: {{ thread }}.",
+      "see_threads": "See all threads.",
+      "call": "{{ name }} started a call.",
+      "call_lasted": "{{ name }} started a call that lasted {{ duration }}."
+    },
+    "duration": {
+      "few": "a few seconds",
+      "hm": "{{ h }}h {{ m }}m"
+    },
+    "note_delete": "Delete note",
+    "reply": {
+      "deleted": "Original message was deleted",
+      "attachment": "Click to see attachment"
+    },
+    "editor": {
+      "hint": "escape to {{ cancel }} • enter to {{ save }}",
+      "cancel": "cancel",
+      "save": "save"
+    },
+    "open_nextcloud": "Open in Nextcloud",
+    "react": {
+      "title": "{{ names }} reacted with {{ emoji }}",
+      "title_more": "{{ names }} and {{ more }} more reacted with {{ emoji }}",
+      "add": "Add reaction",
+      "with": "React with {{ emoji }}"
+    },
+    "tool": {
+      "reply": "Reply",
+      "edit": "Edit",
+      "thread": "Create Thread",
+      "pin": "Pin",
+      "delete": "Delete (no confirmation while Shift is held)"
+    },
+    "search_empty": "Nothing found. Try fewer or different words.",
+    "code": {
+      "copy": "Copy",
+      "copied": "Copied"
+    },
+    "unknown_channel": "#unknown",
+    "channel_ph": "#channel"
+  },
+  "search": {
+    "placeholder": "Search",
+    "filter_by": "Filter by",
+    "head": {
+      "from": "From",
+      "in_ch": "In",
+      "has": "Has",
+      "mentions": "Mentions",
+      "before": "Before",
+      "after": "After",
+      "on_date": "On",
+      "pinned": "Pinned"
+    },
+    "hint": {
+      "person": "a person",
+      "channel": "a channel",
+      "has": "image, file, link, video",
+      "date": "a date",
+      "yes": "yes"
+    },
+    "exact": "Put words in \"quotes\" for an exact phrase.",
+    "exclude": "-word leaves a word out."
+  },
+  "composer": {
+    "upload": {
+      "too_large": "{{ name }} is too large (limit {{ limit }}).",
+      "too_many": "You can attach up to {{ max }} files per message."
+    },
+    "mention": {
+      "everyone": "Notify everyone in this channel",
+      "here": "Notify everyone online"
+    },
+    "trap": {
+      "title": "Post anyway? You'll be banned.",
+      "text": "This channel catches spam bots. Posting bans you from {{ space }} and deletes your messages from the last hour.",
+      "button": "Post and get banned"
+    },
+    "placeholder": {
+      "trap": "Posting here bans you",
+      "dm": "Message @{{ name }}",
+      "channel": "Message #{{ name }}"
+    },
+    "slow": {
+      "label": "Slow mode: {{ label }}",
+      "seconds": "{{ n }} seconds",
+      "wait": "Slow mode: wait {{ s }}s",
+      "toast": "Slow mode: you can send again in {{ s }}s."
+    },
+    "still_uploading": "Still uploading — one moment.",
+    "too_long": "Messages can be up to {{ max }} characters.",
+    "menu": {
+      "upload": "Upload a file",
+      "nextcloud": "Share from Nextcloud…"
+    },
+    "typing": {
+      "one": "{{ a }} is typing…",
+      "two": "{{ a }} and {{ b }} are typing…",
+      "three": "{{ a }}, {{ b }} and {{ c }} are typing…",
+      "many": "Several people are typing…"
+    },
+    "replying": "Replying to {{ name }}",
+    "ping_title": "Mention the author",
+    "ping_on": "@ ON",
+    "ping_off": "@ OFF",
+    "cancel_reply": "Cancel reply (Esc)",
+    "uploading": "Uploading…",
+    "remove": "Remove",
+    "upload_file": "Upload a file",
+    "gifs": "GIFs",
+    "emoji": "Emoji",
+    "send": "Send",
+    "locked": {
+      "read_only": "Only members with Manage messages can post in this channel.",
+      "no_perm": "You don't have permission to send messages here."
+    },
+    "read_it": "I've read it"
+  },
+  "call": {
+    "mute": "Mute (Ctrl+Shift+M)",
+    "deafen": "Deafen (Ctrl+Shift+D)",
+    "camera": "Camera",
+    "leave": "Leave call",
+    "theater_exit": "Exit fill window (Esc)",
+    "theater": "Fill window",
+    "full_exit": "Exit full screen",
+    "full": "Full screen",
+    "connecting": "Connecting…",
+    "ptt_talking": "Talking",
+    "ptt_hint": "Push to talk: hold {{ key }}",
+    "click_focus": "Click to focus",
+    "quality_title": "Quality you receive",
+    "quality": {
+      "auto": "Auto",
+      "source": "Source"
+    },
+    "pop_out_tip": "Keep watching in a small window",
+    "pop_out": "Pop out",
+    "stop_watching": "Stop watching",
+    "floating": "Watching in a floating window",
+    "bring_back": "Bring back",
+    "live": "Live",
+    "watch_stream": "Watch stream",
+    "watching": "{{ n }} watching",
+    "preset": {
+      "text": {
+        "name": "Text & detail",
+        "what": "1080p at 15 fps. Code, documents and slides stay crisp."
+      },
+      "gaming": {
+        "name": "Smooth gaming",
+        "what": "720p at 60 fps. Games and videos."
+      },
+      "low": {
+        "name": "Low bandwidth",
+        "what": "720p at 30 fps. When your upload is slow."
+      }
+    },
+    "held": {
+      "bandwidth": "Held back by bitrate: your upload speed or the bitrate setting. Raise the bitrate, or lower the resolution or frame rate.",
+      "cpu": "Held back by this computer: it can't encode that much. Try a lower resolution or frame rate.",
+      "other": "Held back by the browser."
+    },
+    "golive": {
+      "stream_settings": "Stream settings",
+      "share_screen": "Share your screen",
+      "note_live": "Changes apply right away; you don't have to pick the window again.",
+      "note": "Pick how it should look, then choose the screen or window to share.",
+      "resolution": "Resolution",
+      "too_big": "Bigger than your screen",
+      "frame_rate": "Frame rate",
+      "bitrate": "Bitrate",
+      "auto_rate": "Auto · {{ rate }}",
+      "cant_keep_up": "When it can't keep up",
+      "sharp": "Keep it sharp",
+      "sharp_tip": "Fewer frames, every one sharp: text stays readable",
+      "smooth": "Keep it smooth",
+      "smooth_tip": "Lower resolution, frames keep coming: motion stays fluid",
+      "audio_live": "Share audio (turns on and off right away)",
+      "audio": "Share audio: the sound of the screen or window, where your system allows it",
+      "no_sound": "This share started without sound.",
+      "share_again": "Share again with sound",
+      "live_now": "Live now",
+      "sending": "Sending {{ stats }}",
+      "measuring": "Measuring…",
+      "stop": "Stop sharing",
+      "done": "Done",
+      "cancel": "Cancel",
+      "go_live": "Go Live"
+    }
+  },
+  "word": {
+    "praise": {
+      "p1": "Unreal!",
+      "p2": "Brilliant!",
+      "p3": "Excellent!",
+      "p4": "Nice one!",
+      "p5": "Good!",
+      "p6": "Close one!",
+      "done": "Done!"
+    },
+    "not_enough": "Not enough letters",
+    "tab": {
+      "play": "Play",
+      "stats": "Stats",
+      "board": "Standings"
+    },
+    "close": "Close",
+    "nobody": "Nobody has played today yet — be the first.",
+    "next_in": "Next puzzle in",
+    "copy": "Copy result",
+    "copied": "Result copied.",
+    "posted": "Posted to #{{ name }}",
+    "admins": "Space admins can pick a channel for results in Space Settings",
+    "delete": "Delete",
+    "hard": "Hard mode",
+    "hard_tip": "Revealed hints must be used in later guesses (set before your first guess)",
+    "hard_tag": "hard",
+    "contrast": "High-contrast colours",
+    "stats": {
+      "played": "Played",
+      "win": "Win %",
+      "streak": "Current streak",
+      "best": "Best streak",
+      "distribution": "Guess distribution"
+    },
+    "period": {
+      "week": "This week",
+      "month": "This month",
+      "all": "All time"
+    },
+    "points": "Points: 6 for a word in one try, down to 1 in six; English and Turkish both count.",
+    "empty": "No finished games yet.",
+    "won": "{{ won }}/{{ played }} won"
+  },
+  "emoji": {
+    "group": {
+      "smileys": "Smileys",
+      "people": "People",
+      "nature": "Nature",
+      "food": "Food",
+      "travel": "Travel",
+      "activities": "Activities",
+      "objects": "Objects",
+      "symbols": "Symbols",
+      "flags": "Flags"
+    },
+    "search": "Find the perfect emoji",
+    "frequent": "Frequently used",
+    "shift_hint": "Shift+click to pick several"
+  },
+  "embed": {
+    "youtube": "YouTube video",
+    "play": "Play",
+    "channel_link": "Channel link",
+    "no_access": "No access",
+    "no_access_text": "You can't see this channel, or it was deleted.",
+    "kind": {
+      "voice": "Voice channel",
+      "thread": "Thread",
+      "rules": "Rules channel",
+      "announcement": "Announcement channel",
+      "text": "Text channel"
+    },
+    "joined": "Joined",
+    "join_voice": "Join Voice",
+    "open_thread": "Open Thread",
+    "go_channel": "Go to Channel"
+  },
+  "gif": {
+    "favorite": "Favorite",
+    "back": "Back",
+    "failed": "Couldn't reach KLIPY. Try again in a moment.",
+    "fav_empty": "Star a GIF to keep it here.",
+    "empty_search": "No GIFs found for “{{ query }}”.",
+    "trending": "Trending GIFs",
+    "favorites": "Favorites",
+    "search": "Search KLIPY",
+    "loading": "Loading…"
+  },
+  "desktop": {
+    "keybind_conflict": "Another app already uses {{ keys }} — pick a different key.",
+    "update_failed": "Couldn't install the update. Laklak will try again later.",
+    "update_confirm": {
+      "title": "Update now?",
+      "text": "Laklak restarts to update, which ends your call.",
+      "ok": "Restart and update"
+    },
+    "keybind": {
+      "toggle_mute": "Toggle mute",
+      "toggle_deafen": "Toggle deafen",
+      "toggle_camera": "Toggle camera",
+      "toggle_screen": "Toggle screen share",
+      "leave_call": "Leave call",
+      "toggle_window": "Show / hide Laklak",
+      "next_preset": "Next device preset"
+    }
+  },
+  "notify": {
+    "calling": "{{ name }} is calling",
+    "answer": "Open Laklak to answer.",
+    "files_one": "Sent {{ count }} file",
+    "files_other": "Sent {{ count }} files",
+    "stream": "{{ name }} started streaming · in {{ channel }}"
+  },
+  "store": {
+    "unknown_user": "Unknown user",
+    "delete_message": {
+      "title": "Delete message",
+      "text": "Are you sure you want to delete this message? Tip: hold Shift to skip this.",
+      "ok": "Delete"
+    },
+    "pinned": "Message pinned.",
+    "unpinned": "Message unpinned.",
+    "marked_unread": "Marked as unread.",
+    "reported": "Someone reported a message: Settings › Reports",
+    "blocked": "Blocked. Their messages are hidden, and they can't message or ring you.",
+    "unblocked": "Unblocked."
+  },
+  "voice": {
+    "lost": "Call connection lost — reconnecting…",
+    "udp": "Can't reach the call server's media port (UDP). Check the firewall.",
+    "join_failed": "Could not join the call",
+    "watch": "Watch",
+    "camera_failed": "Couldn't start the camera. Is it in use or blocked?",
+    "camera_switch_failed": "Couldn't switch to that camera. Is another app using it?"
   }
 }

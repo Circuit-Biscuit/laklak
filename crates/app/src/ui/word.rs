@@ -9,6 +9,7 @@ use laklak_proto::word::{self, Mark, Overview, Status};
 use super::Avatar;
 use super::icons::Icon;
 use crate::store::store;
+use crate::i18n::text as tt;
 use crate::{api, util};
 
 /// Keyboard rows: English QWERTY, Turkish Q (no q, w, x in Turkish words).
@@ -20,8 +21,11 @@ fn alphabet(lang: &str) -> String {
     rows(lang).concat()
 }
 
-fn praise(tries: usize) -> &'static str {
-    ["Unreal!", "Brilliant!", "Excellent!", "Nice one!", "Good!", "Close one!"].get(tries.wrapping_sub(1)).copied().unwrap_or("Done!")
+fn praise(tries: usize) -> String {
+    match tries {
+        1..=6 => tt(&format!("word.praise.p{tries}"), &[]),
+        _ => tt("word.praise.done", &[]),
+    }
 }
 
 fn mark_class(m: Mark) -> &'static str {
@@ -47,15 +51,14 @@ fn share_text(o: &Overview) -> String {
         .iter()
         .map(|g| g.marks.iter().map(|m| match m { Mark::Correct => "🟩", Mark::Present => "🟨", Mark::Absent => "⬛" }).collect())
         .collect();
-    format!("Daily Word {flag} #{} · {tries}/6{}\n{}", t.number, if t.hard { " · hard" } else { "" }, grid.join("\n"))
+    format!("Daily Word {flag} #{} · {tries}/6{}\n{}", t.number, if t.hard { format!(" · {}", tt("word.hard_tag", &[])) } else { String::new() }, grid.join("\n"))
 }
 
 #[component]
 pub fn WordGame(space: Option<Id>) -> impl IntoView {
     let s = store();
-    let browser_tr = util::window().navigator().language().is_some_and(|l| l.starts_with("tr"));
     let lang = RwSignal::new(
-        util::storage_get("laklak.word.lang").filter(|l| l == "en" || l == "tr").unwrap_or_else(|| if browser_tr { "tr" } else { "en" }.into()),
+        util::storage_get("laklak.word.lang").filter(|l| l == "en" || l == "tr").unwrap_or_else(|| if crate::i18n::current() == "tr" { "tr" } else { "en" }.into()),
     );
     let colorblind = RwSignal::new(util::storage_get("laklak.word.colorblind").is_some_and(|v| v == "1"));
     let hard = RwSignal::new(util::storage_get("laklak.word.hard").is_some_and(|v| v == "1"));
@@ -114,7 +117,7 @@ pub fn WordGame(space: Option<Id>) -> impl IntoView {
         if word.chars().count() < word::LENGTH {
             shake.set(true);
             set_timeout(move || shake.set(false), std::time::Duration::from_millis(500));
-            say("Not enough letters".into());
+            say(tt("word.not_enough", &[]));
             return;
         }
         busy.set(true);
@@ -132,7 +135,7 @@ pub fn WordGame(space: Option<Id>) -> impl IntoView {
                     set_timeout(move || {
                         revealing.set(None);
                         match status {
-                            Status::Won => say(praise(row + 1).into()),
+                            Status::Won => say(praise(row + 1)),
                             Status::Lost => say(word::display(&lang_now, &answer)),
                             Status::Playing => {}
                         }
@@ -211,11 +214,11 @@ pub fn WordGame(space: Option<Id>) -> impl IntoView {
                     }).collect_view()}
                 </div>
                 <div class="tabs word-tabs">
-                    {[("play", "Play"), ("stats", "Stats"), ("board", "Standings")].into_iter().map(|(id, label)| view! {
-                        <button class:active=move || tab.get() == id on:click=move |_| tab.set(id)>{label}</button>
+                    {["play", "stats", "board"].into_iter().map(|id| view! {
+                        <button class:active=move || tab.get() == id on:click=move |_| tab.set(id)>{move || tt(&format!("word.tab.{id}"), &[])}</button>
                     }).collect_view()}
                 </div>
-                <button class="icon-btn" title="Close" on:click=move |_| store().modal.set(None)><Icon name="x"/></button>
+                <button class="icon-btn" title=move || tt("word.close", &[]) on:click=move |_| store().modal.set(None)><Icon name="x"/></button>
             </header>
 
             {move || data.get().is_some().then(|| view! {
@@ -229,7 +232,7 @@ pub fn WordGame(space: Option<Id>) -> impl IntoView {
                             </span>
                         }
                     }).collect_view()}
-                    {move || data.with(|d| d.as_ref().is_some_and(|o| o.players.is_empty())).then(|| view! { <span class="muted small">"Nobody has played today yet — be the first."</span> })}
+                    {move || data.with(|d| d.as_ref().is_some_and(|o| o.players.is_empty())).then(|| view! { <span class="muted small">{move || tt("word.nobody", &[])}</span> })}
                 </div>
             })}
 
@@ -273,16 +276,16 @@ pub fn WordGame(space: Option<Id>) -> impl IntoView {
                         view! {
                             <div class="word-done">
                                 <div>
-                                    <div class="muted small">"Next puzzle in"</div>
+                                    <div class="muted small">{move || tt("word.next_in", &[])}</div>
                                     <div class="word-countdown">{move || countdown(next - now.get())}</div>
                                 </div>
                                 <div class="word-done-actions">
-                                    <button class="btn" on:click=move |_| { util::copy_text(&text); store().toast("Result copied.", false); }>
-                                        <Icon name="link" size=16/>" Copy result"
+                                    <button class="btn" on:click=move |_| { util::copy_text(&text); store().toast(tt("word.copied", &[]), false); }>
+                                        <Icon name="link" size=16/>" "{move || tt("word.copy", &[])}
                                     </button>
                                     <div class="muted small">{move || match channel_name() {
-                                        Some(c) => format!("Posted to #{c}"),
-                                        None => "Space admins can pick a channel for results in Space Settings".into(),
+                                        Some(c) => tt("word.posted", &[("name", &c)]),
+                                        None => tt("word.admins", &[]),
                                     }}</div>
                                 </div>
                             </div>
@@ -301,22 +304,22 @@ pub fn WordGame(space: Option<Id>) -> impl IntoView {
                                                 on:click=move |_| press(c.to_string())>{word::display(&l2, &c.to_string())}</button>
                                         }
                                     }).collect_view()}
-                                    {(i == 2).then(|| view! { <button class="word-key wide" title="Delete" on:click=move |_| press("Backspace".into())>"⌫"</button> })}
+                                    {(i == 2).then(|| view! { <button class="word-key wide" title=move || tt("word.delete", &[]) on:click=move |_| press("Backspace".into())>"⌫"</button> })}
                                 </div>
                             }).collect_view()
                         }}
                     </div>
                     <div class="word-options">
-                        <label class="check" title="Revealed hints must be used in later guesses (set before your first guess)">
+                        <label class="check" title=move || tt("word.hard_tip", &[])>
                             <input type="checkbox" prop:checked=move || hard.get()
                                 prop:disabled=move || data.with(|d| d.as_ref().is_some_and(|o| !o.today.guesses.is_empty()))
                                 on:change=move |e| { let v = event_target_checked(&e); hard.set(v); util::storage_set("laklak.word.hard", if v { "1" } else { "0" }); }/>
-                            "Hard mode"
+                            {move || tt("word.hard", &[])}
                         </label>
                         <label class="check">
                             <input type="checkbox" prop:checked=move || colorblind.get()
                                 on:change=move |e| { let v = event_target_checked(&e); colorblind.set(v); util::storage_set("laklak.word.colorblind", if v { "1" } else { "0" }); }/>
-                            "High-contrast colours"
+                            {move || tt("word.contrast", &[])}
                         </label>
                     </div>
                 }.into_any(),
@@ -336,10 +339,10 @@ fn WordStats(data: RwSignal<Option<Overview>>) -> impl IntoView {
             view! {
                 <div class="word-stats">
                     <div class="word-numbers">
-                        {[(st.played.to_string(), "Played"), (win.to_string(), "Win %"), (st.current_streak.to_string(), "Current streak"), (st.max_streak.to_string(), "Best streak")]
-                            .into_iter().map(|(n, l)| view! { <div><b>{n}</b><span>{l}</span></div> }).collect_view()}
+                        {[(st.played.to_string(), "word.stats.played"), (win.to_string(), "word.stats.win"), (st.current_streak.to_string(), "word.stats.streak"), (st.max_streak.to_string(), "word.stats.best")]
+                            .into_iter().map(|(n, l)| view! { <div><b>{n}</b><span>{move || tt(l, &[])}</span></div> }).collect_view()}
                     </div>
-                    <h3>"Guess distribution"</h3>
+                    <h3>{move || tt("word.stats.distribution", &[])}</h3>
                     {st.distribution.iter().enumerate().map(|(i, n)| {
                         let pct = (n * 100 / top).max(7);
                         view! {
@@ -361,11 +364,11 @@ fn WordStandings(data: RwSignal<Option<Overview>>, period: RwSignal<&'static str
     view! {
         <div class="word-standings">
             <div class="tabs">
-                {[("week", "This week"), ("month", "This month"), ("all", "All time")].into_iter().map(|(id, label)| view! {
-                    <button class:active=move || period.get() == id on:click=move |_| period.set(id)>{label}</button>
+                {["week", "month", "all"].into_iter().map(|id| view! {
+                    <button class:active=move || period.get() == id on:click=move |_| period.set(id)>{move || tt(&format!("word.period.{id}"), &[])}</button>
                 }).collect_view()}
             </div>
-            <p class="muted small">"Points: 6 for a word in one try, down to 1 in six; English and Turkish both count."</p>
+            <p class="muted small">{move || tt("word.points", &[])}</p>
             {move || {
                 let list = data.with(|d| d.as_ref().map(|o| match period.get() {
                     "month" => o.month.clone(),
@@ -373,7 +376,7 @@ fn WordStandings(data: RwSignal<Option<Overview>>, period: RwSignal<&'static str
                     _ => o.week.clone(),
                 }).unwrap_or_default());
                 if list.is_empty() {
-                    return view! { <p class="muted">"No finished games yet."</p> }.into_any();
+                    return view! { <p class="muted">{tt("word.empty", &[])}</p> }.into_any();
                 }
                 list.into_iter().enumerate().map(|(i, e)| {
                     let medal = if e.points > 0 { ["🥇", "🥈", "🥉"].get(i).copied().unwrap_or("") } else { "" };
@@ -382,7 +385,7 @@ fn WordStandings(data: RwSignal<Option<Overview>>, period: RwSignal<&'static str
                             <span class="word-rank">{if medal.is_empty() { (i + 1).to_string() } else { medal.to_string() }}</span>
                             <Avatar user=e.user_id size=28 space=space/>
                             <span class="grow ellipsis">{s.name(e.user_id, space)}</span>
-                            <span class="muted small">{format!("{}/{} won", e.won, e.played)}</span>
+                            <span class="muted small">{tt("word.won", &[("won", &e.won.to_string()), ("played", &e.played.to_string())])}</span>
                             <b class="word-points">{e.points}</b>
                         </div>
                     }

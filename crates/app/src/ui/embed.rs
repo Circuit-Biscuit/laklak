@@ -6,6 +6,7 @@ use laklak_proto::{ChannelKind, Embed, EmbedKind, Id};
 use super::Avatar;
 use super::icons::Icon;
 use crate::store::{Modal, open_channel, store};
+use crate::i18n::text as tt;
 use crate::{desktop, voice};
 
 /// Links in previews open in the browser, never inside Laklak.
@@ -113,12 +114,12 @@ pub fn EmbedView(e: Embed) -> impl IntoView {
                     <div class="embed-player">
                         {move || if playing.get() {
                             view! {
-                                <iframe src=player.clone() title="YouTube video" referrerpolicy="strict-origin-when-cross-origin"
+                                <iframe src=player.clone() title=move || tt("embed.youtube", &[]) referrerpolicy="strict-origin-when-cross-origin"
                                     allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen=true></iframe>
                             }.into_any()
                         } else {
                             view! {
-                                <button class="embed-thumb" title="Play" on:click=move |_| playing.set(true)>
+                                <button class="embed-thumb" title=move || tt("embed.play", &[]) on:click=move |_| playing.set(true)>
                                     <img src=thumb.clone() alt="" loading="lazy" referrerpolicy="no-referrer"/>
                                     <span class="embed-play" aria-hidden="true"></span>
                                 </button>
@@ -161,10 +162,10 @@ pub fn ChannelCard(channel: Id) -> impl IntoView {
         let Some(c) = s.channel(channel) else {
             return view! {
                 <div class="embed channel-card">
-                    <div class="cc-label">"Channel link"</div>
+                    <div class="cc-label">{tt("embed.channel_link", &[])}</div>
                     <div class="cc-row">
                         <span class="cc-icon"><Icon name="lock" size=22/></span>
-                        <div class="cc-text"><b>"No access"</b><span>"You can't see this channel, or it was deleted."</span></div>
+                        <div class="cc-text"><b>{tt("embed.no_access", &[])}</b><span>{tt("embed.no_access_text", &[])}</span></div>
                     </div>
                 </div>
             }
@@ -172,12 +173,12 @@ pub fn ChannelCard(channel: Id) -> impl IntoView {
         };
         let icon = super::icons::channel_icon(&c);
         let label = match (c.kind, c.channel_type) {
-            (ChannelKind::Voice, _) => "Voice channel",
-            (ChannelKind::Thread, _) => "Thread",
-            (_, laklak_proto::ChannelType::Rules) => "Rules channel",
-            (_, laklak_proto::ChannelType::Announcement) => "Announcement channel",
-            _ if c.read_only => "Announcement channel",
-            _ => "Text channel",
+            (ChannelKind::Voice, _) => tt("embed.kind.voice", &[]),
+            (ChannelKind::Thread, _) => tt("embed.kind.thread", &[]),
+            (_, laklak_proto::ChannelType::Rules) => tt("embed.kind.rules", &[]),
+            (_, laklak_proto::ChannelType::Announcement) => tt("embed.kind.announcement", &[]),
+            _ if c.read_only => tt("embed.kind.announcement", &[]),
+            _ => tt("embed.kind.text", &[]),
         };
         let icon = if c.kind == ChannelKind::Thread { "thread" } else { icon };
         let voice = c.kind == ChannelKind::Voice;
@@ -204,10 +205,10 @@ pub fn ChannelCard(channel: Id) -> impl IntoView {
                         }
                         open_channel(channel);
                     }>{move || match c.kind {
-                        ChannelKind::Voice if in_call() => "Joined",
-                        ChannelKind::Voice => "Join Voice",
-                        ChannelKind::Thread => "Open Thread",
-                        _ => "Go to Channel",
+                        ChannelKind::Voice if in_call() => tt("embed.joined", &[]),
+                        ChannelKind::Voice => tt("embed.join_voice", &[]),
+                        ChannelKind::Thread => tt("embed.open_thread", &[]),
+                        _ => tt("embed.go_channel", &[]),
                     }}</button>
                 </div>
             </div>

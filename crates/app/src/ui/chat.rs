@@ -10,7 +10,7 @@ use wasm_bindgen::closure::Closure;
 
 use super::icons::Icon;
 use super::{Avatar, call, composer, emoji, menu};
-use crate::i18n::fold;
+use crate::i18n::{fold, text as tt};
 use crate::search::{self, Chip};
 use crate::store::{Modal, PENDING_BASE, ack, jump_to, store};
 use crate::{api, markdown, util, voice};
@@ -26,9 +26,32 @@ thread_local! {
     static SEARCHED: std::cell::RefCell<Vec<String>> = Default::default();
 }
 
-/// `from` → `From`: a suggestion list's heading.
+/// `from` → "From": a suggestion list's heading, in the language shown.
 fn head(key: &str) -> String {
-    key[..1].to_uppercase() + &key[1..]
+    let k = match key {
+        "in" => "in_ch",
+        "on" => "on_date",
+        k => k,
+    };
+    tt(&format!("search.head.{k}"), &[])
+}
+
+/// A translated sentence with views (a bold name, a link) where its `{{ slot }}`s are.
+pub(super) fn rich(key: &str, mut slots: Vec<(&'static str, AnyView)>) -> AnyView {
+    let pattern = tt(key, &[]);
+    let mut out: Vec<AnyView> = vec![];
+    let mut rest = pattern.as_str();
+    while let Some(i) = rest.find("{{") {
+        out.push(rest[..i].to_string().into_any());
+        let Some(j) = rest[i..].find("}}") else { break };
+        let name = rest[i + 2..i + j].trim();
+        if let Some(p) = slots.iter().position(|(n, _)| *n == name) {
+            out.push(slots.remove(p).1);
+        }
+        rest = &rest[i + j + 2..];
+    }
+    out.push(rest.to_string().into_any());
+    out.into_iter().collect_view().into_any()
 }
 
 #[component]
@@ -56,13 +79,13 @@ fn Home() -> impl IntoView {
         v
     };
     view! {
-        <header class="chat-head"><Icon name="members"/><span class="title">"People"</span></header>
+        <header class="chat-head"><Icon name="members"/><span class="title">{move || tt("chat.people", &[])}</span></header>
         <div class="home scroll">
             <Show when=move || s.spaces.with(|v| v.is_empty())>
                 <div class="welcome">
-                    <h2>"Welcome to Laklak"</h2>
-                    <p>"Create a space for your team, or join one with an invite link."</p>
-                    <button class="btn primary" on:click=move |_| s.modal.set(Some(Modal::CreateSpace))>"Create or join a space"</button>
+                    <h2>{move || tt("chat.welcome.title", &[])}</h2>
+                    <p>{move || tt("chat.welcome.text", &[])}</p>
+                    <button class="btn primary" on:click=move |_| s.modal.set(Some(Modal::CreateSpace))>{move || tt("chat.welcome.button", &[])}</button>
                 </div>
             </Show>
             <div class="people">
@@ -76,7 +99,7 @@ fn Home() -> impl IntoView {
                                     <span class="name">{u.display_name.clone()}</span>
                                     <span class="sub">{move || s.user(id).and_then(|u| u.custom_status).unwrap_or_else(|| super::status_label(s.status(id)).to_string())}</span>
                                 </div>
-                                <button class="icon-btn" title="Message" on:click=move |e| { e.stop_propagation(); crate::store::open_dm(id); }><Icon name="send" size=18/></button>
+                                <button class="icon-btn" title=move || tt("chat.message", &[]) on:click=move |e| { e.stop_propagation(); crate::store::open_dm(id); }><Icon name="send" size=18/></button>
                             </div>
                         }
                     }
@@ -102,8 +125,8 @@ fn VoiceChannelView(channel: Id) -> impl IntoView {
                     <div class="call-idle">
                         <div class="call-idle-icon"><Icon name="speaker" size=48/></div>
                         <h2>{move || s.channel(channel).map(|c| c.name).unwrap_or_default()}</h2>
-                        <p>{if people.is_empty() { "No one is here yet.".to_string() } else { format!("{} in the channel", people.len()) }}</p>
-                        <button class="btn primary" on:click=move |_| voice::join(channel)>"Join Voice"</button>
+                        <p>{move || if people.is_empty() { tt("chat.nobody", &[]) } else { util::plural(crate::i18n::current(), "chat.in_channel", people.len(), &[]) }}</p>
+                        <button class="btn primary" on:click=move |_| voice::join(channel)>{move || tt("chat.join_voice", &[])}</button>
                     </div>
                 }.into_any()
             }}
@@ -219,7 +242,7 @@ fn ChannelHeader(channel: Id, show_chat: Option<RwSignal<bool>>) -> impl IntoVie
     view! {
         <header class="chat-head">
             <Show when=move || s.mobile.get()>
-                <button class="icon-btn back" title="Back" on:click=|_| crate::store::go_back()><Icon name="arrow-left"/></button>
+                <button class="icon-btn back" title=move || tt("chat.back", &[]) on:click=|_| crate::store::go_back()><Icon name="arrow-left"/></button>
             </Show>
             {move || view! { <span class="ch-icon"><Icon name=icon()/>{c().is_some_and(|c| c.bot_trap).then(|| view! { <i class="trap-mark">"!"</i> })}</span> }}
             <span class="title ellipsis">{move || c().map(|c| s.channel_title(&c)).unwrap_or_default()}</span>
@@ -233,20 +256,20 @@ fn ChannelHeader(channel: Id, show_chat: Option<RwSignal<bool>>) -> impl IntoVie
                 let id = c.id;
                 let closed = move || s.dm_closed_line(id).is_some();
                 view! {
-                    <button class="icon-btn" title="Start voice call" prop:disabled=closed on:click=move |_| voice::call_dm(id, false)><Icon name="phone"/></button>
-                    <button class="icon-btn" title="Start video call" prop:disabled=closed on:click=move |_| voice::call_dm(id, true)><Icon name="video"/></button>
+                    <button class="icon-btn" title=move || tt("chat.voice_call", &[]) prop:disabled=closed on:click=move |_| voice::call_dm(id, false)><Icon name="phone"/></button>
+                    <button class="icon-btn" title=move || tt("chat.video_call", &[]) prop:disabled=closed on:click=move |_| voice::call_dm(id, true)><Icon name="video"/></button>
                 }
             })}
             {show_chat.map(|sc| view! {
-                <button class="icon-btn" class:on=move || sc.get() title="Show chat" on:click=move |_| sc.update(|v| *v = !*v)><Icon name="send"/></button>
+                <button class="icon-btn" class:on=move || sc.get() title=move || tt("chat.show_chat", &[]) on:click=move |_| sc.update(|v| *v = !*v)><Icon name="send"/></button>
             })}
             <Show when=move || c().is_some_and(|c| c.kind == ChannelKind::Text && c.space_id.is_some())>
-                <button class="icon-btn" title="Threads" on:click=move |_| s.modal.set(Some(Modal::Threads(channel)))><Icon name="thread"/></button>
+                <button class="icon-btn" title=move || tt("chat.threads", &[]) on:click=move |_| s.modal.set(Some(Modal::Threads(channel)))><Icon name="thread"/></button>
             </Show>
             <button class="icon-btn" title="Daily Word" on:click=move |_| s.modal.set(Some(Modal::WordGame(c().and_then(|c| c.space_id))))><Icon name="grid"/></button>
-            <button class="icon-btn" title="Pinned messages (Ctrl+P)" on:click=move |_| s.modal.set(Some(Modal::Pins(channel)))><Icon name="pin"/></button>
+            <button class="icon-btn" title=move || tt("chat.pins", &[]) on:click=move |_| s.modal.set(Some(Modal::Pins(channel)))><Icon name="pin"/></button>
             <Show when=move || c().is_some_and(|c| c.space_id.is_some() || c.kind == ChannelKind::GroupDm)>
-                <button class="icon-btn" class:on=move || s.settings.with(|st| st.show_members) title="Member list"
+                <button class="icon-btn" class:on=move || s.settings.with(|st| st.show_members) title=move || tt("chat.members", &[])
                     on:click=move |_| if s.mobile.get_untracked() {
                         crate::store::push_layer();
                         s.pane.set(crate::store::Pane::Members);
@@ -265,11 +288,11 @@ fn ChannelHeader(channel: Id, show_chat: Option<RwSignal<bool>>) -> impl IntoVie
                         let key = c.key;
                         view! {
                             <span class="chip"><span class="chip-key">{format!("{key}:")}</span>{c.label}
-                                <button class="chip-x" title="Remove" on:click=move |_| chips.update(|v| v.retain(|x| x.key != key))>"×"</button>
+                                <button class="chip-x" title=move || tt("chat.remove", &[]) on:click=move |_| chips.update(|v| v.retain(|x| x.key != key))>"×"</button>
                             </span>
                         }
                     }).collect_view()}
-                    <input id="search-input" node_ref=input placeholder="Search" prop:value=move || query.get()
+                    <input id="search-input" node_ref=input placeholder=move || tt("search.placeholder", &[]) prop:value=move || query.get()
                         on:input=move |e| {
                             let v = event_target_value(&e);
                             // `has:image ` / `pinned:yes ` / `on:2026-11-28 `: a chip straight away.
@@ -299,7 +322,7 @@ fn ChannelHeader(channel: Id, show_chat: Option<RwSignal<bool>>) -> impl IntoVie
                 {move || open.get().then(|| match filter.get() {
                     Some((key @ ("before" | "after" | "on"), _)) => view! {
                         <div class="autocomplete">
-                            <div class="ac-head">{head(key)}</div>
+                            <div class="ac-head">{move || head(key)}</div>
                             <input type="date" class="wide-input" on:change=move |e| {
                                 let d = event_target_value(&e);
                                 if search::parse_day(&d).is_some() { take(Chip { key, label: d.clone(), value: d }) }
@@ -308,7 +331,7 @@ fn ChannelHeader(channel: Id, show_chat: Option<RwSignal<bool>>) -> impl IntoVie
                     }.into_any(),
                     Some((key, _)) => (!sugg.with(Vec::is_empty)).then(|| view! {
                         <div class="autocomplete">
-                            <div class="ac-head">{head(key)}</div>
+                            <div class="ac-head">{move || head(key)}</div>
                             {sugg.get().into_iter().enumerate().map(|(i, (chip, user, detail))| view! {
                                 <div class="ac-item" on:mousedown=move |e| { e.prevent_default(); take(chip.clone()); }>
                                     {user.map(|u| view! { <Avatar user=u size=24 space=c().and_then(|c| c.space_id)/> })}
@@ -321,7 +344,7 @@ fn ChannelHeader(channel: Id, show_chat: Option<RwSignal<bool>>) -> impl IntoVie
                     }).into_any(),
                     None => query.with(|q| q.trim().is_empty()).then(|| view! {
                         <div class="autocomplete">
-                            <div class="ac-head">"Filter by"</div>
+                            <div class="ac-head">{move || tt("search.filter_by", &[])}</div>
                             {search::FILTERS.into_iter().zip(["members", "hash", "file", "at", "grid", "pin"]).map(|((key, hint), icon)| view! {
                                 <div class="ac-item" on:mousedown=move |e| {
                                     e.prevent_default();
@@ -329,11 +352,11 @@ fn ChannelHeader(channel: Id, show_chat: Option<RwSignal<bool>>) -> impl IntoVie
                                 }>
                                     <Icon name=icon size=16/>
                                     <b class="ac-label">{key}</b>
-                                    <span class="ac-detail">{hint}</span>
+                                    <span class="ac-detail">{move || tt(hint, &[])}</span>
                                 </div>
                             }).collect_view()}
                             <div class="menu-sep"></div>
-                            <div class="search-hint">"Put words in \"quotes\" for an exact phrase. "<b>"-word"</b>" leaves a word out."</div>
+                            <div class="search-hint">{move || tt("search.exact", &[])}" "{move || tt("search.exclude", &[])}</div>
                         </div>
                     }).into_any(),
                 })}
@@ -541,12 +564,12 @@ pub fn ChatPane(channel: Id) -> impl IntoView {
             <Show when=move || { !at_bottom.get() && unread_count() > 0 }>
                 <div class="new-bar">
                     <span>{move || format!("{} — ", util::plural(crate::i18n::current(), "plural.new_messages", unread_count(), &[]))}</span>
-                    <button on:click=move |_| ack(channel, None)>"Mark as read"</button>
+                    <button on:click=move |_| ack(channel, None)>{move || tt("chat.mark_read", &[])}</button>
                 </div>
             </Show>
             {move || s.channel(channel).filter(|c| c.bot_trap).map(|_| {
                 let sp = space.and_then(|sp| s.space(sp)).map(|sp| sp.name).unwrap_or_default();
-                view! { <div class="trap-banner"><Icon name="warn"/><span><b>"Don't post here."</b><br/>{format!("This channel catches spam bots. Posting gets you banned from {sp}.")}</span></div> }
+                view! { <div class="trap-banner"><Icon name="warn"/><span><b>{move || tt("chat.trap.title", &[])}</b><br/>{move || tt("chat.trap.text", &[("space", sp.as_str())])}</span></div> }
             })}
             <div class="messages scroll" node_ref=list_ref on:scroll=on_scroll>
                 <For each=move || rows.get() key=|r| r.key() let:row>
@@ -554,22 +577,22 @@ pub fn ChatPane(channel: Id) -> impl IntoView {
                         Row::Start => view! { <ChannelStart channel=channel/> }.into_any(),
                         Row::Loading => view! { <div class="loading-more"><div class="spinner"></div></div> }.into_any(),
                         Row::Day(t) => view! { <div class="day-divider"><span>{move || util::day_label(t)}</span></div> }.into_any(),
-                        Row::New => view! { <div class="new-divider"><span>"NEW"</span></div> }.into_any(),
+                        Row::New => view! { <div class="new-divider"><span>{move || crate::i18n::upper(&tt("chat.new", &[]), crate::i18n::current())}</span></div> }.into_any(),
                         Row::Msg { m, head } => view! { <MessageItem m=m head=head space=space/> }.into_any(),
                     }}
                 </For>
                 <div class="messages-end"></div>
             </div>
             <Show when=move || !at_bottom.get() || s.logs.with(|l| l.get(&channel).is_some_and(|l| l.more_after))>
-                <button class="jump-present" on:click=jump_present>"Jump to present" <Icon name="arrow-down" size=16/></button>
+                <button class="jump-present" on:click=jump_present>{move || tt("chat.jump_present", &[])}<Icon name="arrow-down" size=16/></button>
             </Show>
             <composer::Composer channel=channel uploads=uploads/>
             <Show when=move || drag_over.get()>
                 <div class="drop-overlay">
                     <div class="drop-card">
                         <Icon name="upload" size=48/>
-                        <div class="drop-title">{move || format!("Upload to {}", s.channel(channel).map(|c| s.channel_title(&c)).unwrap_or_default())}</div>
-                        <div class="drop-sub">{move || if s.nextcloud_session.get() { "Files are saved to your Nextcloud and shared by link." } else { "Drop files to attach them." }}</div>
+                        <div class="drop-title">{move || tt("chat.drop.title", &[("name", &s.channel(channel).map(|c| s.channel_title(&c)).unwrap_or_default())])}</div>
+                        <div class="drop-sub">{move || tt(if s.nextcloud_session.get() { "chat.drop.nextcloud" } else { "chat.drop.attach" }, &[])}</div>
                     </div>
                 </div>
             </Show>
@@ -581,29 +604,28 @@ pub fn ChatPane(channel: Id) -> impl IntoView {
 fn ChannelStart(channel: Id) -> impl IntoView {
     let s = store();
     let c = s.channel(channel);
-    let (title, sub) = match &c {
-        Some(c) if c.kind.is_dm() => (
-            s.channel_title(c),
-            format!("This is the beginning of your direct message history with {}.", s.channel_title(c)),
-        ),
+    let c2 = c.clone();
+    // (title, subtitle); a Memo so it follows a language switch.
+    let texts = Memo::new(move |_| match &c2 {
+        Some(c) if c.kind.is_dm() => (s.channel_title(c), tt("chat.start.dm", &[("name", &s.channel_title(c))])),
         Some(c) if c.kind == ChannelKind::Thread => {
             let by = c.thread.as_ref().map(|t| s.name(t.owner_id, c.space_id)).unwrap_or_default();
-            (c.name.clone(), format!("Started by {by}."))
+            (c.name.clone(), tt("chat.start.thread_by", &[("name", &by)]))
         }
-        Some(c) if c.bot_trap => (format!("Welcome to #{}!", c.name), "No messages. That's how it should look.".to_string()),
-        Some(c) => (format!("Welcome to #{}!", c.name), format!("This is the start of the #{} channel.", c.name)),
+        Some(c) if c.bot_trap => (tt("chat.start.welcome", &[("name", &c.name)]), tt("chat.start.trap", &[])),
+        Some(c) => (tt("chat.start.welcome", &[("name", &c.name)]), tt("chat.start.channel", &[("name", &c.name)])),
         None => (String::new(), String::new()),
-    };
+    });
     if let Some(c) = c.as_ref().filter(|c| c.kind == ChannelKind::Thread) {
         let starter = c.thread.as_ref().map(|t| t.starter_id);
         let parent = c.parent_id;
         return view! {
             <div class="channel-start thread-start">
                 <div class="start-icon"><Icon name="thread" size=36/></div>
-                <h1>{title}</h1>
-                <p>{sub}" "
+                <h1>{move || texts.get().0}</h1>
+                <p>{move || texts.get().1}" "
                     {starter.zip(parent).map(|(m, p)| view! {
-                        <a href="#" on:click=move |e| { e.prevent_default(); jump_to(p, m); }>"Jump to the original message"</a>
+                        <a href="#" on:click=move |e| { e.prevent_default(); jump_to(p, m); }>{move || tt("chat.start.jump", &[])}</a>
                     })}
                 </p>
             </div>
@@ -617,8 +639,8 @@ fn ChannelStart(channel: Id) -> impl IntoView {
                 Some(u) => view! { <Avatar user=u size=80/> }.into_any(),
                 None => view! { <div class="start-icon"><Icon name="hash" size=40/></div> }.into_any(),
             }}
-            <h1>{title}</h1>
-            <p>{sub}</p>
+            <h1>{move || texts.get().0}</h1>
+            <p>{move || texts.get().1}</p>
         </div>
     }
     .into_any()
@@ -639,8 +661,8 @@ fn ThreadCard(t: ThreadPreview, space: Option<Id>) -> impl IntoView {
         <div class="thread-card" on:click=move |e| { e.stop_propagation(); crate::store::open_channel(id); }>
             <div class="thread-card-top">
                 <span class="thread-name">{t.name.clone()}</span>
-                <span class="thread-count">{format!("{} ›", util::plural(crate::i18n::current(), "plural.thread_messages", n as usize, &[]))}</span>
-                {t.archived.then(|| view! { <span class="muted small">"archived"</span> })}
+                <span class="thread-count">{move || format!("{} ›", util::plural(crate::i18n::current(), "plural.thread_messages", n as usize, &[]))}</span>
+                {t.archived.then(|| view! { <span class="muted small">{move || tt("chat.thread.archived", &[])}</span> })}
             </div>
             {move || last.and_then(|l| s.message(id, l)).map(|m| {
                 let author = m.author_id;
@@ -652,7 +674,7 @@ fn ThreadCard(t: ThreadPreview, space: Option<Id>) -> impl IntoView {
                     </div>
                 }
             })}
-            {(n == 0).then(|| view! { <div class="thread-last muted">"No replies yet. Be the first."</div> })}
+            {(n == 0).then(|| view! { <div class="thread-last muted">{move || tt("chat.thread.no_replies", &[])}</div> })}
         </div>
     }
 }
@@ -672,7 +694,7 @@ fn ThreadPanel(thread: Id) -> impl IntoView {
                     crate::store::apply(Event::ChannelUpdate(ch));
                     if a {
                         s.thread.set(None);
-                        s.toast("Thread archived. Find it again under Threads in the channel header.", false);
+                        s.toast(tt("chat.thread.archived_toast", &[]), false);
                     }
                 }
                 Err(e) => s.error(e),
@@ -686,14 +708,14 @@ fn ThreadPanel(thread: Id) -> impl IntoView {
                 <span class="title ellipsis">{move || c().map(|c| c.name).unwrap_or_default()}</span>
                 <span class="spacer"></span>
                 <Show when=can_manage>
-                    <button class="icon-btn" title=move || if archived() { "Unarchive thread" } else { "Archive thread" }
+                    <button class="icon-btn" title=move || tt(if archived() { "chat.thread.unarchive" } else { "chat.thread.archive" }, &[])
                         on:click=move |_| set_archived(!archived())><Icon name="archive"/></button>
                 </Show>
-                <button class="icon-btn" title="More" on:click=move |e| s.open_menu(&e, menu::channel_menu(thread))><Icon name="more"/></button>
-                <button class="icon-btn" title="Close thread" on:click=move |_| if s.mobile.get_untracked() { crate::store::go_back() } else { s.thread.set(None) }><Icon name="x"/></button>
+                <button class="icon-btn" title=move || tt("chat.more", &[]) on:click=move |e| s.open_menu(&e, menu::channel_menu(thread))><Icon name="more"/></button>
+                <button class="icon-btn" title=move || tt("chat.thread.close", &[]) on:click=move |_| if s.mobile.get_untracked() { crate::store::go_back() } else { s.thread.set(None) }><Icon name="x"/></button>
             </header>
             <Show when=archived>
-                <div class="banner archived">"This thread is archived. Sending a message brings it back."</div>
+                <div class="banner archived">{move || tt("chat.thread.banner", &[])}</div>
             </Show>
             <ChatPane channel=thread/>
         </aside>
@@ -713,8 +735,8 @@ pub fn MessageItem(m: Message, head: bool, space: Option<Id>) -> impl IntoView {
         <Show when=folded fallback=move || view! { <MessageInner m=m.clone() head=head space=space/> }>
             <div class="message blocked-message">
                 <div class="msg-gutter"></div>
-                <div class="msg-body muted small">"A message from someone you blocked. "
-                    <a href="#" on:click=move |e| { e.prevent_default(); opened.set(true); }>"Show"</a>
+                <div class="msg-body muted small">{move || tt("chat.blocked", &[])}" "
+                    <a href="#" on:click=move |e| { e.prevent_default(); opened.set(true); }>{move || tt("chat.show", &[])}</a>
                 </div>
             </div>
         </Show>
@@ -788,7 +810,7 @@ fn MessageInner(m: Message, head: bool, space: Option<Id>) -> impl IntoView {
                     view! {
                         <div class="msg-content" class:jumbo=jumbo>
                             {(!content.is_empty() && !bare_link && !(bare_media && s.settings.with(|st| st.embeds))).then(|| markdown::render(&content, space))}
-                            {edited_at.map(|t| view! { <span class="edited" title=move || util::long_time(t)>"(edited)"</span> })}
+                            {edited_at.map(|t| view! { <span class="edited" title=move || util::long_time(t)>{move || tt("chat.edited", &[])}</span> })}
                         </div>
                     }.into_any()
                 }}
@@ -809,10 +831,10 @@ fn MessageInner(m: Message, head: bool, space: Option<Id>) -> impl IntoView {
                     let n2 = nonce.clone();
                     view! {
                         <div class="failed-line">
-                            "Message failed to send. "
-                            <a href="#" on:click=move |e| { e.prevent_default(); crate::store::retry(channel, n1.clone()); }>"Retry"</a>
+                            {move || tt("chat.failed.text", &[])}" "
+                            <a href="#" on:click=move |e| { e.prevent_default(); crate::store::retry(channel, n1.clone()); }>{move || tt("chat.failed.retry", &[])}</a>
                             " · "
-                            <a href="#" on:click=move |e| { e.prevent_default(); crate::store::discard_failed(channel, n2.clone()); }>"Delete"</a>
+                            <a href="#" on:click=move |e| { e.prevent_default(); crate::store::discard_failed(channel, n2.clone()); }>{move || tt("chat.failed.delete", &[])}</a>
                         </div>
                     }
                 })}
@@ -831,14 +853,15 @@ fn SystemMessage(m: Message, space: Option<Id>) -> impl IntoView {
     let created = m.created_at;
     let name = move || s.name(author, space);
     let (icon, text): (&'static str, AnyView) = match m.kind {
-        MessageKind::MemberJoin => ("user-plus", view! { <span><b class="author" on:click=move |e| s.open_profile(&e, author)>{name}</b>" joined the space. Say hi!"</span> }.into_any()),
+        MessageKind::MemberJoin => ("user-plus", view! { <span>{move || rich("chat.sys.join", vec![("name", view! { <b class="author" on:click=move |e| s.open_profile(&e, author)>{name}</b> }.into_any())])}</span> }.into_any()),
         MessageKind::Pin => {
             let target = m.reply.as_ref().map(|r| r.id);
             ("pin", view! {
-                <span><b class="author">{name}</b>" pinned "
-                    <a href="#" on:click=move |e| { e.prevent_default(); if let Some(t) = target { jump_to(channel, t); } }>"a message"</a>
-                    " to this channel. "
-                    <a href="#" on:click=move |e| { e.prevent_default(); s.modal.set(Some(Modal::Pins(channel))); }>"See all pinned messages."</a>
+                <span>{move || rich("chat.sys.pin", vec![
+                        ("name", view! { <b class="author">{name}</b> }.into_any()),
+                        ("message", view! { <a href="#" on:click=move |e| { e.prevent_default(); if let Some(t) = target { jump_to(channel, t); } }>{tt("chat.sys.pin_message", &[])}</a> }.into_any()),
+                    ])}" "
+                    <a href="#" on:click=move |e| { e.prevent_default(); s.modal.set(Some(Modal::Pins(channel))); }>{move || tt("chat.sys.see_pins", &[])}</a>
                 </span>
             }.into_any())
         }
@@ -847,16 +870,21 @@ fn SystemMessage(m: Message, space: Option<Id>) -> impl IntoView {
             let tname = m.content.clone();
             ("thread", view! {
                 <span>
-                    <b class="author" on:click=move |e| s.open_profile(&e, author)>{name}</b>" started a thread: "<b>{tname}</b>". "
-                    <a href="#" on:click=move |e| { e.prevent_default(); s.modal.set(Some(Modal::Threads(channel))); }>"See all threads."</a>
+                    {move || rich("chat.sys.thread", vec![
+                        ("name", view! { <b class="author" on:click=move |e| s.open_profile(&e, author)>{name}</b> }.into_any()),
+                        ("thread", view! { <b>{tname.clone()}</b> }.into_any()),
+                    ])}" "
+                    <a href="#" on:click=move |e| { e.prevent_default(); s.modal.set(Some(Modal::Threads(channel))); }>{move || tt("chat.sys.see_threads", &[])}</a>
                     {thread.map(|t| view! { <ThreadCard t=t space=space/> })}
                 </span>
             }.into_any())
         }
         _ => {
             let secs: u64 = m.content.parse().unwrap_or(0);
-            let tail = if secs > 0 { format!(" started a call that lasted {}.", duration(secs)) } else { " started a call.".to_string() };
-            ("phone", view! { <span><b class="author">{name}</b>{tail}</span> }.into_any())
+            ("phone", view! { <span>{move || {
+                let who = view! { <b class="author">{name}</b> }.into_any();
+                if secs > 0 { rich("chat.sys.call_lasted", vec![("name", who), ("duration", duration(secs).into_any())]) } else { rich("chat.sys.call", vec![("name", who)]) }
+            }}</span> }.into_any())
         }
     };
     let id = m.id;
@@ -864,13 +892,13 @@ fn SystemMessage(m: Message, space: Option<Id>) -> impl IntoView {
         && (author == s.me_id() || (space.is_some() && s.can_in(channel, perm::MANAGE_MESSAGES)));
     view! {
         <div id=format!("msg-{}", m.id) class="message system head" on:contextmenu=move |e| if deletable {
-            s.open_menu(&e, vec![Some(crate::store::MenuItem::new("Delete Note", move || crate::store::delete_with_confirm(channel, id)).danger())]);
+            s.open_menu(&e, vec![Some(crate::store::MenuItem::new(tt("chat.note_delete", &[]), move || crate::store::delete_with_confirm(channel, id)).danger())]);
         }>
             <div class="msg-gutter"><span class="sys-icon"><Icon name=icon size=18/></span></div>
             <div class="msg-body">{text}<span class="msg-time" title=move || util::long_time(created)>{move || util::timestamp(created)}</span></div>
             {deletable.then(|| view! {
                 <div class="toolbar" on:click=|e| e.stop_propagation()>
-                    <button title="Delete note" aria-label="Delete note" on:click=move |_| crate::store::delete_with_confirm(channel, id)><Icon name="trash" size=18/></button>
+                    <button title=move || tt("chat.note_delete", &[]) aria-label=move || tt("chat.note_delete", &[]) on:click=move |_| crate::store::delete_with_confirm(channel, id)><Icon name="trash" size=18/></button>
                 </div>
             })}
         </div>
@@ -879,9 +907,9 @@ fn SystemMessage(m: Message, space: Option<Id>) -> impl IntoView {
 
 fn duration(secs: u64) -> String {
     match secs {
-        0..60 => "a few seconds".into(),
+        0..60 => tt("chat.duration.few", &[]),
         60..3600 => util::plural(crate::i18n::current(), "plural.minutes", (secs / 60) as usize, &[]),
-        _ => format!("{}h {}m", secs / 3600, (secs % 3600) / 60),
+        _ => tt("chat.duration.hm", &[("h", &(secs / 3600).to_string()), ("m", &((secs % 3600) / 60).to_string())]),
     }
 }
 
@@ -890,12 +918,15 @@ fn ReplyBar(r: ReplyPreview, channel: Id, space: Option<Id>) -> impl IntoView {
     let s = store();
     let target = r.id;
     let author = r.author_id;
-    let snippet = if r.deleted {
-        "Original message was deleted".to_string()
-    } else if r.content.is_empty() && r.has_attachments {
-        "Click to see attachment".to_string()
-    } else {
-        markdown::plain(&r.content, &|id| s.name(id, space))
+    let (deleted, content, has_att) = (r.deleted, r.content.clone(), r.has_attachments);
+    let snippet = move || {
+        if deleted {
+            tt("chat.reply.deleted", &[])
+        } else if content.is_empty() && has_att {
+            tt("chat.reply.attachment", &[])
+        } else {
+            markdown::plain(&content, &|id| s.name(id, space))
+        }
     };
     view! {
         <div class="reply-bar" on:click=move |e| { e.stop_propagation(); if !r.deleted { jump_to(channel, target); } }>
@@ -939,8 +970,10 @@ fn InlineEditor(channel: Id, id: Id, content: String) -> impl IntoView {
                     if e.key() == "Escape" { e.stop_propagation(); s.editing.set(None); }
                     if e.key() == "Enter" && !e.shift_key() { e.prevent_default(); save(); }
                 }></textarea>
-            <div class="editor-hint">"escape to " <a href="#" on:click=move |e| { e.prevent_default(); s.editing.set(None); }>"cancel"</a>
-                " • enter to " <a href="#" on:click=move |e| { e.prevent_default(); save(); }>"save"</a></div>
+            <div class="editor-hint">{move || rich("chat.editor.hint", vec![
+                ("cancel", view! { <a href="#" on:click=move |e| { e.prevent_default(); s.editing.set(None); }>{tt("chat.editor.cancel", &[])}</a> }.into_any()),
+                ("save", view! { <a href="#" on:click=move |e| { e.prevent_default(); save(); }>{tt("chat.editor.save", &[])}</a> }.into_any()),
+            ])}</div>
         </div>
     }
 }
@@ -970,7 +1003,7 @@ fn AttachmentView(a: Attachment) -> impl IntoView {
                 }>{a.filename.clone()}</a>
                 <span class="sub">{let size = a.size; move || util::file_size(size)}
                     {a.link.clone().map(|l| view! {
-                        " · " <a href=l.clone() on:click=move |e| { e.prevent_default(); crate::desktop::open_url(&l); }>"Open in Nextcloud"</a>
+                        " · " <a href=l.clone() on:click=move |e| { e.prevent_default(); crate::desktop::open_url(&l); }>{move || tt("chat.open_nextcloud", &[])}</a>
                     })}
                 </span>
                 {audio.then(|| view! { <audio src=url.clone() controls=true preload="none"></audio> })}
@@ -1002,7 +1035,15 @@ fn Reactions(m: Message, space: Option<Id>) -> impl IntoView {
                 let mine = r.users.contains(&me);
                 let names: Vec<String> = r.users.iter().take(6).map(|&u| s.name(u, space)).collect();
                 let more = r.users.len().saturating_sub(6);
-                let title = format!("{}{} reacted with {}", names.join(", "), if more > 0 { format!(" and {more} more") } else { String::new() }, r.emoji);
+                let emo = r.emoji.clone();
+                let title = move || {
+                    let n = names.join(", ");
+                    if more > 0 {
+                        tt("chat.react.title_more", &[("names", &n), ("more", &more.to_string()), ("emoji", &emo)])
+                    } else {
+                        tt("chat.react.title", &[("names", &n), ("emoji", &emo)])
+                    }
+                };
                 let emoji = r.emoji.clone();
                 view! {
                     <button class="reaction" class:me=mine title=title on:click=move |e| {
@@ -1013,7 +1054,7 @@ fn Reactions(m: Message, space: Option<Id>) -> impl IntoView {
                     </button>
                 }
             }).collect_view()}
-            <button class="reaction add" title="Add reaction" on:click=move |e| {
+            <button class="reaction add" title=move || tt("chat.react.add", &[]) on:click=move |e| {
                 e.stop_propagation();
                 emoji::open_picker(&e, move |em: String| crate::store::toggle_reaction(channel, id, em));
             }><Icon name="smile" size=16/></button>
@@ -1037,31 +1078,32 @@ fn Toolbar(channel: Id, id: Id, mine: bool, space: Option<Id>) -> impl IntoView 
             <For each=quick key=|e| e.clone() let:em>
                 {
                     let e2 = em.clone();
-                    view! { <button class="tb-emoji" title=format!("React with {em}") on:click=move |_| crate::store::toggle_reaction(channel, id, e2.clone())>{em.clone()}</button> }
+                    let e3 = em.clone();
+                    view! { <button class="tb-emoji" title=move || tt("chat.react.with", &[("emoji", &e3)]) on:click=move |_| crate::store::toggle_reaction(channel, id, e2.clone())>{em.clone()}</button> }
                 }
             </For>
-            <button title="Add reaction" on:click=move |e| {
+            <button title=move || tt("chat.react.add", &[]) on:click=move |e| {
                 emoji::open_picker(&e, move |em: String| crate::store::toggle_reaction(channel, id, em));
             }><Icon name="smile" size=18/></button>
             <Show when=move || !s.shift.get()>
-                <button title="Reply" on:click=move |_| {
+                <button title=move || tt("chat.tool.reply", &[]) on:click=move |_| {
                     s.reply_to.set(Some(id));
                     util::focus(&format!("composer-{channel}"));
                 }><Icon name="reply" size=18/></button>
-                {mine.then(|| view! { <button title="Edit" on:click=move |_| s.editing.set(Some(id))><Icon name="edit" size=18/></button> })}
+                {mine.then(|| view! { <button title=move || tt("chat.tool.edit", &[]) on:click=move |_| s.editing.set(Some(id))><Icon name="edit" size=18/></button> })}
                 <Show when=can_thread>
-                    <button title="Create Thread" on:click=move |_| s.modal.set(Some(Modal::CreateThread { channel, message: Some(id) }))><Icon name="thread" size=18/></button>
+                    <button title=move || tt("chat.tool.thread", &[]) on:click=move |_| s.modal.set(Some(Modal::CreateThread { channel, message: Some(id) }))><Icon name="thread" size=18/></button>
                 </Show>
             </Show>
             <Show when=move || s.shift.get()>
                 {can_pin.then(|| view! {
-                    <button title="Pin" on:click=move |_| crate::store::set_pinned(channel, id, !s.message(channel, id).is_some_and(|m| m.pinned))><Icon name="pin" size=18/></button>
+                    <button title=move || tt("chat.tool.pin", &[]) on:click=move |_| crate::store::set_pinned(channel, id, !s.message(channel, id).is_some_and(|m| m.pinned))><Icon name="pin" size=18/></button>
                 })}
                 {(mine || can_delete).then(|| view! {
-                    <button class="danger" title="Delete (no confirmation while Shift is held)" on:click=move |_| crate::store::delete_message(channel, id)><Icon name="trash" size=18/></button>
+                    <button class="danger" title=move || tt("chat.tool.delete", &[]) on:click=move |_| crate::store::delete_message(channel, id)><Icon name="trash" size=18/></button>
                 })}
             </Show>
-            <button title="More" on:click=move |e| {
+            <button title=move || tt("chat.more", &[]) on:click=move |e| {
                 if let Some(m) = s.message(channel, id) { s.open_menu(&e, menu::message_menu(&m)); }
             }><Icon name="more" size=18/></button>
         </div>
@@ -1082,7 +1124,7 @@ fn SearchPanel() -> impl IntoView {
         <aside class="search-panel">
             <header>
                 <span>{move || s.search.get().map(|(q, r)| util::plural(crate::i18n::current(), "plural.results", r.total as usize, &[("query", &q)])).unwrap_or_default()}</span>
-                <button class="icon-btn" title="Close" on:click=move |_| if s.mobile.get_untracked() { crate::store::go_back() } else { s.search.set(None) }><Icon name="x" size=18/></button>
+                <button class="icon-btn" title=move || tt("chat.close", &[]) on:click=move |_| if s.mobile.get_untracked() { crate::store::go_back() } else { s.search.set(None) }><Icon name="x" size=18/></button>
             </header>
             <div class="scroll search-results" node_ref=results>
                 {move || s.search.get().map(|(_, r)| r.messages.into_iter().map(|m| {
@@ -1098,7 +1140,7 @@ fn SearchPanel() -> impl IntoView {
                     }
                 }).collect_view())}
                 <Show when=move || s.search.with(|r| r.as_ref().is_some_and(|(_, r)| r.messages.is_empty()))>
-                    <div class="empty-hint">"Nothing found. Try fewer or different words."</div>
+                    <div class="empty-hint">{move || tt("chat.search_empty", &[])}</div>
                 </Show>
             </div>
         </aside>

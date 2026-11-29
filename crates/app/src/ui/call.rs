@@ -10,6 +10,7 @@ use laklak_proto::{Id, VoiceState};
 use super::Avatar;
 use super::icons::Icon;
 use crate::store::{StreamPrefs, store};
+use crate::i18n::text as tt;
 use crate::{util, voice};
 
 #[derive(Clone, PartialEq)]
@@ -103,29 +104,29 @@ pub fn CallView(channel: Id) -> impl IntoView {
                 </div>
             </div>
             <div class="call-controls">
-                <button class="round" class:off=move || s.call.with(|c| c.muted) title="Mute (Ctrl+Shift+M)" on:click=|_| voice::toggle_mute()>
+                <button class="round" class:off=move || s.call.with(|c| c.muted) title=move || tt("call.mute", &[]) on:click=|_| voice::toggle_mute()>
                     {move || view! { <Icon name=if s.call.with(|c| c.muted) { "mic-off" } else { "mic" }/> }}
                 </button>
-                <button class="round" class:off=move || s.call.with(|c| c.deafened) title="Deafen (Ctrl+Shift+D)" on:click=|_| voice::toggle_deafen()>
+                <button class="round" class:off=move || s.call.with(|c| c.deafened) title=move || tt("call.deafen", &[]) on:click=|_| voice::toggle_deafen()>
                     {move || view! { <Icon name=if s.call.with(|c| c.deafened) { "headphones-off" } else { "headphones" }/> }}
                 </button>
-                <button class="round" class:on=move || s.call.with(|c| c.video) title="Camera" on:click=|_| voice::toggle_camera()><Icon name="video"/></button>
+                <button class="round" class:on=move || s.call.with(|c| c.video) title=move || tt("call.camera", &[]) on:click=|_| voice::toggle_camera()><Icon name="video"/></button>
                 <super::share::ShareButton class="round" size=20/>
-                <button class="round danger" title="Leave call" on:click=|_| voice::leave()><Icon name="hangup"/></button>
-                <button class="round ghost" title=move || if theater.get() { "Exit fill window (Esc)" } else { "Fill window" }
+                <button class="round danger" title=move || tt("call.leave", &[]) on:click=|_| voice::leave()><Icon name="hangup"/></button>
+                <button class="round ghost" title=move || tt(if theater.get() { "call.theater_exit" } else { "call.theater" }, &[])
                     on:click=move |_| theater.update(|t| *t = !*t)>
                     {move || view! { <Icon name=if theater.get() { "shrink" } else { "expand" }/> }}
                 </button>
-                <button class="round ghost" title=move || if full.get() { "Exit full screen" } else { "Full screen" } on:click=fullscreen>
+                <button class="round ghost" title=move || tt(if full.get() { "call.full_exit" } else { "call.full" }, &[]) on:click=fullscreen>
                     {move || view! { <Icon name=if full.get() { "minimize" } else { "maximize" }/> }}
                 </button>
             </div>
             <Show when=move || s.call.with(|c| c.connecting)>
-                <div class="call-connecting"><div class="spinner"></div>"Connecting…"</div>
+                <div class="call-connecting"><div class="spinner"></div>{move || tt("call.connecting", &[])}</div>
             </Show>
             <Show when=move || store().prefs.with(|p| p.push_to_talk)>
                 <div class="ptt-hint" class:live=move || s.call.with(|c| c.ptt_down)>
-                    {move || if s.call.with(|c| c.ptt_down) { "Talking".to_string() } else { format!("Push to talk: hold {}", store().prefs.with(|p| p.ptt_key.clone())) }}
+                    {move || if s.call.with(|c| c.ptt_down) { tt("call.ptt_talking", &[]) } else { tt("call.ptt_hint", &[("key", &store().prefs.with(|p| p.ptt_key.clone()))]) }}
                 </div>
             </Show>
         </div>
@@ -180,7 +181,7 @@ fn TileView(t: Tile, big: bool) -> impl IntoView {
     };
     view! {
         <div class="tile" class:big=big class:speaking=speaking class:screen=kind == "screen" class:mirror=user == me && kind == "cam"
-            on:click=toggle_focus title="Click to focus"
+            on:click=toggle_focus title=move || tt("call.click_focus", &[])
             on:contextmenu=move |e| if user != me { super::volume::open_user_menu(&e, user, s.nav.get_untracked().space) }
             on:mouseenter=move |_| hovered.set(true) on:mouseleave=move |_| hovered.set(false)>
             <Show when=move || hovered.get() && info.with(|i| i.as_ref().is_some_and(|i| i.height > 0))>
@@ -190,10 +191,10 @@ fn TileView(t: Tile, big: bool) -> impl IntoView {
                 let (k, k2) = (src_key.clone(), src_key.clone());
                 let picked = Memo::new(move |_| s.call.with(|c| c.layers.get(&k).cloned().unwrap_or_else(|| "auto".into())));
                 view! {
-                    <select class="tile-quality" title="Quality you receive" on:click=|e| e.stop_propagation()
+                    <select class="tile-quality" title=move || tt("call.quality_title", &[]) on:click=|e| e.stop_propagation()
                         on:change=move |e| voice::set_layer(&k2, &event_target_value(&e))>
-                        {QUALITIES.iter().map(|&(v, label)| view! {
-                            <option value=v prop:selected=move || picked.get() == v>{label}</option>
+                        {QUALITIES.iter().map(|&v| view! {
+                            <option value=v prop:selected=move || picked.get() == v>{move || quality_label(v)}</option>
                         }).collect_view()}
                     </select>
                 }
@@ -204,7 +205,7 @@ fn TileView(t: Tile, big: bool) -> impl IntoView {
             <Show when=move || remote_screen && !carded() && s.call.with(|c| c.focus.as_deref() == Some(&kf2))>
                 <div class="tile-unwatch">
                     <Show when=voice::can_pop_out>
-                        <button class="btn" title="Keep watching in a small window" on:click=move |e| {
+                        <button class="btn" title=move || tt("call.pop_out_tip", &[]) on:click=move |e| {
                             e.stop_propagation();
                             // The button only shows on the focused tile, so focus is this tile's key.
                             let (Some(el), Some(key)) = (video.get_untracked(), s.call.with_untracked(|c| c.focus.clone())) else { return };
@@ -213,18 +214,18 @@ fn TileView(t: Tile, big: bool) -> impl IntoView {
                                     s.call.update(|c| c.popped = Some(key));
                                 }
                             });
-                        }><Icon name="pop-out" size=16/>" Pop out"</button>
+                        }><Icon name="pop-out" size=16/>" "{move || tt("call.pop_out", &[])}</button>
                     </Show>
-                    <button class="btn" on:click=move |e| { e.stop_propagation(); voice::set_watch(user, false); s.call.update(|c| c.focus = None); }>"Stop watching"</button>
+                    <button class="btn" on:click=move |e| { e.stop_propagation(); voice::set_watch(user, false); s.call.update(|c| c.focus = None); }>{move || tt("call.stop_watching", &[])}</button>
                 </div>
             </Show>
             <Show when=move || popped()>
                 <div class="watch-card popped">
                     <div class="watch-bg"><Avatar user=user size=240 space=s.nav.get_untracked().space/></div>
                     <div class="watch-body">
-                        <div class="watch-name">"Watching in a floating window"</div>
-                        <button class="btn primary" on:click=|e| { e.stop_propagation(); voice::pop_in(); }>"Bring back"</button>
-                        <button class="btn" on:click=move |e| { e.stop_propagation(); voice::set_watch(user, false); s.call.update(|c| c.focus = None); }>"Stop watching"</button>
+                        <div class="watch-name">{move || tt("call.floating", &[])}</div>
+                        <button class="btn primary" on:click=|e| { e.stop_propagation(); voice::pop_in(); }>{move || tt("call.bring_back", &[])}</button>
+                        <button class="btn" on:click=move |e| { e.stop_propagation(); voice::set_watch(user, false); s.call.update(|c| c.focus = None); }>{move || tt("call.stop_watching", &[])}</button>
                     </div>
                 </div>
             </Show>
@@ -232,14 +233,14 @@ fn TileView(t: Tile, big: bool) -> impl IntoView {
                 <div class="watch-card">
                     <div class="watch-bg"><Avatar user=user size=240 space=s.nav.get_untracked().space/></div>
                     <div class="watch-body">
-                        <div class="watch-name">{move || s.name(user, s.nav.get().space)}" "<span class="live">"LIVE"</span></div>
+                        <div class="watch-name">{move || s.name(user, s.nav.get().space)}" "<span class="live">{move || live_tag()}</span></div>
                         <button class="btn primary" on:click={
                             let kf = kf.clone();
                             move |e| { e.stop_propagation(); voice::set_watch(user, true); s.call.update(|c| c.focus = Some(kf.clone())); }
-                        }>"Watch stream"</button>
+                        }>{move || tt("call.watch_stream", &[])}</button>
                         {move || {
                             let n = s.call.with(|c| c.channel).map_or(0, |ch| voice::watchers(ch, user));
-                            (n > 0).then(|| view! { <div class="muted small">{format!("{n} watching")}</div> })
+                            (n > 0).then(|| view! { <div class="muted small">{move || tt("call.watching", &[("n", &n.to_string())])}</div> })
                         }}
                     </div>
                 </div>
@@ -251,7 +252,7 @@ fn TileView(t: Tile, big: bool) -> impl IntoView {
                 {t.muted.then(|| view! { <Icon name="mic-off" size=14/> })}
                 <span>{move || s.name(user, s.nav.get().space)}</span>
                 {(user != me).then(|| view! { <super::quality::TileBadge user=user/> })}
-                {(kind == "screen").then(|| view! { <span class="live" class:hidden=carded>"LIVE"</span> })}
+                {(kind == "screen").then(|| view! { <span class="live" class:hidden=carded>{move || live_tag()}</span> })}
             </div>
         </div>
     }
@@ -259,7 +260,21 @@ fn TileView(t: Tile, big: bool) -> impl IntoView {
 
 /// What you can pick to receive of someone's camera or screen: simulcast layers (glue.js `LAYERS`). Auto goes by
 /// what your connection carries.
-const QUALITIES: [(&str, &str); 4] = [("auto", "Auto"), ("h", "Source"), ("m", "720p"), ("l", "360p")];
+const QUALITIES: [&str; 4] = ["auto", "h", "m", "l"];
+
+fn quality_label(v: &str) -> String {
+    match v {
+        "auto" => tt("call.quality.auto", &[]),
+        "h" => tt("call.quality.source", &[]),
+        "m" => "720p".into(),
+        _ => "360p".into(),
+    }
+}
+
+/// The "LIVE" badge.
+fn live_tag() -> String {
+    crate::i18n::upper(&tt("call.live", &[]), crate::i18n::current())
+}
 
 fn rate(kbps: u32) -> String {
     if kbps >= 1000 { format!("{:.1} Mbit/s", f64::from(kbps) / 1000.0) } else { format!("{kbps} kbit/s") }
@@ -296,7 +311,9 @@ pub(super) const PRESETS: [(&str, &str, u32, u32, bool); 3] = [
     ("Smooth gaming", "720p at 60 fps. Games and videos.", 720, 60, true),
     ("Low bandwidth", "720p at 30 fps. When your upload is slow.", 720, 30, false),
 ];
-const HEIGHTS: [(u32, &str); 5] = [(480, "480p"), (720, "720p"), (1080, "1080p"), (1440, "1440p"), (0, "Source")];
+/// The locale key of each preset's name and description (`call.preset.<key>.name` / `.what`), in `PRESETS` order.
+pub(super) const PRESET_KEYS: [&str; 3] = ["text", "gaming", "low"];
+const HEIGHTS: [u32; 5] = [480, 720, 1080, 1440, 0];
 const RATES: [u32; 4] = [5, 15, 30, 60];
 
 /// Screen share quality, like Discord's Go Live window, but every setting can change while you're live (no
@@ -326,88 +343,84 @@ pub fn GoLive() -> impl IntoView {
     }
     let close = move || s.modal.set(None);
     let held_back = move || stats.get().and_then(|st| match st.limit.as_str() {
-        "bandwidth" => Some("Held back by bitrate: your upload speed or the bitrate setting. Raise the bitrate, or lower the resolution or frame rate."),
-        "cpu" => Some("Held back by this computer: it can't encode that much. Try a lower resolution or frame rate."),
-        "other" => Some("Held back by the browser."),
+        "bandwidth" => Some(tt("call.held.bandwidth", &[])),
+        "cpu" => Some(tt("call.held.cpu", &[])),
+        "other" => Some(tt("call.held.other", &[])),
         _ => None,
     });
     view! {
-        <h2>{move || if live() { "Stream settings" } else { "Share your screen" }}</h2>
-        <p class="modal-text">{move || if live() {
-            "Changes apply right away; you don't have to pick the window again."
-        } else {
-            "Pick how it should look, then choose the screen or window to share."
-        }}</p>
+        <h2>{move || tt(if live() { "call.golive.stream_settings" } else { "call.golive.share_screen" }, &[])}</h2>
+        <p class="modal-text">{move || tt(if live() { "call.golive.note_live" } else { "call.golive.note" }, &[])}</p>
         <div class="choice-row golive-presets">
-            {PRESETS.iter().map(|&(name, what, h, fps, motion)| view! {
+            {PRESETS.iter().zip(PRESET_KEYS).map(|(&(_, _, h, fps, motion), key)| view! {
                 <button class="choice" class:active=move || { let x = p(); x.height == h && x.fps == fps && x.motion == motion && x.kbps == 0 }
                     on:click=move |_| update(Box::new(move |x| { x.height = h; x.fps = fps; x.motion = motion; x.kbps = 0; }))>
-                    <b>{name}</b><span class="muted small">{what}</span>
+                    <b>{move || tt(&format!("call.preset.{key}.name"), &[])}</b><span class="muted small">{move || tt(&format!("call.preset.{key}.what"), &[])}</span>
                 </button>
             }).collect_view()}
         </div>
         <div class="golive-grid">
-            <span class="golive-label">"Resolution"</span>
+            <span class="golive-label">{move || tt("call.golive.resolution", &[])}</span>
             <div class="seg">
-                {HEIGHTS.iter().map(|&(h, label)| {
+                {HEIGHTS.iter().map(|&h| {
                     let too_big = h != 0 && h > screen_h;
                     view! {
                         <button class:active=move || p().height == h prop:disabled=too_big
-                            title=if too_big { "Bigger than your screen" } else { "" }
-                            on:click=move |_| update(Box::new(move |x| x.height = h))>{label}</button>
+                            title=move || if too_big { tt("call.golive.too_big", &[]) } else { String::new() }
+                            on:click=move |_| update(Box::new(move |x| x.height = h))>{move || if h == 0 { tt("call.quality.source", &[]) } else { format!("{h}p") }}</button>
                     }
                 }).collect_view()}
             </div>
-            <span class="golive-label">"Frame rate"</span>
+            <span class="golive-label">{move || tt("call.golive.frame_rate", &[])}</span>
             <div class="seg">
                 {RATES.iter().map(|&f| view! {
                     <button class:active=move || p().fps == f on:click=move |_| update(Box::new(move |x| x.fps = f))>{format!("{f} fps")}</button>
                 }).collect_view()}
             </div>
-            <span class="golive-label">"Bitrate"</span>
+            <span class="golive-label">{move || tt("call.golive.bitrate", &[])}</span>
             <div class="slider-row">
                 <input type="range" min="0" max="20000" step="500" prop:value=move || p().kbps.to_string()
                     on:input=move |e| { let v = event_target_value(&e).parse().unwrap_or(0); update(Box::new(move |x| x.kbps = v)) }/>
                 <span class="slider-value wide">{move || {
                     let x = p();
-                    if x.kbps == 0 { format!("Auto · {}", rate(auto_kbps(x.height, x.fps))) } else { rate(x.kbps) }
+                    if x.kbps == 0 { tt("call.golive.auto_rate", &[("rate", &rate(auto_kbps(x.height, x.fps)))]) } else { rate(x.kbps) }
                 }}</span>
             </div>
-            <span class="golive-label">"When it can't keep up"</span>
+            <span class="golive-label">{move || tt("call.golive.cant_keep_up", &[])}</span>
             <div class="seg">
                 <button class:active=move || !p().motion on:click=move |_| update(Box::new(|x| x.motion = false))
-                    title="Fewer frames, every one sharp: text stays readable">"Keep it sharp"</button>
+                    title=move || tt("call.golive.sharp_tip", &[])>{move || tt("call.golive.sharp", &[])}</button>
                 <button class:active=move || p().motion on:click=move |_| update(Box::new(|x| x.motion = true))
-                    title="Lower resolution, frames keep coming: motion stays fluid">"Keep it smooth"</button>
+                    title=move || tt("call.golive.smooth_tip", &[])>{move || tt("call.golive.smooth", &[])}</button>
             </div>
         </div>
         <label class="check"><input type="checkbox" prop:checked=move || p().audio
             on:change=move |e| { let v = event_target_checked(&e); update(Box::new(move |x| x.audio = v)) }/>
-            {move || if live() { "Share audio (turns on and off right away)" } else { "Share audio: the sound of the screen or window, where your system allows it" }}</label>
+            {move || tt(if live() { "call.golive.audio_live" } else { "call.golive.audio" }, &[])}</label>
         {move || {
             voice::tracks_version().get();
             (live() && p().audio && !voice::has("local:screen_audio")).then(|| view! {
-                <p class="muted small">"This share started without sound. "
-                    <button class="btn link" on:click=|_| voice::share_screen(true)>"Share again with sound"</button></p>
+                <p class="muted small">{move || tt("call.golive.no_sound", &[])}" "
+                    <button class="btn link" on:click=|_| voice::share_screen(true)>{move || tt("call.golive.share_again", &[])}</button></p>
             })
         }}
         <Show when=live>
             <div class="golive-stats">
-                <b>"Live now"</b>
-                <span>{move || stats.get().filter(|st| st.height > 0).map(|st| format!("Sending {}", stats_line(&st))).unwrap_or_else(|| "Measuring…".into())}</span>
+                <b>{move || tt("call.golive.live_now", &[])}</b>
+                <span>{move || stats.get().filter(|st| st.height > 0).map(|st| tt("call.golive.sending", &[("stats", &stats_line(&st))])).unwrap_or_else(|| tt("call.golive.measuring", &[]))}</span>
                 {move || held_back().map(|t| view! { <span class="warn">{t}</span> })}
             </div>
         </Show>
         <div class="modal-foot">
             {move || if live() {
                 view! {
-                    <button class="btn danger-link" on:click=move |_| { close(); voice::toggle_screen(); }>"Stop sharing"</button>
-                    <button class="btn primary" on:click=move |_| close()>"Done"</button>
+                    <button class="btn danger-link" on:click=move |_| { close(); voice::toggle_screen(); }>{move || tt("call.golive.stop", &[])}</button>
+                    <button class="btn primary" on:click=move |_| close()>{move || tt("call.golive.done", &[])}</button>
                 }.into_any()
             } else {
                 view! {
-                    <button class="btn" on:click=move |_| close()>"Cancel"</button>
-                    <button class="btn primary" on:click=move |_| { close(); voice::toggle_screen(); }><Icon name="screen" size=18/>" Go Live"</button>
+                    <button class="btn" on:click=move |_| close()>{move || tt("call.golive.cancel", &[])}</button>
+                    <button class="btn primary" on:click=move |_| { close(); voice::toggle_screen(); }><Icon name="screen" size=18/>" "{move || tt("call.golive.go_live", &[])}</button>
                 }.into_any()
             }}
         </div>

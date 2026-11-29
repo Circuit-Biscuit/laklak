@@ -240,7 +240,7 @@ pub fn init() {
                 "failed" => {
                     // Network changed or the server restarted: reconnect the call by itself.
                     if s.call.with_untracked(|c| c.channel.is_some()) {
-                        s.toast("Call connection lost — reconnecting…", true);
+                        s.toast(crate::i18n::text("voice.lost", &[]), true);
                         rejoin();
                     }
                 }
@@ -347,14 +347,14 @@ fn connect(channel: Id, announce: bool) {
                 set_timeout(
                     move || {
                         if s.call.with_untracked(|c| c.channel == Some(channel) && c.connecting) {
-                            s.toast("Can't reach the call server's media port (UDP). Check the firewall.", true);
+                            s.toast(crate::i18n::text("voice.udp", &[]), true);
                         }
                     },
                     std::time::Duration::from_secs(15),
                 );
             }
             Err(e) => {
-                let msg = e.dyn_ref::<js_sys::Error>().map(|e| String::from(e.message())).unwrap_or_else(|| "Could not join the call".into());
+                let msg = e.dyn_ref::<js_sys::Error>().map(|e| String::from(e.message())).unwrap_or_else(|| crate::i18n::text("voice.join_failed", &[]));
                 s.toast(msg, true);
                 s.call.update(|c| {
                     c.channel = None;
@@ -487,8 +487,8 @@ pub fn state_changed(old: Option<VoiceState>, new: &VoiceState) {
                 set_watch(user, true);
             }
             if st.stream_alerts {
-                let text = format!("{} started streaming · in {}", s.name(user, None), s.channel(channel).map(|c| s.channel_title(&c)).unwrap_or_default());
-                s.toast_with(text.clone(), false, "Watch", move || watch(channel, user, "screen"));
+                let text = crate::i18n::text("notify.stream", &[("name", &s.name(user, None)), ("channel", &s.channel(channel).map(|c| s.channel_title(&c)).unwrap_or_default())]);
+                s.toast_with(text.clone(), false, crate::i18n::text("voice.watch", &[]), move || watch(channel, user, "screen"));
                 if !s.focused.get_untracked() {
                     crate::desktop::notify(&text, "", Some(channel));
                 }
@@ -545,7 +545,7 @@ pub fn toggle_camera() {
                 s.call.update(|c| c.video = v.as_bool().unwrap_or(false));
                 push_state();
             }
-            Err(_) => s.toast("Couldn't start the camera. Is it in use or blocked?", true),
+            Err(_) => s.toast(crate::i18n::text("voice.camera_failed", &[]), true),
         }
     });
 }
@@ -605,7 +605,7 @@ pub fn apply_devices() {
     spawn_local(async move {
         js_set_devices(&p.input, &p.output, noise_mode(&p)).await;
         if js_set_camera_device(&p.camera).await.is_err() {
-            s.toast("Couldn't switch to that camera. Is another app using it?", true);
+            s.toast(crate::i18n::text("voice.camera_switch_failed", &[]), true);
         }
     });
 }

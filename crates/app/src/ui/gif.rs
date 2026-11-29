@@ -13,6 +13,7 @@ use leptos::task::spawn_local;
 use serde::Deserialize;
 
 use super::icons::Icon;
+use crate::i18n::text as tt;
 use crate::store::{Gif, store};
 use crate::util;
 
@@ -299,7 +300,7 @@ fn GifPicker(p: Picker) -> impl IntoView {
         view! {
             <div class="gif-item" style:aspect-ratio=format!("{} / {}", g.width, g.height) on:click=move |_| pick(g1.clone())>
                 <img src=g.preview.clone() alt="" loading="lazy" referrerpolicy="no-referrer"/>
-                <button class="gif-star" class:on=move || is_fav(&url) title="Favorite"
+                <button class="gif-star" class:on=move || is_fav(&url) title=move || tt("gif.favorite", &[])
                     on:click=move |e| { e.stop_propagation(); toggle_fav(g2.clone()); }>
                     <Icon name="star" size=18/>
                 </button>
@@ -311,16 +312,16 @@ fn GifPicker(p: Picker) -> impl IntoView {
             return None;
         }
         Some(match view.get() {
-            _ if failed.get() => "Couldn't reach KLIPY. Try again in a moment.".to_string(),
-            View::Favorites => "Star a GIF to keep it here.".to_string(),
-            View::Search => format!("No GIFs found for “{}”.", query.get().trim()),
+            _ if failed.get() => tt("gif.failed", &[]),
+            View::Favorites => tt("gif.fav_empty", &[]),
+            View::Search => tt("gif.empty_search", &[("query", query.get().trim())]),
             _ => String::new(),
         })
     };
     let title = move || match view.get() {
-        View::Trending => "Trending GIFs",
-        View::Favorites => "Favorites",
-        _ => "",
+        View::Trending => tt("gif.trending", &[]),
+        View::Favorites => tt("gif.favorites", &[]),
+        _ => String::new(),
     };
 
     view! {
@@ -328,10 +329,10 @@ fn GifPicker(p: Picker) -> impl IntoView {
         <div class="picker gif-picker" style:left=format!("{}px", p.x) style:top=format!("{}px", p.y) on:click=|e| e.stop_propagation()>
             <div class="gif-head">
                 <Show when=move || view.get() != View::Home>
-                    <button class="icon-btn" title="Back" on:click=move |_| go(View::Home, String::new())><Icon name="arrow-left" size=18/></button>
+                    <button class="icon-btn" title=move || tt("gif.back", &[]) on:click=move |_| go(View::Home, String::new())><Icon name="arrow-left" size=18/></button>
                 </Show>
                 <Show when=move || !title().is_empty() fallback=move || view! {
-                    <input class="picker-search" placeholder="Search KLIPY" autofocus=true
+                    <input class="picker-search" placeholder=move || tt("gif.search", &[]) autofocus=true
                         prop:value=move || query.get()
                         on:input=move |e| {
                             let q = event_target_value(&e);
@@ -348,10 +349,10 @@ fn GifPicker(p: Picker) -> impl IntoView {
                     <div class="gif-tiles">
                         <button class="gif-tile" on:click=move |_| go(View::Favorites, String::new())>
                             {move || s.settings.with(|st| st.fav_gifs.first().map(|f| f.preview.clone())).map(|src| view! { <img src=src alt="" referrerpolicy="no-referrer"/> })}
-                            <span><Icon name="star" size=16/>"Favorites"</span>
+                            <span><Icon name="star" size=16/>{move || tt("gif.favorites", &[])}</span>
                         </button>
                         <button class="gif-tile trending" on:click=move |_| go(View::Trending, String::new())>
-                            <span><Icon name="trending" size=16/>"Trending GIFs"</span>
+                            <span><Icon name="trending" size=16/>{move || tt("gif.trending", &[])}</span>
                         </button>
                         <For each=move || cats.get() key=|c| c.query.clone() let:c>
                             {
@@ -373,7 +374,7 @@ fn GifPicker(p: Picker) -> impl IntoView {
                         </div>
                     })}
                 </div>
-                {move || loading.get().then(|| view! { <div class="gif-note">"Loading…"</div> })}
+                {move || loading.get().then(|| view! { <div class="gif-note">{move || tt("gif.loading", &[])}</div> })}
                 {move || empty().filter(|t| !t.is_empty()).map(|t| view! { <div class="gif-note">{t}</div> })}
             </div>
         </div>
