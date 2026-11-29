@@ -25,6 +25,8 @@ pub enum Sound {
     /// Someone in your call started / stopped sharing their screen.
     StreamStart,
     StreamStop,
+    /// Someone started watching your screen share.
+    Watching,
 }
 
 /// Message sounds to pick from in Settings › Notifications: (id, label).
@@ -45,6 +47,7 @@ pub fn play(s: Sound, enabled: bool) {
         Sound::Preset => "preset",
         Sound::StreamStart => "stream-start",
         Sound::StreamStop => "stream-stop",
+        Sound::Watching => "watching",
     };
     js_play(name);
 }
