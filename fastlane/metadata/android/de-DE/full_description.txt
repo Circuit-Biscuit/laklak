@@ -1,0 +1,32 @@
+Laklak ist ein Team-Chat, der sich sofort anfühlt: Spaces mit Text- und Sprachkanälen, Threads, Direktnachrichten und Anrufe, auf einem Server, den du selbst kontrollierst. Der Name ist Programm: „Laklak“ heißt auf Türkisch Geplauder.
+
+Nachrichten erscheinen in dem Moment, in dem du auf Senden drückst, und werden auch bei wackeliger Verbindung nie doppelt gepostet. Anrufe laufen über Laklaks eigenen Medienserver und bleiben deshalb auch mit mehr als ein paar Leuten flüssig.
+
+CHAT
+• Spaces mit Text-, Sprach- und Ankündigungskanälen in einklappbaren Kategorien
+• Direktnachrichten und Gruppennachrichten, mit integrierten Anrufen
+• Threads für Nebengespräche, von jeder Nachricht aus startbar
+• Antworten, Reaktionen, Bearbeiten und Anheften
+• @Erwähnungen, #Kanal-Links, Markdown, Spoiler und Codeblöcke
+• Ungelesen-Markierungen und Erwähnungszähler, die auf all deinen Geräten synchron bleiben
+• Volltextsuche, Dateien und Bilder, Linkvorschauen und eine GIF-Auswahl
+
+SPRACHE UND VIDEO
+• Spring in einen Sprachkanal oder ruf jemanden direkt aus einer Direktnachricht an
+• Kamera, Bildschirmübertragung, Stummschalten und Taubschalten, Sprechanzeigen
+• Wähle für jede Kamera und jeden Bildschirm-Stream selbst die Empfangsqualität
+• Rauschunterdrückung, Echounterdrückung und automatische Verstärkung
+
+DEIN SERVER, DEINE DATEN
+• Laklak ist freie Open-Source-Software (AGPL-3.0). Der Server besteht aus einem Programm und einem Datenordner.
+• Funktioniert mit Nextcloud: Melde dich mit deinem Nextcloud-Konto an, deine Dateien bleiben in deiner eigenen Cloud.
+• Kein Nextcloud? Laklak hat eigene Konten: Dein Team schickt dir einen Einladungslink.
+
+UND MEHR
+• Wort des Tages: ein Fünf-Buchstaben-Wortspiel auf Englisch oder Türkisch, mit Team-Rangliste
+• Helle, dunkle und farbige Themes, Akzentfarben, Textgröße und kompakter Modus
+• Rollen und Berechtigungen, private Kanäle, Einladungen mit Ablaufdatum
+
+Keine Werbung. Kein Tracking. Deine Nachrichten bleiben auf dem Server, den du wählst.
+
+Um Laklak zu nutzen, brauchst du die Adresse eines Laklak-Servers, zum Beispiel von deinem Team. Du willst deinen eigenen betreiben? Alles, was du dafür brauchst, findest du unter github.com/Circuit-Biscuit/laklak
