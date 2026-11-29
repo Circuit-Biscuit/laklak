@@ -5,7 +5,7 @@ use leptos::task::spawn_local;
 use laklak_proto::*;
 
 use super::icons::Icon;
-use super::{Avatar, menu, status_label};
+use super::{Avatar, status_label};
 use crate::store::{Modal, open_dm, store};
 use crate::{api, util};
 
@@ -76,7 +76,7 @@ fn MemberRow(user: Id, space: Option<Id>) -> impl IntoView {
     view! {
         <div class="member" class:offline=move || s.status(user) == Status::Offline
             on:click=move |e| s.open_profile(&e, user)
-            on:contextmenu=move |e| s.open_menu(&e, menu::user_menu(user, space))>
+            on:contextmenu=move |e| super::volume::open_user_menu(&e, user, space)>
             <Avatar user=user size=32 status=true/>
             <div class="member-text">
                 <span class="name ellipsis" style:color=color>

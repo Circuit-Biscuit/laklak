@@ -1353,3 +1353,9 @@ html.pip .call-focus .tile > :not(video) { display: none; }
 .share-head { display: flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; }
 .share-head b { color: var(--strong); font-size: 14px; }
 .pm-note { padding: 0 8px 6px; margin: 0; }
+
+.menu .pm-head { padding: 6px 8px 2px; }
+.menu .slider-row { gap: 8px; padding: 2px 8px; }
+.menu .slider-value { width: 44px; }
+.vol-scale { display: flex; justify-content: space-between; padding: 0 8px; margin: -2px 0 4px; font-size: 11px; color: var(--muted); }
+.menu-item .icon { margin-right: 8px; vertical-align: -4px; }

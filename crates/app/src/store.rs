@@ -346,6 +346,8 @@ pub struct Menu {
     pub y: i32,
     /// `None` entries draw a separator.
     pub items: Vec<Option<MenuItem>>,
+    /// The person this menu is about, for the call controls above the items.
+    pub head: Option<Id>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -799,7 +801,7 @@ impl Store {
         ev.prevent_default();
         ev.stop_propagation();
         self.popout.set(None);
-        self.menu.set(Some(Menu { x: ev.client_x(), y: ev.client_y(), items }));
+        self.menu.set(Some(Menu { x: ev.client_x(), y: ev.client_y(), items, head: None }));
     }
 
     pub fn open_profile(&self, ev: &web_sys::MouseEvent, user: Id) {

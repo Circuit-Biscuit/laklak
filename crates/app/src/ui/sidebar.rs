@@ -225,7 +225,7 @@ fn SpaceChannels(space: Id) -> impl IntoView {
             let el: web_sys::Element = event_target(&e);
             let r = el.get_bounding_client_rect();
             e.stop_propagation();
-            s.menu.set(Some(crate::store::Menu { x: r.left() as i32 + 8, y: r.bottom() as i32 + 4, items: menu::space_menu(space) }));
+            s.menu.set(Some(crate::store::Menu { x: r.left() as i32 + 8, y: r.bottom() as i32 + 4, items: menu::space_menu(space), head: None }));
         }>
             <span class="ellipsis">{name}</span>
             <Icon name="chevron" size=18/>
@@ -344,12 +344,12 @@ pub fn VoiceMembers(channel: Id) -> impl IntoView {
     let s = store();
     view! {
         <div class="voice-members">
-            <For each=move || s.voice_in(channel) key=|v: &VoiceState| (v.user_id, v.muted, v.deafened, v.video, v.screen) let:v>
+            <For each=move || s.voice_in(channel) key=move |v: &VoiceState| (v.user_id, v.muted, v.deafened, v.video, v.screen, v.server_muted, s.settings.with(|st| st.local_mutes.contains(&v.user_id))) let:v>
                 {
                     let u = v.user_id;
                     view! {
                         <div class="voice-member" on:click=move |e| s.open_profile(&e, u)
-                            on:contextmenu=move |e| s.open_menu(&e, menu::user_menu(u, s.nav.get_untracked().space))>
+                            on:contextmenu=move |e| super::volume::open_user_menu(&e, u, s.nav.get_untracked().space)>
                             <Avatar user=u size=24 ring=true/>
                             <span class="ellipsis" class:speaking=move || s.call.with(|c| c.speaking.contains(&u))>{move || s.name(u, s.nav.get().space)}</span>
                             // Click to watch: the badge turns into "WATCH" under the pointer.
@@ -363,7 +363,9 @@ pub fn VoiceMembers(channel: Id) -> impl IntoView {
                                     <Icon name="video" size=14/>
                                 </button>
                             })}
-                            {(v.muted && !v.deafened).then(|| view! { <span class="vm-icon"><Icon name="mic-off" size=14/></span> })}
+                            {s.settings.with(|st| st.local_mutes.contains(&u)).then(|| view! { <span class="vm-icon" title="Muted for you"><Icon name="speaker-off" size=14/></span> })}
+                            {v.server_muted.then(|| view! { <span class="vm-icon" title="Muted for everyone"><Icon name="mic-off" size=14/></span> })}
+                            {(v.muted && !v.deafened && !v.server_muted).then(|| view! { <span class="vm-icon"><Icon name="mic-off" size=14/></span> })}
                             {v.deafened.then(|| view! { <span class="vm-icon"><Icon name="headphones-off" size=14/></span> })}
                         </div>
                     }

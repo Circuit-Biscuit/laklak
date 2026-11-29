@@ -18,6 +18,7 @@ mod rail;
 mod settings;
 mod share;
 mod sidebar;
+mod volume;
 mod word;
 
 use leptos::ev;
