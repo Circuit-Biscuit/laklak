@@ -8,6 +8,7 @@
 - **Privacy & safety** in Settings: choose who can message you (people in your spaces, or nobody) and who can call you (same as messages, or nobody), and whether others see you typing. Chats you already have stay open. The Blocked list moved here from My account.
 - **Quiet a big space:** right-click a space › Privacy in This Space to stop DMs and calls from its members, unless you share another space with them.
 - **A profile per space:** right-click a space › Edit Space Profile to give yourself a different picture and About me there, next to the nickname and status you could already set, with a preview. Only people in that space see them; Reset to main profile goes back to your usual ones.
+- **Search filters you can type:** from:, in:, has: (image, file, link, video), mentions:, before: / after: / on: a date, and pinned:. Each turns into a chip, with people and channels suggested as you type. Put words in "quotes" for an exact phrase, -word leaves a word out, and the words you looked for are highlighted in the results.
 
 ### For people who run or build Laklak
 

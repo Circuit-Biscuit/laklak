@@ -1389,6 +1389,7 @@ async fn search_filters() {
     assert_eq!(ids("q=map%20-pool").await.1, [m4, m3, m1]);
     assert_eq!(ids("q=%22map%20pool%22").await.1, [m2]);
     assert_eq!(ids(&format!("q=map&channel_id={other}")).await.1, [m3]);
+    assert_eq!(ids(&format!("q=&channel_id={other}")).await.1, [m3]);
     assert_eq!(ids(&format!("q=map&since={}", id_time(m3))).await.1, [m4, m3]);
     assert_eq!(ids(&format!("q=map&until={}", id_time(m3))).await.1, [m2, m1]);
     assert_eq!(ids("q=-pool").await.0, StatusCode::BAD_REQUEST);

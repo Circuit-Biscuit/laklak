@@ -10,8 +10,25 @@ use wasm_bindgen::closure::Closure;
 
 use super::icons::Icon;
 use super::{Avatar, call, composer, emoji, menu};
+use crate::search::{self, Chip};
 use crate::store::{Modal, PENDING_BASE, ack, jump_to, store};
 use crate::{api, markdown, util, voice};
+
+#[wasm_bindgen::prelude::wasm_bindgen(module = "/glue.js")]
+extern "C" {
+    #[wasm_bindgen(js_name = highlightWords)]
+    fn highlight_words(root: Option<web_sys::Element>, words: Vec<String>);
+}
+
+thread_local! {
+    /// The words of the last search, for `SearchPanel` to highlight.
+    static SEARCHED: std::cell::RefCell<Vec<String>> = Default::default();
+}
+
+/// `from` → `From`: a suggestion list's heading.
+fn head(key: &str) -> String {
+    key[..1].to_uppercase() + &key[1..]
+}
 
 #[component]
 pub fn MainView() -> impl IntoView {
@@ -121,30 +138,82 @@ fn ChannelHeader(channel: Id, show_chat: Option<RwSignal<bool>>) -> impl IntoVie
     let s = store();
     let c = move || s.channel(channel);
     let query = RwSignal::new(String::new());
+    let chips = RwSignal::new(Vec::<Chip>::new());
+    let open = RwSignal::new(false);
+    let input = NodeRef::<html::Input>::new();
+    // A chip replaces one with the same key; the filter word leaves the text.
+    let take = move |c: Chip| {
+        chips.update(|v| {
+            v.retain(|x| x.key != c.key);
+            v.push(c);
+        });
+        query.update(|q| q.truncate(q.trim_end_matches(|c: char| !c.is_whitespace()).len()));
+        if let Some(i) = input.get_untracked() {
+            let _ = i.focus();
+        }
+    };
     let run_search = move || {
+        if let Some(c) = query.with_untracked(|q| q.rsplit(char::is_whitespace).next().and_then(search::typed_chip)) {
+            take(c);
+        }
         let q = query.get_untracked();
-        if q.trim().is_empty() {
+        let text = q.trim();
+        let cs = chips.get_untracked();
+        if text.is_empty() && cs.is_empty() {
             s.search.set(None);
             return;
         }
         let Some(ch) = c() else { return };
-        let mut url = format!("/api/search?q={}&limit=50", api::enc(q.trim()));
+        let mut url = format!("/api/search?q={}&limit=50", api::enc(text));
         match ch.space_id {
             Some(sp) => url.push_str(&format!("&space_id={sp}")),
             None => url.push_str(&format!("&channel_id={}", ch.id)),
         }
+        url.push_str(&search::params(&cs, |y, m, d| js_sys::Date::new_with_year_month_day(y as u32, m as i32 - 1, d as i32).get_time() as i64));
+        let title = cs.iter().map(|c| format!("{}:{}", c.key, c.label)).chain((!text.is_empty()).then(|| text.to_string())).collect::<Vec<_>>().join(" ");
+        let words: Vec<String> = search_terms(text).into_iter().filter(|t| !t.not).map(|t| t.text).collect();
         spawn_local(async move {
             match api::get::<SearchResult>(&url).await {
                 Ok(r) => {
                     if s.search.with_untracked(|x| x.is_none()) {
                         crate::store::push_layer();
                     }
-                    s.search.set(Some((q, r)));
+                    SEARCHED.set(words);
+                    s.search.set(Some((title, r)));
                 }
                 Err(e) => s.error(e),
             }
         });
     };
+    // The filter word being typed (`from:gr`), and the chips it could become.
+    let filter = Memo::new(move |_| query.with(|q| q.rsplit(char::is_whitespace).next().and_then(search::split_filter).map(|(k, v)| (k, v.to_lowercase()))));
+    let sugg = Memo::new(move |_| {
+        let (Some((key, x)), Some(ch)) = (filter.get(), c()) else { return vec![] };
+        let chip = |label: String, value: String| Chip { key, label, value };
+        match key {
+            "from" | "mentions" => {
+                let ids = match ch.space_id {
+                    Some(sp) => s.space(sp).map(|sp| sp.members.iter().map(|m| m.user_id).collect()).unwrap_or_default(),
+                    None => ch.recipients.clone(),
+                };
+                ids.into_iter()
+                    .filter_map(|id| {
+                        let u = s.user(id)?;
+                        let name = s.name(id, ch.space_id);
+                        (name.to_lowercase().contains(&x) || u.username.to_lowercase().contains(&x)).then(|| (chip(name, id.to_string()), Some(id), u.username))
+                    })
+                    .take(8)
+                    .collect()
+            }
+            "in" => ch.space_id.and_then(|sp| s.space(sp)).map(|sp| {
+                sp.channels.iter().filter(|c| c.kind == ChannelKind::Text && c.name.to_lowercase().contains(&x))
+                    .map(|c| (chip(format!("#{}", c.name), c.id.to_string()), None, String::new())).collect()
+            }).unwrap_or_default(),
+            "has" => search::HAS.iter().filter(|h| h.starts_with(&x)).map(|h| (chip(h.to_string(), h.to_string()), None, String::new())).collect(),
+            "pinned" if "yes".starts_with(&x) => vec![(chip("yes".into(), "true".into()), None, String::new())],
+            _ => vec![],
+        }
+    });
     let icon = move || match c() {
         Some(c) if c.kind == ChannelKind::Voice => "speaker",
         Some(c) if c.kind.is_dm() => "at",
@@ -192,14 +261,89 @@ fn ChannelHeader(channel: Id, show_chat: Option<RwSignal<bool>>) -> impl IntoVie
                         s.update_settings(|st| st.show_members = !st.show_members)
                     }><Icon name="members"/></button>
             </Show>
-            <div class="search-box">
-                <input id="search-input" placeholder="Search" prop:value=move || query.get()
-                    on:input=move |e| query.set(event_target_value(&e))
-                    on:keydown=move |e| {
-                        if e.key() == "Enter" { run_search(); }
-                        if e.key() == "Escape" { query.set(String::new()); s.search.set(None); }
-                    }/>
+            <div class="search-box" on:focusin=move |_| open.set(true)
+                on:focusout=move |e| {
+                    let to = e.related_target().and_then(|t| t.dyn_into::<web_sys::Node>().ok());
+                    let inside = e.current_target().and_then(|b| b.dyn_into::<web_sys::Node>().ok()).is_some_and(|b| b.contains(to.as_ref()));
+                    if !inside { open.set(false) }
+                }>
+                <div class="search-field">
+                    {move || chips.get().into_iter().map(|c| {
+                        let key = c.key;
+                        view! {
+                            <span class="chip"><span class="chip-key">{format!("{key}:")}</span>{c.label}
+                                <button class="chip-x" title="Remove" on:click=move |_| chips.update(|v| v.retain(|x| x.key != key))>"×"</button>
+                            </span>
+                        }
+                    }).collect_view()}
+                    <input id="search-input" node_ref=input placeholder="Search" prop:value=move || query.get()
+                        on:input=move |e| {
+                            let v = event_target_value(&e);
+                            // `has:image ` / `pinned:yes ` / `on:2026-11-28 `: a chip straight away.
+                            let typed = v.strip_suffix(' ').and_then(|t| t.rsplit(char::is_whitespace).next()).and_then(search::typed_chip);
+                            query.set(v);
+                            if let Some(c) = typed {
+                                query.update(|q| { q.pop(); });
+                                take(c);
+                            }
+                        }
+                        on:keydown=move |e| match e.key().as_str() {
+                            "Tab" | "Enter" if !sugg.with(Vec::is_empty) => {
+                                e.prevent_default();
+                                take(sugg.with(|v| v[0].0.clone()));
+                            }
+                            "Enter" => run_search(),
+                            "Backspace" if query.with(String::is_empty) => chips.update(|v| { v.pop(); }),
+                            "Escape" => {
+                                query.set(String::new());
+                                chips.set(vec![]);
+                                s.search.set(None);
+                            }
+                            _ => {}
+                        }/>
+                </div>
                 <Icon name="search" size=16/>
+                {move || open.get().then(|| match filter.get() {
+                    Some((key @ ("before" | "after" | "on"), _)) => view! {
+                        <div class="autocomplete">
+                            <div class="ac-head">{head(key)}</div>
+                            <input type="date" class="wide-input" on:change=move |e| {
+                                let d = event_target_value(&e);
+                                if search::parse_day(&d).is_some() { take(Chip { key, label: d.clone(), value: d }) }
+                            }/>
+                        </div>
+                    }.into_any(),
+                    Some((key, _)) => (!sugg.with(Vec::is_empty)).then(|| view! {
+                        <div class="autocomplete">
+                            <div class="ac-head">{head(key)}</div>
+                            {sugg.get().into_iter().enumerate().map(|(i, (chip, user, detail))| view! {
+                                <div class="ac-item" on:mousedown=move |e| { e.prevent_default(); take(chip.clone()); }>
+                                    {user.map(|u| view! { <Avatar user=u size=24/> })}
+                                    <b class="ac-label">{chip.label.clone()}</b>
+                                    <span class="ac-detail">{detail}</span>
+                                    {(i == 0).then(|| view! { <kbd>"Tab"</kbd> })}
+                                </div>
+                            }).collect_view()}
+                        </div>
+                    }).into_any(),
+                    None => query.with(|q| q.trim().is_empty()).then(|| view! {
+                        <div class="autocomplete">
+                            <div class="ac-head">"Filter by"</div>
+                            {search::FILTERS.into_iter().zip(["members", "hash", "file", "at", "grid", "pin"]).map(|((key, hint), icon)| view! {
+                                <div class="ac-item" on:mousedown=move |e| {
+                                    e.prevent_default();
+                                    query.set(key.split(' ').next().unwrap_or(key).into());
+                                }>
+                                    <Icon name=icon size=16/>
+                                    <b class="ac-label">{key}</b>
+                                    <span class="ac-detail">{hint}</span>
+                                </div>
+                            }).collect_view()}
+                            <div class="menu-sep"></div>
+                            <div class="search-hint">"Put words in \"quotes\" for an exact phrase. "<b>"-word"</b>" leaves a word out."</div>
+                        </div>
+                    }).into_any(),
+                })}
             </div>
         </header>
     }
@@ -923,13 +1067,20 @@ fn Toolbar(channel: Id, id: Id, mine: bool, space: Option<Id>) -> impl IntoView 
 #[component]
 fn SearchPanel() -> impl IntoView {
     let s = store();
+    let results = NodeRef::<html::Div>::new();
+    Effect::new(move |_| {
+        s.search.track();
+        let words = SEARCHED.with_borrow(Vec::clone);
+        request_animation_frame(move || highlight_words(results.get_untracked().map(Into::into), words));
+    });
+    on_cleanup(|| highlight_words(None, vec![]));
     view! {
         <aside class="search-panel">
             <header>
                 <span>{move || s.search.get().map(|(q, r)| format!("{} result{} for “{}”", r.total, if r.total == 1 { "" } else { "s" }, q)).unwrap_or_default()}</span>
                 <button class="icon-btn" title="Close" on:click=move |_| if s.mobile.get_untracked() { crate::store::go_back() } else { s.search.set(None) }><Icon name="x" size=18/></button>
             </header>
-            <div class="scroll search-results">
+            <div class="scroll search-results" node_ref=results>
                 {move || s.search.get().map(|(_, r)| r.messages.into_iter().map(|m| {
                     let channel = m.channel_id;
                     let id = m.id;

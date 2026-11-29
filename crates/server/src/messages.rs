@@ -636,6 +636,7 @@ pub async fn search(
     }
     if fts.is_none()
         && q.author_id.is_none()
+        && q.channel_id.is_none()
         && q.has_file != Some(true)
         && q.has.is_none()
         && q.mentions.is_none()
