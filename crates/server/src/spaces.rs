@@ -19,15 +19,16 @@ use crate::{R, St, bad, conflict, db, forbidden, messages, not_found, now_ms, vo
 async fn require(st: &St, space: Id, user: Id, need: u64) -> R<(u64, i64)> {
     let (p, rank) = db::my_perms(&st.db, space, user).await?;
     if p & need != need {
-        let name = perm::LIST.iter().find(|(f, ..)| need & f != 0 && p & f == 0).map_or("a", |(_, n, ..)| *n);
-        return Err(forbidden(format!("that takes the {name} permission")));
+        let (flag, name, ..) = perm::LIST.iter().find(|(f, ..)| need & f != 0 && p & f == 0).unwrap_or(&perm::LIST[0]);
+        return Err(forbidden("permission_required", format!("that takes the {name} permission"))
+            .arg("perm_key", format!("perm.{}", perm::key(*flag))));
     }
     Ok((p, rank))
 }
 
 /// `target`'s rank in `space` (404 when they aren't a member).
 async fn rank_of(st: &St, space: Id, target: Id) -> R<i64> {
-    Ok(db::perms(&st.db, space, target).await?.ok_or_else(|| not_found("member"))?.1)
+    Ok(db::perms(&st.db, space, target).await?.ok_or_else(|| not_found("member_not_found", "member"))?.1)
 }
 
 /// Which channels each member can see.
@@ -101,9 +102,10 @@ pub async fn create_space(
     auth: Auth,
     Json(req): Json<CreateSpace>,
 ) -> R<Json<Space>> {
-    let name = clean(&req.name, MAX_NAME_LEN, "space name")?;
+    let name = clean(&req.name, MAX_NAME_LEN, "space_name")?;
     let (sid, now, me) = (st.id(), now_ms(), auth.user);
     let (text_cat, voice_cat, general, lounge, admin) = (st.id(), st.id(), st.id(), st.id(), st.id());
+    let lang = crate::lang::user_lang(&st.db, me).await;
     let mut tx = st.db.begin().await?;
     sqlx::query("INSERT INTO spaces (id, name, owner_id, created_at, everyone_permissions) VALUES (?, ?, ?, ?, ?)")
         .bind(sid)
@@ -124,19 +126,20 @@ pub async fn create_space(
     // Every space starts with an Admin role, so making someone an admin is one click.
     sqlx::query(
         "INSERT INTO roles (id, space_id, name, color, position, permissions, hoist, created_at)
-         VALUES (?, ?, 'Admin', '#e5484d', 1, ?, 1, ?)",
+         VALUES (?, ?, ?, '#e5484d', 1, ?, 1, ?)",
     )
     .bind(admin)
     .bind(sid)
+    .bind(crate::lang::t(lang, "space.admin_role", &[]))
     .bind(perm::ADMINISTRATOR as i64)
     .bind(now)
     .execute(&mut *tx)
     .await?;
     for (id, kind, name, pos, parent) in [
-        (text_cat, "category", "Text Channels", 0, None),
-        (voice_cat, "category", "Voice Channels", 1, None),
-        (general, "text", "general", 0, Some(text_cat)),
-        (lounge, "voice", "General", 0, Some(voice_cat)),
+        (text_cat, "category", crate::lang::t(lang, "space.text_category", &[]), 0, None),
+        (voice_cat, "category", crate::lang::t(lang, "space.voice_category", &[]), 1, None),
+        (general, "text", crate::lang::t(lang, "space.general_text", &[]), 0, Some(text_cat)),
+        (lounge, "voice", crate::lang::t(lang, "space.general_voice", &[]), 0, Some(voice_cat)),
     ] {
         sqlx::query("INSERT INTO channels (id, space_id, kind, name, position, parent_id) VALUES (?, ?, ?, ?, ?, ?)")
             .bind(id)
@@ -172,7 +175,7 @@ pub async fn update_space(
         } else {
             let c = db::channel(&st.db, ch).await?;
             if c.space_id != Some(id) || c.kind != ChannelKind::Text {
-                return Err(bad("Daily Word posts to a text channel of this space"));
+                return Err(bad("daily_word_channel", "Daily Word posts to a text channel of this space"));
             }
             Some(ch)
         };
@@ -192,7 +195,7 @@ pub async fn update_space(
         let old = db::everyone_permissions(&st.db, id).await?;
         let new = everyone & perm::ALL;
         if (old ^ new) & !mine != 0 {
-            return Err(forbidden("you can only change permissions you have yourself"));
+            return Err(forbidden("perms_above_own", "you can only change permissions you have yourself"));
         }
         sqlx::query("UPDATE spaces SET everyone_permissions = ? WHERE id = ?")
             .bind(new as i64)
@@ -203,7 +206,7 @@ pub async fn update_space(
         resync(&st, id, &before).await?;
     }
     if let Some(name) = &req.name {
-        let name = clean(name, MAX_NAME_LEN, "space name")?;
+        let name = clean(name, MAX_NAME_LEN, "space_name")?;
         sqlx::query("UPDATE spaces SET name = ? WHERE id = ?")
             .bind(name)
             .bind(id)
@@ -237,11 +240,11 @@ pub async fn update_space(
     }
     if let Some(new_owner) = req.owner_id {
         if rank != i64::MAX {
-            return Err(forbidden("only the owner can hand the space over"));
+            return Err(forbidden("owner_only_transfer", "only the owner can hand the space over"));
         }
         if new_owner != me {
             if !db::is_member(&st.db, id, new_owner).await? {
-                return Err(bad("the new owner must be a member"));
+                return Err(bad("new_owner_not_member", "the new owner must be a member"));
             }
             let mut tx = st.db.begin().await?;
             sqlx::query("UPDATE spaces SET owner_id = ? WHERE id = ?")
@@ -292,7 +295,7 @@ pub async fn update_space(
 
 pub async fn delete_space(State(st): State<St>, auth: Auth, Path(id): Path<Id>) -> R<StatusCode> {
     if db::my_perms(&st.db, id, auth.user).await?.1 != i64::MAX {
-        return Err(forbidden("only the owner can delete a space"));
+        return Err(forbidden("owner_only_delete", "only the owner can delete a space"));
     }
     let members = db::space_members(&st.db, id).await?;
     let channels: Vec<Id> = sqlx::query_scalar("SELECT id FROM channels WHERE space_id = ?")
@@ -362,13 +365,13 @@ pub async fn create_invite(
 ) -> R<Json<Invite>> {
     require(&st, id, auth.user, perm::CREATE_INVITES).await?;
     if req.max_uses.is_some_and(|m| !(1..=1000).contains(&m)) {
-        return Err(bad("max uses must be 1 to 1000"));
+        return Err(bad("invite_max_uses", "max uses must be 1 to 1000"));
     }
     if req
         .expires_in_secs
         .is_some_and(|s| !(60..=30 * 86_400).contains(&s))
     {
-        return Err(bad("invites expire after 1 minute to 30 days, or never"));
+        return Err(bad("invite_expiry", "invites expire after 1 minute to 30 days, or never"));
     }
     let code: String = rand::random::<[u8; 8]>()
         .iter()
@@ -408,10 +411,10 @@ pub async fn revoke_invite(
             .bind(&code)
             .fetch_optional(&st.db)
             .await?;
-    let (space, creator) = row.ok_or_else(|| not_found("invite"))?;
+    let (space, creator) = row.ok_or_else(|| not_found("invite_not_found", "invite"))?;
     let (p, _) = db::my_perms(&st.db, space, auth.user).await?;
     if creator != auth.user && p & perm::MANAGE_SPACE == 0 {
-        return Err(forbidden(
+        return Err(forbidden("invite_revoke_denied", 
             "only its creator or someone with Manage space can revoke an invite",
         ));
     }
@@ -435,7 +438,7 @@ pub async fn check_invite(st: &St, code: &str) -> R<Id> {
         {
             Ok(space)
         }
-        _ => Err(not_found("invite (it may have expired)")),
+        _ => Err(not_found("invite_not_found", "invite (it may have expired)")),
     }
 }
 
@@ -484,7 +487,7 @@ pub async fn admit(st: &St, user: Id, space_id: Id) -> R<Space> {
             .fetch_one(&st.db)
             .await?;
     if banned {
-        return Err(forbidden("you are banned from this space"));
+        return Err(forbidden("banned_from_space", "you are banned from this space"));
     }
     let added = sqlx::query("INSERT OR IGNORE INTO members (space_id, user_id, role, joined_at) VALUES (?, ?, 'member', ?)")
         .bind(space_id)
@@ -563,11 +566,11 @@ pub async fn update_member(
     let (mine, my_rank) = db::my_perms(&st.db, space, auth.user).await?;
     let their_rank = rank_of(&st, space, target).await?;
     if req.role.is_some() {
-        return Err(bad("roles are given with PUT /api/spaces/{id}/members/{user}/roles/{role}; update Laklak"));
+        return Err(bad("roles_endpoint_moved", "roles are given with PUT /api/spaces/{id}/members/{user}/roles/{role}; update Laklak"));
     }
     if let Some(nick) = &req.nickname {
         if target != auth.user && !(mine & perm::MANAGE_NICKNAMES != 0 && my_rank > their_rank) {
-            return Err(forbidden("you can't change their nickname"));
+            return Err(forbidden("nickname_denied", "you can't change their nickname"));
         }
         let nick = if nick.trim().is_empty() {
             None
@@ -583,7 +586,7 @@ pub async fn update_member(
     }
     if let Some(status) = &req.custom_status {
         if target != auth.user {
-            return Err(forbidden("only they can set their status"));
+            return Err(forbidden("status_self_only", "only they can set their status"));
         }
         let status = if status.trim().is_empty() {
             None
@@ -599,13 +602,13 @@ pub async fn update_member(
     }
     if req.about.is_some() || req.avatar.is_some() {
         if target != auth.user {
-            return Err(forbidden("only they can change their space profile"));
+            return Err(forbidden("profile_self_only", "only they can change their space profile"));
         }
     }
     if let Some(about) = &req.about {
         let about = about.trim();
         if about.chars().count() > MAX_ABOUT_LEN {
-            return Err(bad(format!("about me is longer than {MAX_ABOUT_LEN} characters")));
+            return Err(bad("about_too_long", format!("about me is longer than {MAX_ABOUT_LEN} characters")).arg("max", MAX_ABOUT_LEN));
         }
         sqlx::query("UPDATE members SET about = ? WHERE space_id = ? AND user_id = ?")
             .bind((!about.is_empty()).then_some(about))
@@ -696,10 +699,10 @@ pub async fn remove_member(
     let (mine, my_rank) = db::my_perms(&st.db, space, auth.user).await?;
     if target == auth.user {
         if my_rank == i64::MAX {
-            return Err(bad("hand the space over or delete it before leaving"));
+            return Err(bad("leave_owner", "hand the space over or delete it before leaving"));
         }
     } else if mine & perm::KICK_MEMBERS == 0 || my_rank <= rank_of(&st, space, target).await? {
-        return Err(forbidden("you can't kick them"));
+        return Err(forbidden("kick_denied", "you can't kick them"));
     }
     remove_from_space(&st, space, target).await?;
     Ok(StatusCode::NO_CONTENT)
@@ -736,12 +739,12 @@ pub async fn ban(
 ) -> R<StatusCode> {
     let (_, my_rank) = require(&st, space, auth.user, perm::BAN_MEMBERS).await?;
     if target == auth.user {
-        return Err(bad("you can't ban yourself"));
+        return Err(bad("ban_self", "you can't ban yourself"));
     }
     db::user(&st.db, target).await?;
     let them = db::perms(&st.db, space, target).await?;
     if them.is_some_and(|(_, rank)| rank >= my_rank) {
-        return Err(forbidden("you can't ban them"));
+        return Err(forbidden("ban_denied", "you can't ban them"));
     }
     let reason: String = req.reason.trim().chars().take(512).collect();
     ban_member(&st, space, target, &reason, req.delete_message_secs.min(7 * 86_400)).await?;
@@ -812,14 +815,14 @@ fn role_color(c: &str) -> R<String> {
     if c.is_empty() || (c.len() == 7 && c.starts_with('#') && c[1..].chars().all(|x| x.is_ascii_hexdigit())) {
         Ok(c)
     } else {
-        Err(bad("role colours look like #5d68ec"))
+        Err(bad("role_color_invalid", "role colours look like #5d68ec"))
     }
 }
 
 fn role_emoji(e: &str) -> R<String> {
     let e = e.trim();
     if e.chars().count() > 8 || e.chars().any(char::is_whitespace) {
-        return Err(bad("a role icon is one emoji"));
+        return Err(bad("role_icon_invalid", "a role icon is one emoji"));
     }
     Ok(e.to_string())
 }
@@ -832,9 +835,9 @@ async fn manageable_role(st: &St, space: Id, me: Id, role: Id) -> R<(RoleDef, u6
         .await?
         .into_iter()
         .find(|r| r.id == role)
-        .ok_or_else(|| not_found("role"))?;
+        .ok_or_else(|| not_found("role_not_found", "role"))?;
     if r.position >= my_rank {
-        return Err(forbidden("you can only manage roles below your own highest role"));
+        return Err(forbidden("role_rank_manage", "you can only manage roles below your own highest role"));
     }
     Ok((r, mine, my_rank))
 }
@@ -846,17 +849,17 @@ pub async fn create_role(
     Json(req): Json<CreateRole>,
 ) -> R<Json<RoleDef>> {
     let (mine, _) = require(&st, space, auth.user, perm::MANAGE_ROLES).await?;
-    let name = clean(&req.name, MAX_NAME_LEN, "role name")?;
+    let name = clean(&req.name, MAX_NAME_LEN, "role_name")?;
     let permissions = req.permissions & perm::ALL;
     if permissions & !mine != 0 {
-        return Err(forbidden("a new role can't have permissions you don't have"));
+        return Err(forbidden("role_perms_above_own", "a new role can't have permissions you don't have"));
     }
     let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM roles WHERE space_id = ?")
         .bind(space)
         .fetch_one(&st.db)
         .await?;
     if count >= 250 {
-        return Err(bad("a space can have at most 250 roles"));
+        return Err(bad("roles_limit", "a space can have at most 250 roles"));
     }
     let role = RoleDef {
         id: st.id(),
@@ -899,12 +902,12 @@ pub async fn update_role(
     Json(req): Json<UpdateRole>,
 ) -> R<StatusCode> {
     let (r, mine, _) = manageable_role(&st, space, auth.user, role).await?;
-    let name = req.name.as_deref().map(|n| clean(n, MAX_NAME_LEN, "role name")).transpose()?;
+    let name = req.name.as_deref().map(|n| clean(n, MAX_NAME_LEN, "role_name")).transpose()?;
     let color = req.color.as_deref().map(role_color).transpose()?;
     let emoji = req.emoji.as_deref().map(role_emoji).transpose()?;
     let permissions = req.permissions.map(|p| p & perm::ALL);
     if permissions.is_some_and(|p| (p ^ r.permissions) & !mine != 0) {
-        return Err(forbidden("you can only change permissions you have yourself"));
+        return Err(forbidden("perms_above_own", "you can only change permissions you have yourself"));
     }
     let before = sight_now(&st, space).await?;
     sqlx::query(
@@ -960,11 +963,11 @@ pub async fn reorder_roles(
     let mut have: Vec<Id> = current.iter().map(|r| r.id).collect();
     have.sort_unstable();
     if wanted != have {
-        return Err(bad("list every role of the space exactly once"));
+        return Err(bad("roles_order_invalid", "list every role of the space exactly once"));
     }
     let fixed: Vec<Id> = current.iter().take_while(|r| r.position >= my_rank).map(|r| r.id).collect();
     if req.ids[..fixed.len()] != fixed[..] {
-        return Err(forbidden("you can only move roles below your own highest role"));
+        return Err(forbidden("roles_rank_move", "you can only move roles below your own highest role"));
     }
     let n = req.ids.len() as i64;
     let mut tx = st.db.begin().await?;
@@ -988,10 +991,10 @@ pub async fn add_member_role(
 ) -> R<StatusCode> {
     let (r, mine, _) = manageable_role(&st, space, auth.user, role).await?;
     if r.permissions & !mine != 0 {
-        return Err(forbidden("you can't hand out a role with permissions you don't have"));
+        return Err(forbidden("role_grant_denied", "you can't hand out a role with permissions you don't have"));
     }
     if !db::is_member(&st.db, space, target).await? {
-        return Err(not_found("member"));
+        return Err(not_found("member_not_found", "member"));
     }
     let before = sight_now(&st, space).await?;
     sqlx::query("INSERT OR IGNORE INTO member_roles (space_id, user_id, role_id) VALUES (?, ?, ?)")
@@ -1041,16 +1044,16 @@ fn check_overwrite(
     } else if space.members.iter().any(|m| m.user_id == target) {
         OverwriteKind::Member
     } else {
-        return Err(not_found("role or member"));
+        return Err(not_found("target_not_found", "role or member"));
     };
     if kind.is_some_and(|k| k != real) {
-        return Err(bad("that's not a role / member"));
+        return Err(bad("target_invalid", "that's not a role / member"));
     }
     let allow = allow & perm::CHANNEL;
     let deny = deny & perm::CHANNEL & !allow;
     let (old_allow, old_deny) = old.map_or((0, 0), |o| (o.allow, o.deny));
     if ((allow ^ old_allow) | (deny ^ old_deny)) & !mine != 0 {
-        return Err(forbidden("you can only allow or deny permissions you have yourself"));
+        return Err(forbidden("overwrite_perms_above_own", "you can only allow or deny permissions you have yourself"));
     }
     Ok(Overwrite { id: target, kind: real, allow, deny })
 }
@@ -1064,13 +1067,13 @@ pub async fn set_overwrite(
 ) -> R<StatusCode> {
     let acc = db::access(&st.db, auth.user, channel).await?;
     let Some(space) = acc.ch.space_id else {
-        return Err(bad("direct messages have no permissions to set"));
+        return Err(bad("dm_no_permissions", "direct messages have no permissions to set"));
     };
     if acc.ch.kind == ChannelKind::Thread {
-        return Err(bad("threads follow their channel's permissions"));
+        return Err(bad("thread_permissions", "threads follow their channel's permissions"));
     }
     if !acc.has(perm::MANAGE_ROLES) {
-        return Err(forbidden("that takes the Manage roles permission"));
+        return Err(forbidden("manage_roles_required", "that takes the Manage roles permission"));
     }
     let full = db::space(&st.db, space).await?;
     let old = acc.ch.overwrites.iter().find(|o| o.id == target);
@@ -1115,20 +1118,20 @@ fn channel_name(kind: ChannelKind, name: &str) -> R<String> {
     if kind == ChannelKind::Text {
         let slug = channel_slug(name);
         if slug.is_empty() {
-            return Err(bad("channel names need at least one letter or digit"));
+            return Err(bad("channel_name_invalid", "channel names need at least one letter or digit"));
         }
         Ok(slug)
     } else {
-        clean(name, MAX_NAME_LEN, "channel name")
+        clean(name, MAX_NAME_LEN, "channel_name")
     }
 }
 
 fn check_topic(topic: &str) -> R<String> {
     let t = topic.trim();
     if t.chars().count() > MAX_TOPIC_LEN {
-        return Err(bad(format!(
+        return Err(bad("topic_too_long", format!(
             "topic is longer than {MAX_TOPIC_LEN} characters"
-        )));
+        )).arg("max", MAX_TOPIC_LEN));
     }
     Ok(t.to_string())
 }
@@ -1143,7 +1146,7 @@ async fn check_parent(st: &St, space: Id, parent: Id) -> R<()> {
     .fetch_one(&st.db)
     .await?;
     if !ok {
-        return Err(bad("parent must be a category of this space"));
+        return Err(bad("parent_invalid", "parent must be a category of this space"));
     }
     Ok(())
 }
@@ -1196,20 +1199,20 @@ pub async fn create_channel(
         overwrites.push(check_overwrite(&full, o.id, Some(o.kind), o.allow, o.deny, None, mine)?);
     }
     if req.channel_type != ChannelType::Text && req.kind != ChannelKind::Text {
-        return Err(bad("only text channels have a type"));
+        return Err(bad("channel_type_text_only", "only text channels have a type"));
     }
     if req.kind == ChannelKind::Thread {
-        return Err(bad("start threads with POST /api/channels/{id}/threads"));
+        return Err(bad("threads_endpoint", "start threads with POST /api/channels/{id}/threads"));
     }
     if req.kind.is_dm() {
-        return Err(bad("use /api/dms for direct messages"));
+        return Err(bad("dms_endpoint", "use /api/dms for direct messages"));
     }
     let name = channel_name(req.kind, &req.name)?;
     let topic = check_topic(&req.topic)?;
     let parent = req.parent_id.filter(|&p| p != 0);
     if let Some(p) = parent {
         if req.kind == ChannelKind::Category {
-            return Err(bad("categories can't be nested"));
+            return Err(bad("categories_nested", "categories can't be nested"));
         }
         check_parent(&st, space, p).await?;
     }
@@ -1218,7 +1221,7 @@ pub async fn create_channel(
         .fetch_one(&st.db)
         .await?;
     if count >= 500 {
-        return Err(conflict("a space can have at most 500 channels"));
+        return Err(conflict("channels_limit", "a space can have at most 500 channels"));
     }
     let position: i32 = sqlx::query_scalar(
         "SELECT COALESCE(MAX(position) + 1, 0) FROM channels WHERE space_id = ? AND parent_id IS ?",
@@ -1271,39 +1274,39 @@ pub async fn update_channel(
         _ => None,
     };
     if (req.channel_type.is_some() || req.bot_trap.is_some() || req.slow_mode.is_some()) && !(ch.kind == ChannelKind::Text && ch.space_id.is_some()) {
-        return Err(bad("only text channels in a space have a type, slow mode or bot trap"));
+        return Err(bad("channel_fields_text_only", "only text channels in a space have a type, slow mode or bot trap"));
     }
     if req.slow_mode.is_some_and(|n| n > 21_600) {
-        return Err(bad("slow mode is 0 to 21600 seconds"));
+        return Err(bad("slow_mode_range", "slow mode is 0 to 21600 seconds"));
     }
     if req.bot_trap == Some(true) && !acc.has(perm::BAN_MEMBERS) {
-        return Err(forbidden("turning on the bot trap takes the Ban members permission"));
+        return Err(forbidden("bot_trap_denied", "turning on the bot trap takes the Ban members permission"));
     }
     match ch.kind {
-        ChannelKind::Dm => return Err(bad("direct messages can't be edited")),
+        ChannelKind::Dm => return Err(bad("dm_not_editable", "direct messages can't be edited")),
         ChannelKind::GroupDm => {
             if req.position.is_some() || req.parent_id.is_some() || req.read_only.is_some() {
-                return Err(bad("group DMs only have a name and a topic"));
+                return Err(bad("group_dm_fields", "group DMs only have a name and a topic"));
             }
         }
         ChannelKind::Thread => {
             if !acc.has(perm::MANAGE_THREADS) && ch.thread.as_ref().map(|t| t.owner_id) != Some(auth.user) {
-                return Err(forbidden("only its starter or someone with Manage threads can edit a thread"));
+                return Err(forbidden("thread_edit_denied", "only its starter or someone with Manage threads can edit a thread"));
             }
             if req.topic.is_some()
                 || req.position.is_some()
                 || req.parent_id.is_some()
                 || req.read_only.is_some()
             {
-                return Err(bad("threads only have a name and an archived flag"));
+                return Err(bad("thread_fields", "threads only have a name and an archived flag"));
             }
         }
-        _ if !acc.has(perm::MANAGE_CHANNELS) => return Err(forbidden("that takes the Manage channels permission")),
+        _ if !acc.has(perm::MANAGE_CHANNELS) => return Err(forbidden("manage_channels_required", "that takes the Manage channels permission")),
         _ => {}
     }
     if let Some(archived) = req.archived {
         if ch.kind != ChannelKind::Thread {
-            return Err(bad("only threads can be archived"));
+            return Err(bad("archive_threads_only", "only threads can be archived"));
         }
         sqlx::query("UPDATE channels SET archived = ? WHERE id = ?")
             .bind(archived)
@@ -1332,7 +1335,7 @@ pub async fn update_channel(
     }
     if let Some(pos) = req.position {
         if !(0..=10_000).contains(&pos) {
-            return Err(bad("position must be 0 to 10000"));
+            return Err(bad("position_range", "position must be 0 to 10000"));
         }
         sqlx::query("UPDATE channels SET position = ? WHERE id = ?")
             .bind(pos)
@@ -1344,7 +1347,7 @@ pub async fn update_channel(
         let parent = (parent != 0).then_some(parent);
         if let Some(p) = parent {
             if ch.kind == ChannelKind::Category {
-                return Err(bad("categories can't be nested"));
+                return Err(bad("categories_nested", "categories can't be nested"));
             }
             check_parent(&st, ch.space_id.unwrap_or_default(), p).await?;
         }
@@ -1395,7 +1398,7 @@ pub async fn update_channel(
 pub async fn delete_channel(State(st): State<St>, auth: Auth, Path(id): Path<Id>) -> R<StatusCode> {
     let acc = db::access(&st.db, auth.user, id).await?;
     let Some(space) = acc.ch.space_id else {
-        return Err(bad("direct messages can't be deleted"));
+        return Err(bad("dm_not_deletable", "direct messages can't be deleted"));
     };
     let own_thread = acc
         .ch
@@ -1408,7 +1411,7 @@ pub async fn delete_channel(State(st): State<St>, auth: Auth, Path(id): Path<Id>
         acc.has(perm::MANAGE_CHANNELS)
     };
     if !allowed {
-        return Err(forbidden("you can't delete that channel"));
+        return Err(forbidden("channel_delete_denied", "you can't delete that channel"));
     }
     // Only those who could see it hear that it's gone.
     let members = db::audience(&st.db, &acc.ch).await?;
@@ -1520,22 +1523,22 @@ pub async fn create_thread(
     let me = auth.user;
     let acc = db::access(&st.db, me, parent).await?;
     let Some(space) = acc.ch.space_id.filter(|_| acc.ch.kind == ChannelKind::Text) else {
-        return Err(bad("threads start in text channels"));
+        return Err(bad("threads_text_only", "threads start in text channels"));
     };
     if !acc.has(perm::CREATE_THREADS) {
-        return Err(forbidden("that takes the Create threads permission"));
+        return Err(forbidden("create_threads_required", "that takes the Create threads permission"));
     }
     let custom = (!req.name.trim().is_empty())
-        .then(|| clean(&req.name, MAX_NAME_LEN, "thread name"))
+        .then(|| clean(&req.name, MAX_NAME_LEN, "thread_name"))
         .transpose()?;
     let (starter, name) = match req.message_id {
         Some(mid) => {
             let msg = db::message(&st.db, parent, mid).await?;
             if msg.kind == MessageKind::ThreadCreated {
-                return Err(bad("that message can't start a thread"));
+                return Err(bad("thread_message_invalid", "that message can't start a thread"));
             }
             if msg.thread.is_some() {
-                return Err(conflict("that message already has a thread"));
+                return Err(conflict("thread_exists", "that message already has a thread"));
             }
             (
                 mid,
@@ -1543,9 +1546,9 @@ pub async fn create_thread(
             )
         }
         None => {
-            let name = custom.ok_or_else(|| bad("name the thread"))?;
+            let name = custom.ok_or_else(|| bad("thread_name_required", "name the thread"))?;
             if !acc.can_post() {
-                return Err(forbidden("you can't post in this channel"));
+                return Err(forbidden("post_denied", "you can't post in this channel"));
             }
             let msg =
                 messages::post_system(&st, &acc.ch, me, MessageKind::ThreadCreated, None, &name)
@@ -1568,7 +1571,7 @@ pub async fn create_thread(
     .await;
     match res {
         Err(sqlx::Error::Database(e)) if e.is_unique_violation() => {
-            return Err(conflict("that message already has a thread"));
+            return Err(conflict("thread_exists", "that message already has a thread"));
         }
         r => r?,
     };
@@ -1587,7 +1590,7 @@ pub async fn list_threads(
 ) -> R<Json<Vec<Channel>>> {
     let acc = db::access(&st.db, auth.user, parent).await?;
     if acc.ch.kind != ChannelKind::Text {
-        return Err(bad("only text channels have threads"));
+        return Err(bad("threads_text_only", "only text channels have threads"));
     }
     let rows = sqlx::query_as::<_, db::ChannelRow>(db::channel_select!(
         "WHERE parent_id = ? AND kind = 'thread' ORDER BY COALESCE(last_message_id, id) DESC"
@@ -1656,16 +1659,16 @@ pub async fn create_dm(
     others.sort_unstable();
     others.dedup();
     if others.is_empty() || others.len() > 9 {
-        return Err(bad("a DM has 1 to 9 other people"));
+        return Err(bad("dm_recipients_range", "a DM has 1 to 9 other people"));
     }
     // Only people you already share a space or DM with: no cold messages to strangers.
     let known: HashSet<Id> = db::user_audience(&st.db, me).await?.into_iter().collect();
     if others.iter().any(|o| !known.contains(o)) {
-        return Err(not_found("user"));
+        return Err(not_found("user_not_found", "user"));
     }
     for &o in &others {
         if crate::moderation::between(&st, me, o).await? {
-            return Err(forbidden("you can't message this person"));
+            return Err(forbidden("dm_blocked", "you can't message this person"));
         }
     }
     let key = (others.len() == 1).then(|| format!("{}:{}", me.min(others[0]), me.max(others[0])));

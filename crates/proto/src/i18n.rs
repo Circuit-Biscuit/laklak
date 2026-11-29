@@ -61,6 +61,17 @@ pub fn text(lang: &str, key: &str, args: &[(&str, &str)]) -> Option<String> {
     Some(fill(pattern, args))
 }
 
+/// Resolve error args: one named `x_key` holds a locale key; it becomes `x` with that key's text in `lang`.
+/// Other args pass through.
+pub fn fill_keys(lang: &str, args: &[(&str, &str)]) -> Vec<(String, String)> {
+    args.iter()
+        .map(|(k, v)| match k.strip_suffix("_key") {
+            Some(name) => (name.to_string(), text(lang, v, &[]).unwrap_or_else(|| v.to_string())),
+            None => (k.to_string(), v.to_string()),
+        })
+        .collect()
+}
+
 /// Map a locale tag such as `tr-TR` to one of the supported languages.
 pub fn normalize(lang: &str) -> &'static str {
     let l = lang.to_ascii_lowercase();
@@ -76,6 +87,12 @@ pub fn normalize(lang: &str) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fill_keys_resolves_key_args() {
+        let out = fill_keys("tr", &[("perm_key", "perm.manage_roles"), ("max", "5")]);
+        assert_eq!(out, vec![("perm".to_string(), "Rolleri yönet".to_string()), ("max".to_string(), "5".to_string())]);
+    }
     use std::collections::{BTreeMap, BTreeSet};
 
     fn flatten(prefix: &str, v: &Value, out: &mut BTreeMap<String, String>) {

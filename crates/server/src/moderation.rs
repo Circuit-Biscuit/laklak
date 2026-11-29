@@ -24,7 +24,7 @@ const KEEP_RESOLVED: Duration = Duration::from_secs(90 * 24 * 3600);
 async fn require_admin(st: &St, user: Id) -> R<()> {
     let admin: bool = sqlx::query_scalar("SELECT admin FROM users WHERE id = ?").bind(user).fetch_one(&st.db).await?;
     if !admin {
-        return Err(forbidden("only server admins can do that"));
+        return Err(forbidden("admin_only", "only server admins can do that"));
     }
     Ok(())
 }
@@ -54,13 +54,13 @@ pub async fn report(
             .bind(ch)
             .fetch_optional(&st.db)
             .await?
-            .ok_or_else(|| not_found("message"))?;
+            .ok_or_else(|| not_found("message_not_found", "message"))?;
     if author == auth.user {
-        return Err(bad("that's your own message"));
+        return Err(bad("report_own_message", "that's your own message"));
     }
     let reason = req.reason.trim();
     if reason.is_empty() || reason.chars().count() > 1000 {
-        return Err(bad("say what's wrong with it, in up to 1,000 characters"));
+        return Err(bad("report_reason_invalid", "say what's wrong with it, in up to 1,000 characters"));
     }
     let recent: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM reports WHERE reporter_id = ? AND created_at > ?")
         .bind(auth.user)
@@ -68,7 +68,7 @@ pub async fn report(
         .fetch_one(&st.db)
         .await?;
     if recent >= REPORTS_PER_HOUR {
-        return Err(ApiErr::new(StatusCode::TOO_MANY_REQUESTS, "that's a lot of reports: try again in an hour"));
+        return Err(ApiErr::new(StatusCode::TOO_MANY_REQUESTS, "reports_rate_limit", "that's a lot of reports: try again in an hour"));
     }
     let added = sqlx::query(
         "INSERT OR IGNORE INTO reports (id, reporter_id, author_id, channel_id, message_id, content, reason, created_at)
@@ -152,7 +152,7 @@ pub async fn resolve(
             .bind(id)
             .fetch_optional(&st.db)
             .await?
-            .ok_or_else(|| not_found("report"))?;
+            .ok_or_else(|| not_found("report_not_found", "report"))?;
     let resolution = match req.action {
         ReportAction::Dismiss => "dismissed",
         ReportAction::Delete => {
@@ -162,7 +162,7 @@ pub async fn resolve(
             "deleted"
         }
         ReportAction::Suspend => {
-            let author = author.ok_or_else(|| not_found("author"))?;
+            let author = author.ok_or_else(|| not_found("author_not_found", "author"))?;
             suspend(&st, auth.user, author, true).await?;
             "suspended"
         }
@@ -199,9 +199,9 @@ async fn suspend(st: &St, admin: Id, user: Id, on: bool) -> R<()> {
         .bind(user)
         .fetch_optional(&st.db)
         .await?
-        .ok_or_else(|| not_found("user"))?;
+        .ok_or_else(|| not_found("user_not_found", "user"))?;
     if on && is_admin {
-        return Err(forbidden("server admins can't be suspended (take their admin rights away first)"));
+        return Err(forbidden("admin_suspend_blocked", "server admins can't be suspended (take their admin rights away first)"));
     }
     sqlx::query("UPDATE users SET suspended = ? WHERE id = ?").bind(on).bind(user).execute(&st.db).await?;
     if on {
@@ -215,7 +215,7 @@ async fn suspend(st: &St, admin: Id, user: Id, on: bool) -> R<()> {
 /// Block someone: no new DMs or messages in a DM with you, no rings; your apps hide their messages.
 pub async fn block(State(st): State<St>, auth: Auth, Path(user): Path<Id>) -> R<StatusCode> {
     if user == auth.user {
-        return Err(bad("you can't block yourself"));
+        return Err(bad("block_self", "you can't block yourself"));
     }
     db::user(&st.db, user).await?;
     sqlx::query("INSERT OR IGNORE INTO blocks (user_id, blocked_id, created_at) VALUES (?, ?, ?)")
@@ -298,7 +298,7 @@ pub async fn refusal(st: &St, from: Id, to: Id, call: bool, existing: bool) -> R
 }
 
 pub fn closed(code: &'static str, line: String) -> ApiErr {
-    ApiErr { code: Some(code), ..forbidden(line) }
+    forbidden(code, line)
 }
 
 /// A one-to-one DM where either side blocked the other, or the other's privacy settings refuse you, takes no
@@ -308,7 +308,7 @@ pub async fn check_dm(st: &St, me: Id, ch: &laklak_proto::Channel) -> R<()> {
         && let Some(&other) = ch.recipients.iter().find(|&&u| u != me)
     {
         if between(st, me, other).await? {
-            return Err(forbidden("you can't message this person"));
+            return Err(forbidden("dm_blocked", "you can't message this person"));
         }
         if let Some(line) = refusal(st, me, other, false, ch.last_message_id.is_some()).await? {
             return Err(closed("dm_closed", line));

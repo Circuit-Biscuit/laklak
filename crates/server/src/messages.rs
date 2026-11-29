@@ -119,12 +119,12 @@ pub async fn purge(st: &St, ch: &Channel, ids: &[Id]) -> R<()> {
 fn check_content(content: &str, has_files: bool) -> R<String> {
     let content = content.trim();
     if content.chars().count() > MAX_MESSAGE_LEN {
-        return Err(bad(format!(
+        return Err(bad("message_too_long", format!(
             "messages are at most {MAX_MESSAGE_LEN} characters"
-        )));
+        )).arg("max", MAX_MESSAGE_LEN));
     }
     if content.is_empty() && !has_files {
-        return Err(bad("empty message"));
+        return Err(bad("message_empty", "empty message"));
     }
     Ok(content.to_string())
 }
@@ -132,7 +132,7 @@ fn check_content(content: &str, has_files: bool) -> R<String> {
 async fn messaging_access(st: &St, user: Id, channel: Id) -> R<db::Access> {
     let acc = db::access(&st.db, user, channel).await?;
     if !acc.ch.kind.has_messages() {
-        return Err(bad("categories have no messages"));
+        return Err(bad("channel_no_messages", "categories have no messages"));
     }
     Ok(acc)
 }
@@ -198,25 +198,25 @@ pub async fn send(
     let acc = messaging_access(&st, me, ch).await?;
     crate::moderation::check_dm(&st, me, &acc.ch).await?;
     if !acc.can_post() {
-        return Err(forbidden(if acc.has(perm::SEND_MESSAGES) {
-            "only members with Manage messages can post here"
+        return Err(if acc.has(perm::SEND_MESSAGES) {
+            forbidden("post_manage_only", "only members with Manage messages can post here")
         } else {
-            "you don't have permission to send messages here"
-        }));
+            forbidden("send_denied", "you don't have permission to send messages here")
+        });
     }
     if let Some(space) = acc.ch.space_id.filter(|_| acc.ch.bot_trap && !acc.has(perm::MANAGE_MESSAGES)) {
         let why = format!("Bot trap: posted in #{}", acc.ch.name);
         crate::spaces::ban_member(&st, space, me, &why, 3600).await?;
-        return Err(forbidden("you were banned from this space"));
+        return Err(forbidden("banned_from_space", "you were banned from this space"));
     }
     if !req.attachments.is_empty() && !acc.has(perm::ATTACH_FILES) {
-        return Err(forbidden("you don't have permission to attach files here"));
+        return Err(forbidden("attach_denied", "you don't have permission to attach files here"));
     }
     let mut files = req.attachments.clone();
     files.sort_unstable();
     files.dedup();
     if files.len() > MAX_ATTACHMENTS {
-        return Err(bad(format!("at most {MAX_ATTACHMENTS} files per message")));
+        return Err(bad("too_many_files", format!("at most {MAX_ATTACHMENTS} files per message")).arg("max", MAX_ATTACHMENTS));
     }
     let content = check_content(&req.content, !files.is_empty())?;
     let nonce = req
@@ -252,7 +252,8 @@ pub async fn send(
                 status: StatusCode::TOO_MANY_REQUESTS,
                 msg: format!("slow mode is on: wait {} s", wait.div_ceil(1000)),
                 retry_after_ms: Some(wait),
-                code: Some("slow_mode"),
+                code: "slow_mode",
+                args: vec![("seconds", wait.div_ceil(1000).to_string())],
             });
         }
     }
@@ -260,7 +261,8 @@ pub async fn send(
         status: StatusCode::TOO_MANY_REQUESTS,
         msg: "you're sending messages too fast".into(),
         retry_after_ms: Some(ms),
-        code: None,
+        code: "send_too_fast",
+        args: Vec::new(),
     })?;
     let replied_author: Option<Id> = match req.reply_to {
         Some(r) => Some(
@@ -269,7 +271,7 @@ pub async fn send(
                 .bind(ch)
                 .fetch_optional(&st.db)
                 .await?
-                .ok_or_else(|| bad("can't reply to that message"))?,
+                .ok_or_else(|| bad("reply_invalid", "can't reply to that message"))?,
         ),
         None => None,
     };
@@ -340,7 +342,7 @@ pub async fn send(
         .execute(&mut *tx)
         .await?;
         if claimed.rows_affected() != 1 {
-            return Err(bad("one of the files is unknown or already sent"));
+            return Err(bad("file_unknown", "one of the files is unknown or already sent"));
         }
     }
     for u in &pinged {
@@ -390,7 +392,7 @@ pub async fn edit(
     let acc = messaging_access(&st, auth.user, ch).await?;
     let msg = db::message(&st.db, ch, mid).await?;
     if msg.author_id != auth.user || msg.kind != MessageKind::Default {
-        return Err(forbidden("you can only edit your own messages"));
+        return Err(forbidden("edit_own_only", "you can only edit your own messages"));
     }
     let content = check_content(&req.content, !msg.attachments.is_empty())?;
     if content != msg.content {
@@ -420,7 +422,7 @@ pub async fn suppress_embeds(
     let acc = messaging_access(&st, auth.user, ch).await?;
     let msg = db::message(&st.db, ch, mid).await?;
     if msg.author_id != auth.user {
-        return Err(forbidden("only the author can remove a link preview"));
+        return Err(forbidden("preview_author_only", "only the author can remove a link preview"));
     }
     sqlx::query("INSERT INTO message_embeds (message_id, data, suppressed) VALUES (?, '[]', 1) ON CONFLICT (message_id) DO UPDATE SET data = '[]', suppressed = 1")
         .bind(mid)
@@ -443,9 +445,9 @@ pub async fn delete(
             .bind(ch)
             .fetch_optional(&st.db)
             .await?
-            .ok_or_else(|| not_found("message"))?;
+            .ok_or_else(|| not_found("message_not_found", "message"))?;
     if author != auth.user && !acc.has(perm::MANAGE_MESSAGES) {
-        return Err(forbidden("you can only delete your own messages"));
+        return Err(forbidden("delete_own_only", "you can only delete your own messages"));
     }
     purge(&st, &acc.ch, &[mid]).await?;
     Ok(StatusCode::NO_CONTENT)
@@ -460,7 +462,7 @@ fn check_emoji(e: &str) -> R<()> {
         && !e.chars().any(|c| c.is_whitespace() || c.is_control())
         && !e.is_ascii();
     if !ok {
-        return Err(bad("that's not an emoji"));
+        return Err(bad("not_emoji", "that's not an emoji"));
     }
     Ok(())
 }
@@ -473,7 +475,7 @@ async fn message_in(st: &St, ch: Id, mid: Id) -> R<()> {
             .fetch_one(&st.db)
             .await?;
     if !ok {
-        return Err(not_found("message"));
+        return Err(not_found("message_not_found", "message"));
     }
     Ok(())
 }
@@ -486,7 +488,7 @@ pub async fn react(
     check_emoji(&emoji)?;
     let acc = messaging_access(&st, auth.user, ch).await?;
     if !acc.has(perm::ADD_REACTIONS) {
-        return Err(forbidden("you don't have permission to add reactions here"));
+        return Err(forbidden("reactions_denied", "you don't have permission to add reactions here"));
     }
     message_in(&st, ch, mid).await?;
     let (distinct, has): (i64, bool) = sqlx::query_as(
@@ -497,7 +499,7 @@ pub async fn react(
     .fetch_one(&st.db)
     .await?;
     if distinct >= 20 && !has {
-        return Err(conflict(
+        return Err(conflict("reactions_limit", 
             "a message can have at most 20 different reactions",
         ));
     }
@@ -560,11 +562,11 @@ pub async fn pins(State(st): State<St>, auth: Auth, Path(ch): Path<Id>) -> R<Jso
 async fn set_pinned(st: &St, auth: &Auth, ch: Id, mid: Id, pin: bool) -> R<StatusCode> {
     let acc = messaging_access(st, auth.user, ch).await?;
     if !acc.can_pin() {
-        return Err(forbidden("pinning takes the Manage messages permission"));
+        return Err(forbidden("pin_denied", "pinning takes the Manage messages permission"));
     }
     let msg = db::message(&st.db, ch, mid).await?;
     if msg.kind != MessageKind::Default {
-        return Err(bad("system messages can't be pinned"));
+        return Err(bad("pin_system", "system messages can't be pinned"));
     }
     if msg.pinned == pin {
         return Ok(StatusCode::NO_CONTENT);
@@ -577,7 +579,7 @@ async fn set_pinned(st: &St, auth: &Auth, ch: Id, mid: Id, pin: bool) -> R<Statu
         .fetch_one(&st.db)
         .await?;
         if count >= 50 {
-            return Err(conflict("a channel can have at most 50 pins"));
+            return Err(conflict("pins_limit", "a channel can have at most 50 pins"));
         }
     }
     sqlx::query("UPDATE messages SET pinned_at = ? WHERE id = ?")
@@ -631,7 +633,7 @@ pub async fn ack(
 ) -> R<StatusCode> {
     messaging_access(&st, auth.user, ch).await?;
     if req.message_id < 0 {
-        return Err(bad("bad message id"));
+        return Err(bad("message_id_invalid", "bad message id"));
     }
     db::set_read(&st.db, auth.user, ch, req.message_id).await?;
     let state: ReadState = db::read_state(&st.db, auth.user, ch).await?;
@@ -655,7 +657,7 @@ fn fts_query(q: &str) -> Option<String> {
         out += " NOT ";
         out += &form(t);
     }
-    Some(out)
+    Some(out.replace('ı', "i")) // the index folds ı→i (migration 0016)
 }
 
 macro_rules! search_where {
@@ -687,11 +689,11 @@ pub async fn search(
 ) -> R<Json<SearchResult>> {
     let fts = fts_query(&q.q);
     if q.has.as_deref().is_some_and(|h| !["image", "file", "link", "video"].contains(&h)) {
-        return Err(bad("has: is image, file, link or video"));
+        return Err(bad("search_has_invalid", "has: is image, file, link or video"));
     }
     // Text that is only left-out words or quotes must not quietly match everything.
     if fts.is_none() && !q.q.trim().is_empty() {
-        return Err(bad("type something to search for"));
+        return Err(bad("search_empty", "type something to search for"));
     }
     if fts.is_none()
         && q.author_id.is_none()
@@ -703,7 +705,7 @@ pub async fn search(
         && q.since.is_none()
         && q.until.is_none()
     {
-        return Err(bad("type something to search for"));
+        return Err(bad("search_empty", "type something to search for"));
     }
     let (since, until) = (q.since.map(id_at), q.until.map(id_at));
     let limit = q.limit.unwrap_or(25).clamp(1, 50) as i64;
@@ -873,7 +875,7 @@ pub async fn upload(
     body: Bytes,
 ) -> R<Json<Attachment>> {
     if body.is_empty() {
-        return Err(bad("empty file"));
+        return Err(bad("file_empty", "empty file"));
     }
     let filename = clean_filename(header_str(&headers, "x-filename"));
     let content_type = clean_content_type(header_str(&headers, "content-type"));
@@ -940,7 +942,7 @@ pub async fn file(
     req: Request,
 ) -> R<Response> {
     if token.len() != 32 || !token.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return Err(not_found("file"));
+        return Err(not_found("file_not_found", "file"));
     }
     let (filename, ct): (String, String) = sqlx::query_as(
         "SELECT filename, content_type FROM uploads WHERE token = ? AND url IS NULL",
@@ -948,7 +950,7 @@ pub async fn file(
     .bind(&token)
     .fetch_optional(&st.db)
     .await?
-    .ok_or_else(|| not_found("file"))?;
+    .ok_or_else(|| not_found("file_not_found", "file"))?;
     let path = st.cfg.data.join("files").join(&token);
     // ServeFile handles Range requests, so videos seek.
     let res = ServeFile::new(&path)

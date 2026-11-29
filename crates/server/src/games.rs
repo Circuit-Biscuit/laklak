@@ -84,7 +84,7 @@ fn shuffle(v: &mut [String], mut seed: u64) {
 }
 
 fn lang(code: &str) -> R<&'static Lang> {
-    LANGS.get().and_then(|m| m.get(code)).ok_or_else(|| bad("pick a language: en or tr"))
+    LANGS.get().and_then(|m| m.get(code)).ok_or_else(|| bad("lang_unsupported", "pick a language: en or tr"))
 }
 
 /// Today's day number in the game's time zone, and when tomorrow starts (ms).
@@ -149,22 +149,29 @@ pub async fn guess(State(st): State<St>, auth: Auth, Json(req): Json<GuessReq>) 
     let (day, _) = today(&st);
     let word = word::normalize(&req.lang, &req.word);
     if word.chars().count() != word::LENGTH {
-        return Err(bad("five letters, please"));
+        return Err(bad("word_length", "five letters, please"));
     }
     if !l.allowed.contains(&word) {
-        return Err(bad("not in the word list"));
+        return Err(bad("word_unknown", "not in the word list"));
     }
     let answer = answer(l, day);
     let mut p = play(&st, auth.user, &req.lang, day)
         .await?
         .unwrap_or(Play { guesses: vec![], hard: req.hard, solved: false, finished_at: None });
     if p.finished_at.is_some() {
-        return Err(conflict("you've finished today's puzzle — a new one comes tomorrow"));
+        return Err(conflict("puzzle_finished", "you've finished today's puzzle — a new one comes tomorrow"));
     }
     if p.hard {
         let earlier: Vec<word::Guess> = p.guesses.iter().map(|g| word::Guess { word: g.clone(), marks: word::score(g, answer) }).collect();
         if let Some(miss) = word::hard_mode_miss(&req.lang, &word, &earlier) {
-            return Err(bad(format!("hard mode: {miss}")));
+            return Err(match miss {
+                word::HardMiss::Letter { pos, letter } => {
+                    bad("hard_mode_letter", format!("hard mode: letter {pos} must be {letter}")).arg("pos", pos).arg("letter", letter)
+                }
+                word::HardMiss::Has { letter } => {
+                    bad("hard_mode_has", format!("hard mode: the word has {letter}")).arg("letter", letter)
+                }
+            });
         }
     }
     p.guesses.push(word.clone());
@@ -211,8 +218,11 @@ async fn post_result(st: &St, user: Id, space: Id, code: &str, day: i64, p: &Pla
         .iter()
         .map(|row| row.iter().map(|m| match m { Mark::Correct => "🟩", Mark::Present => "🟨", Mark::Absent => "⬛" }).collect())
         .collect();
-    let hard = if p.hard { " · hard" } else { "" };
-    let content = format!("Daily Word {} #{} · {tries}/6{hard}\n{}", flag(code), day - DAY_ONE + 1, grid.join("\n"));
+    let lang = crate::lang::user_lang(&st.db, user).await;
+    let hard = if p.hard { crate::lang::t(lang, "games.hard", &[]) } else { String::new() };
+    let n = (day - DAY_ONE + 1).to_string();
+    let head = crate::lang::t(lang, "games.share", &[("flag", flag(code)), ("day", &n), ("tries", &tries), ("hard", &hard)]);
+    let content = format!("{head}\n{}", grid.join("\n"));
     messages::post_system(st, &acc.ch, user, MessageKind::Default, None, &content).await?;
     Ok(())
 }
@@ -375,11 +385,12 @@ async fn summarize(st: &St) -> R<()> {
         }
         let Ok(ch) = db::channel(&st.db, channel).await else { continue };
         let bot = bot_user(st, space).await?;
-        let content = format!(
-            "**Daily Word #{}** — yesterday's results\n{}\nToday's puzzles are up. Good luck!",
-            yesterday - DAY_ONE + 1,
-            lines.join("\n")
-        );
+        let owner: Option<Id> = sqlx::query_scalar("SELECT owner_id FROM spaces WHERE id = ?").bind(space).fetch_optional(&st.db).await.ok().flatten();
+        let lang = match owner {
+            Some(o) => crate::lang::user_lang(&st.db, o).await,
+            None => "en",
+        };
+        let content = crate::lang::t(lang, "games.recap", &[("day", &(yesterday - DAY_ONE + 1).to_string()), ("lines", &lines.join("\n"))]);
         messages::post_system(st, &ch, bot, MessageKind::Default, None, &content).await?;
     }
     Ok(())

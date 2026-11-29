@@ -56,14 +56,11 @@ pub enum Second {
 }
 
 pub fn needed() -> ApiErr {
-    ApiErr {
-        code: Some("totp_required"),
-        ..ApiErr::new(StatusCode::UNAUTHORIZED, "enter the code from your authenticator app")
-    }
+    ApiErr::new(StatusCode::UNAUTHORIZED, "totp_required", "enter the code from your authenticator app")
 }
 
 pub fn wrong() -> ApiErr {
-    ApiErr { code: Some("totp_wrong"), ..ApiErr::new(StatusCode::UNAUTHORIZED, "that code is wrong") }
+    ApiErr::new(StatusCode::UNAUTHORIZED, "totp_wrong", "that code is wrong")
 }
 
 /// The second factor of an account, after its password (or reset code) was right: an authenticator code, used up
@@ -123,10 +120,10 @@ pub async fn setup(State(st): State<St>, auth: Auth) -> R<Json<TotpSetup>> {
             .fetch_one(&st.db)
             .await?;
     if nextcloud {
-        return Err(bad("accounts that sign in with Nextcloud use Nextcloud's two-factor sign-in"));
+        return Err(bad("totp_nextcloud", "accounts that sign in with Nextcloud use Nextcloud's two-factor sign-in"));
     }
     if enabled {
-        return Err(conflict("two-factor sign-in is already on"));
+        return Err(conflict("totp_already_on", "two-factor sign-in is already on"));
     }
     let secret = data_encoding::BASE32_NOPAD.encode(&rand::random::<[u8; 20]>());
     sqlx::query("UPDATE users SET totp_secret = ?, totp_last_step = 0 WHERE id = ?")
@@ -154,12 +151,12 @@ pub async fn enable(State(st): State<St>, auth: Auth, Json(req): Json<TotpCode>)
             .fetch_one(&st.db)
             .await?;
     if enabled {
-        return Err(conflict("two-factor sign-in is already on"));
+        return Err(conflict("totp_already_on", "two-factor sign-in is already on"));
     }
-    let secret = secret.ok_or_else(|| bad("set up two-factor sign-in first"))?;
+    let secret = secret.ok_or_else(|| bad("totp_setup_first", "set up two-factor sign-in first"))?;
     let secret = data_encoding::BASE32_NOPAD.decode(secret.as_bytes()).unwrap_or_default();
     let step = matching_step(&secret, &req.code, (now_ms() / 1000) as u64, 0)
-        .ok_or_else(|| bad("that code is wrong: check the time on your phone and try the next one"))?;
+        .ok_or_else(|| bad("totp_code_wrong_time", "that code is wrong: check the time on your phone and try the next one"))?;
     let codes: Vec<String> = (0..8).map(|_| recovery_code()).collect();
     let mut tx = st.db.begin().await?;
     sqlx::query("UPDATE users SET totp_enabled = 1, totp_last_step = ? WHERE id = ?")
@@ -190,7 +187,7 @@ pub async fn disable(State(st): State<St>, auth: Auth, Json(req): Json<TotpCode>
         let list = fails.entry(username.clone()).or_default();
         list.retain(|t| t.elapsed().as_secs() < 600);
         if list.len() >= 10 {
-            return Err(ApiErr::new(StatusCode::TOO_MANY_REQUESTS, "too many attempts, try again in a few minutes"));
+            return Err(ApiErr::new(StatusCode::TOO_MANY_REQUESTS, "too_many_attempts", "too many attempts, try again in a few minutes"));
         }
     }
     match check(&st, auth.user, Some(&req.code)).await? {
@@ -198,7 +195,7 @@ pub async fn disable(State(st): State<St>, auth: Auth, Json(req): Json<TotpCode>
         Second::Wrong => {
             st.login_fails.lock().unwrap().entry(username).or_default().push(std::time::Instant::now());
             // Not `wrong()`: apps sign out on a 401 while signed in.
-            return Err(ApiErr { code: Some("totp_wrong"), ..crate::forbidden("that code is wrong") });
+            return Err(crate::forbidden("totp_wrong", "that code is wrong"));
         }
     }
     clear(&st, auth.user).await?;

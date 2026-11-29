@@ -1809,3 +1809,62 @@ async fn privacy() {
     assert_eq!(send(&td, d_de, "hi erin").await.0, StatusCode::OK);
     let _ = std::fs::remove_dir_all(data);
 }
+
+#[tokio::test]
+async fn new_space_uses_creator_language() {
+    let (app, _st, data) = open_server().await;
+    let (t, _) = signup(&app, "tuna", "Tuna").await;
+    call(&app, "PUT", "/api/me/settings", Some(&t), Some(json!({"lang": "tr"}))).await;
+    let (s, sp) = call(&app, "POST", "/api/spaces", Some(&t), Some(json!({"name": "Ev"}))).await;
+    assert_eq!(s, StatusCode::OK, "{sp}");
+    let names: Vec<&str> = sp["channels"].as_array().unwrap().iter().map(|c| c["name"].as_str().unwrap()).collect();
+    assert!(names.contains(&"Yazı Kanalları") && names.contains(&"genel"), "{names:?}");
+    assert_eq!(sp["roles"][0]["name"], json!("Yönetici"));
+    let _ = std::fs::remove_dir_all(data);
+}
+
+#[tokio::test]
+async fn search_folds_turkish_i() {
+    let (app, _st, data) = open_server().await;
+    let (ta, _) = signup(&app, "alice", "Alice").await;
+    let (_, space) = call(&app, "POST", "/api/spaces", Some(&ta), Some(json!({"name": "Tr"}))).await;
+    let ch = space["channels"].as_array().unwrap().iter().find(|c| c["name"] == "general").unwrap()["id"].as_i64().unwrap();
+    let mut ids = vec![];
+    for c in ["kırmızı araba", "İstanbul", "plain english"] {
+        let (s, m) = call(&app, "POST", &format!("/api/channels/{ch}/messages"), Some(&ta), Some(json!({"content": c}))).await;
+        assert_eq!(s, StatusCode::OK, "{m}");
+        ids.push(m["id"].as_i64().unwrap());
+    }
+    for (q, want) in [("kirmizi", 0), ("KIRMIZI", 0), ("kırmızı", 0), ("istanbul", 1), ("İstanbul", 1), ("ISTANBUL", 1), ("english", 2)] {
+        let (s, r) = call(&app, "GET", &format!("/api/search?q={q}"), Some(&ta), None).await;
+        assert_eq!(s, StatusCode::OK, "{q}: {r}");
+        let got: Vec<i64> = r["messages"].as_array().unwrap().iter().map(|m| m["id"].as_i64().unwrap()).collect();
+        assert_eq!(got, [ids[want]], "query {q}");
+    }
+    let _ = std::fs::remove_dir_all(data);
+}
+
+/// A database that already holds messages (migrations 0001-0015) upgrades to 0016 and searches folded.
+#[tokio::test]
+async fn fold_migration_upgrades_existing_messages() {
+    use sqlx::{sqlite::{SqliteConnectOptions, SqlitePoolOptions}, Executor};
+    let opts = SqliteConnectOptions::new().filename(":memory:").foreign_keys(false);
+    let db = SqlitePoolOptions::new().max_connections(1).connect_with(opts).await.unwrap();
+    let m = sqlx::migrate!("../server/migrations");
+    let apply = |lo: i64, hi: i64| {
+        let db = db.clone();
+        let sqls: Vec<_> = m.iter().filter(|x| x.version > lo && x.version <= hi).map(|x| x.sql.clone()).collect();
+        async move { for s in sqls { db.execute(sqlx::raw_sql(s)).await.unwrap(); } }
+    };
+    apply(0, 15).await;
+    for (id, c) in [(1, "kırmızı araba"), (2, "plain english")] {
+        sqlx::query("INSERT INTO messages (id, channel_id, author_id, content) VALUES (?, 1, 1, ?)").bind(id).bind(c).execute(&db).await.unwrap();
+    }
+    apply(15, 16).await;
+    let find = |q: &'static str| {
+        let db = db.clone();
+        async move { sqlx::query_scalar::<_, i64>("SELECT rowid FROM messages_fts WHERE messages_fts MATCH ?").bind(q).fetch_all(&db).await.unwrap() }
+    };
+    assert_eq!(find("\"kirmizi\"*").await, [1]);
+    assert_eq!(find("\"english\"*").await, [2]);
+}

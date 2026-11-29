@@ -246,7 +246,7 @@ pub async fn ws(
     };
     let auth = auth::session_for_token(&st, &token)
         .await?
-        .ok_or_else(|| ApiErr::new(StatusCode::UNAUTHORIZED, "sign in first"))?;
+        .ok_or_else(|| ApiErr::new(StatusCode::UNAUTHORIZED, "sign_in_first", "sign in first"))?;
     Ok(upgrade.on_upgrade(move |socket| run(st, auth, socket)))
 }
 

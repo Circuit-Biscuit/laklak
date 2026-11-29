@@ -211,7 +211,7 @@ enum JsEvent {
     Speaking { user: Id, on: bool },
     Tracks,
     State { state: String },
-    Warn { text: String },
+    Warn { code: String, #[serde(default)] detail: String },
     ScreenEnded,
     Pip { on: bool },
 }
@@ -251,7 +251,7 @@ pub fn init() {
                     s.call.update(|c| c.popped = None);
                 }
             }
-            JsEvent::Warn { text } => s.toast(text, true),
+            JsEvent::Warn { code, detail } => s.toast(crate::i18n::text(&format!("glue.{code}"), &[("detail", &detail)]), true),
             JsEvent::ScreenEnded => {
                 s.call.update(|c| c.screen = false);
                 push_state();
@@ -354,7 +354,11 @@ fn connect(channel: Id, announce: bool) {
                 );
             }
             Err(e) => {
-                let msg = e.dyn_ref::<js_sys::Error>().map(|e| String::from(e.message())).unwrap_or_else(|| crate::i18n::text("voice.join_failed", &[]));
+                let raw = e.dyn_ref::<js_sys::Error>().map(|e| String::from(e.message())).unwrap_or_default();
+                let v: serde_json::Value = serde_json::from_str(&raw).unwrap_or_default();
+                let parsed = serde_json::from_value::<laklak_proto::ApiError>(v["body"].clone()).ok();
+                let status = v["status"].as_u64().unwrap_or(0) as u16;
+                let msg = if v.is_null() { crate::i18n::text("glue.join_failed", &[]) } else { crate::api::error_text(crate::i18n::current(), status, parsed.as_ref()) };
                 s.toast(msg, true);
                 s.call.update(|c| {
                     c.channel = None;

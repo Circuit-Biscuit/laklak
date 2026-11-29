@@ -65,7 +65,7 @@ async function getMic() {
     }
   }
   if (!raw) {
-    emit({ type: "warn", text: "No microphone available — you joined listen-only." });
+    emit({ type: "warn", code: "no_mic" });
     return null;
   }
   return opts.noise === "strong" ? denoised(raw) : raw;
@@ -291,7 +291,7 @@ export async function voiceJoin(base, token, channel, myId, optsJson) {
     senders[name] = pc.addTransceiver(track || kind, init);
   }
   dc = pc.createDataChannel("signal");
-  dc.onmessage = (ev) => onSignal(ev).catch((e) => emit({ type: "warn", text: "Call renegotiation failed: " + e }));
+  dc.onmessage = (ev) => onSignal(ev).catch((e) => emit({ type: "warn", code: "reneg", detail: String(e) }));
   dc.onopen = () => Object.keys(layerWants).forEach(sendLayer);
   pc.ontrack = onRemoteTrack;
   pc.onconnectionstatechange = () => emit({ type: "state", state: pc ? pc.connectionState : "closed" });
@@ -308,12 +308,12 @@ export async function voiceJoin(base, token, channel, myId, optsJson) {
     body: JSON.stringify({ sdp: offer.sdp, tracks, muted: opts.muted, deafened: opts.deafened, watching }),
   });
   if (!res.ok) {
-    let msg = "Could not join the call (" + res.status + ")";
+    let body = null;
     try {
-      msg = (await res.json()).error || msg;
+      body = await res.json();
     } catch (_) {}
     voiceLeave();
-    throw new Error(msg);
+    throw new Error(JSON.stringify({ status: res.status, body })); // Rust translates it
   }
   const answer = await res.json();
   await pc.setRemoteDescription({ type: "answer", sdp: answer.sdp });

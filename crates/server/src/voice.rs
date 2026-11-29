@@ -170,10 +170,10 @@ pub async fn join(
     let me = auth.user;
     let acc = db::access(&st.db, me, ch).await?;
     if !acc.ch.kind.has_voice() {
-        return Err(bad("that channel has no calls"));
+        return Err(bad("channel_no_calls", "that channel has no calls"));
     }
     if !acc.has(perm::CONNECT) {
-        return Err(forbidden("you don't have permission to join calls here"));
+        return Err(forbidden("call_denied", "you don't have permission to join calls here"));
     }
     // Starting a 1:1 call follows the other person's privacy settings, as ringing does (its call message would
     // otherwise make the chat "existing"); answering their call stays open.
@@ -185,10 +185,10 @@ pub async fn join(
         return Err(crate::moderation::closed("call_closed", line));
     }
     if req.tracks.len() > 8 || req.tracks.keys().any(|m| m.is_empty() || m.len() > 16) {
-        return Err(bad("bad track list"));
+        return Err(bad("track_list_invalid", "bad track list"));
     }
     if req.watching.as_ref().is_some_and(|w| w.len() > MAX_WATCHING) {
-        return Err(bad("bad watch list"));
+        return Err(bad("watch_list_invalid", "bad watch list"));
     }
     let kinds: HashMap<Mid, _> = req
         .tracks
@@ -196,7 +196,7 @@ pub async fn join(
         .map(|(m, k)| (Mid::from(m.as_str()), *k))
         .collect();
     let offer =
-        SdpOffer::from_sdp_string(&req.sdp).map_err(|e| bad(format!("bad SDP offer: {e}")))?;
+        SdpOffer::from_sdp_string(&req.sdp).map_err(|e| bad("sdp_invalid", format!("bad SDP offer: {e}")))?;
 
     disconnect(&st, me).await?; // one call at a time
 
@@ -233,7 +233,7 @@ pub async fn join(
         let answer = rtc
             .sdp_api()
             .accept_offer(offer)
-            .map_err(|e| bad(format!("can't use that SDP offer: {e}")))?;
+            .map_err(|e| bad("sdp_unusable", format!("can't use that SDP offer: {e}")))?;
         g.insert(
             me,
             Entry {
@@ -297,13 +297,13 @@ pub async fn update(
     Json(req): Json<VoiceUpdate>,
 ) -> R<StatusCode> {
     if req.watching.as_ref().is_some_and(|w| w.len() > MAX_WATCHING) {
-        return Err(bad("bad watch list"));
+        return Err(bad("watch_list_invalid", "bad watch list"));
     }
     let state = {
         let mut g = st.voice.states.lock().unwrap();
         let e = g
             .get_mut(&auth.user)
-            .ok_or_else(|| not_found("call (you're not in one)"))?;
+            .ok_or_else(|| not_found("call_not_found", "call (you're not in one)"))?;
         let s = &mut e.state;
         s.muted = req.muted.unwrap_or(s.muted);
         s.deafened = req.deafened.unwrap_or(s.deafened);
@@ -337,11 +337,11 @@ async fn moderate(st: &St, space: Id, me: Id, target: Id, need: u64) -> R<()> {
         None => mine & need == need,
     };
     if !allowed {
-        return Err(forbidden("you can't do that to them"));
+        return Err(forbidden("call_action_denied", "you can't do that to them"));
     }
-    let (_, their_rank) = db::perms(&st.db, space, target).await?.ok_or_else(|| not_found("member"))?;
+    let (_, their_rank) = db::perms(&st.db, space, target).await?.ok_or_else(|| not_found("member_not_found", "member"))?;
     if their_rank >= my_rank {
-        return Err(forbidden("you can't do that to them"));
+        return Err(forbidden("call_action_denied", "you can't do that to them"));
     }
     Ok(())
 }
@@ -379,7 +379,7 @@ pub async fn disconnect_member(State(st): State<St>, auth: Auth, Path((space, ta
     moderate(&st, space, auth.user, target, perm::MOVE_MEMBERS).await?;
     let here = st.voice.states.lock().unwrap().get(&target).is_some_and(|e| e.space == Some(space));
     if !here {
-        return Err(not_found("call"));
+        return Err(not_found("call_not_found", "call"));
     }
     disconnect(&st, target).await?;
     Ok(StatusCode::NO_CONTENT)
@@ -393,7 +393,7 @@ pub async fn leave(State(st): State<St>, auth: Auth) -> R<StatusCode> {
 pub async fn ring(State(st): State<St>, auth: Auth, Path(ch): Path<Id>) -> R<StatusCode> {
     let acc = db::access(&st.db, auth.user, ch).await?;
     if !acc.dm() {
-        return Err(bad("only direct messages ring"));
+        return Err(bad("dm_rings_only", "only direct messages ring"));
     }
     // Nobody who blocked the caller (or was blocked by them) gets rung.
     let mut ring = vec![];

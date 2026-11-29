@@ -108,7 +108,7 @@ pub async fn user(db: &SqlitePool, id: Id) -> R<User> {
         .fetch_optional(db)
         .await?
         .map(User::from)
-        .ok_or_else(|| not_found("user"))
+        .ok_or_else(|| not_found("user_not_found", "user"))
 }
 
 pub async fn users(db: &SqlitePool, ids: &[Id]) -> R<Vec<User>> {
@@ -233,7 +233,7 @@ pub async fn channel(db: &SqlitePool, id: Id) -> R<Channel> {
         .bind(id)
         .fetch_optional(db)
         .await?
-        .ok_or_else(|| not_found("channel"))?;
+        .ok_or_else(|| not_found("channel_not_found", "channel"))?;
     let recipients = if row.space_id.is_none() {
         dm_recipients(db, id).await?
     } else {
@@ -288,7 +288,7 @@ pub async fn everyone_permissions(db: &SqlitePool, space: Id) -> R<u64> {
         .bind(space)
         .fetch_optional(db)
         .await?
-        .ok_or_else(|| not_found("space"))?;
+        .ok_or_else(|| not_found("space_not_found", "space"))?;
     Ok(p as u64)
 }
 
@@ -319,7 +319,7 @@ pub async fn perms(db: &SqlitePool, space: Id, user: Id) -> R<Option<(u64, i64)>
 
 /// Your permissions and rank in a space, or 404 when you aren't a member (so spaces can't be probed).
 pub async fn my_perms(db: &SqlitePool, space: Id, user: Id) -> R<(u64, i64)> {
-    perms(db, space, user).await?.ok_or_else(|| not_found("space"))
+    perms(db, space, user).await?.ok_or_else(|| not_found("space_not_found", "space"))
 }
 
 /// Turn the old owner / admin / member scheme into roles: every space gets an "Admin" role (Administrator) if
@@ -368,7 +368,7 @@ pub async fn space(db: &SqlitePool, id: Id) -> R<Space> {
     .bind(id)
     .fetch_optional(db)
     .await?
-    .ok_or_else(|| not_found("space"))?;
+    .ok_or_else(|| not_found("space_not_found", "space"))?;
     // Archived threads stay out of the channel list; GET /api/channels/{id}/threads has them.
     let channels = sqlx::query_as::<_, ChannelRow>(channel_select!(
         "WHERE space_id = ? AND NOT (kind = 'thread' AND archived = 1) ORDER BY position, id"
@@ -539,11 +539,11 @@ pub async fn access(db: &SqlitePool, user: Id, channel_id: Id) -> R<Access> {
     let perms = match ch.space_id {
         // Not a member, or a channel they can't see: both look like no channel at all.
         Some(sp) => match space(db, sp).await?.channel_permissions(user, &ch) {
-            0 => return Err(not_found("channel")),
+            0 => return Err(not_found("channel_not_found", "channel")),
             p => p,
         },
         None if ch.recipients.contains(&user) => DM_PERMS,
-        None => return Err(not_found("channel")),
+        None => return Err(not_found("channel_not_found", "channel")),
     };
     Ok(Access { ch, perms })
 }
@@ -768,7 +768,7 @@ pub async fn message(db: &SqlitePool, channel: Id, id: Id) -> R<Message> {
         .bind(channel)
         .fetch_optional(db)
         .await?
-        .ok_or_else(|| not_found("message"))?;
+        .ok_or_else(|| not_found("message_not_found", "message"))?;
     Ok(hydrate(db, vec![row]).await?.remove(0))
 }
 

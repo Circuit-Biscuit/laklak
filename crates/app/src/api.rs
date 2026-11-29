@@ -75,11 +75,9 @@ impl std::fmt::Display for Error {
 }
 
 fn js_err(e: JsValue) -> Error {
-    let message = e
-        .dyn_ref::<js_sys::Error>()
-        .map(|e| String::from(e.message()))
-        .unwrap_or_else(|| "Network error".into());
-    Error { status: 0, message: format!("Can't reach the server ({message})"), code: None }
+    // The browser's own (English) text only goes to the console.
+    web_sys::console::warn_1(&e);
+    Error { status: 0, message: error_text(crate::i18n::current(), 0, None), code: None }
 }
 
 async fn send(method: &str, path: &str, body: Option<JsValue>, headers: &[(&str, &str)]) -> Result<Response, Error> {
@@ -111,24 +109,42 @@ async fn send(method: &str, path: &str, body: Option<JsValue>, headers: &[(&str,
     };
     let parsed = serde_json::from_str::<ApiError>(&text).ok();
     let code = parsed.as_ref().and_then(|e| e.code.clone());
-    let message = parsed.map(|e| e.error).ok_or(()).unwrap_or_else(|_| {
-        match status {
-            401 => "Your session has ended. Please sign in again.".into(),
-            413 => "That file is too large for this server.".into(),
-            429 => "Slow down a little.".into(),
-            _ => format!("Server error ({status})"),
-        }
-    });
+    let message = error_text(crate::i18n::current(), status, parsed.as_ref());
     if status == 401 && token().is_some() {
         crate::store::session_expired();
     }
     Err(Error { status, message, code })
 }
 
+/// What to show for a failed request: the server's code translated, else its English text, else a fallback by status.
+/// Stored as a string, so it stays in the language it had when the request failed.
+pub fn error_text(lang: &str, status: u16, parsed: Option<&ApiError>) -> String {
+    let t = |key: &str, args: &[(&str, &str)]| laklak_proto::i18n::text(lang, key, args);
+    if let Some(e) = parsed {
+        let args: Vec<(&str, &str)> = e.args.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+        let args = laklak_proto::i18n::fill_keys(lang, &args);
+        let args: Vec<(&str, &str)> = args.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+        if let Some(s) = e.code.as_ref().and_then(|c| t(&format!("error.{c}"), &args)) {
+            return s;
+        }
+        if !e.error.is_empty() {
+            return e.error.clone();
+        }
+    }
+    let key = match status {
+        0 => "error.network",
+        401 => "error.session_ended",
+        413 => "error.too_large",
+        429 => "error.slow_down",
+        _ => "error.server_status",
+    };
+    t(key, &[("status", &status.to_string())]).unwrap_or_default()
+}
+
 async fn parse<R: DeserializeOwned>(resp: Response) -> Result<R, Error> {
     let text = JsFuture::from(resp.text().map_err(js_err)?).await.map_err(js_err)?.as_string().unwrap_or_default();
     let text = if text.is_empty() { "null" } else { &text };
-    serde_json::from_str(text).map_err(|e| Error { status: 0, message: format!("Unexpected reply: {e}"), code: None })
+    serde_json::from_str(text).map_err(|_| Error { status: 0, message: error_text(crate::i18n::current(), 0, None), code: None })
 }
 
 pub async fn get<R: DeserializeOwned>(path: &str) -> Result<R, Error> {
@@ -160,4 +176,50 @@ pub async fn upload(blob: &web_sys::Blob, filename: &str, channel: Option<laklak
 
 pub fn enc(s: &str) -> String {
     js_sys::encode_uri_component(s).as_string().unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn err(code: &str, error: &str, args: &[(&str, &str)]) -> ApiError {
+        ApiError {
+            error: error.into(),
+            retry_after_ms: None,
+            code: Some(code.into()),
+            args: args.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
+        }
+    }
+
+    #[test]
+    fn known_code_translated() {
+        let e = err("totp_wrong", "That code is wrong.", &[]);
+        assert_eq!(error_text("tr", 400, Some(&e)), laklak_proto::i18n::text("tr", "error.totp_wrong", &[]).unwrap());
+        assert_ne!(error_text("tr", 400, Some(&e)), "That code is wrong.");
+    }
+
+    #[test]
+    fn unknown_code_falls_back() {
+        assert_eq!(error_text("tr", 400, Some(&err("brand_new_thing", "Some English", &[]))), "Some English");
+    }
+
+    #[test]
+    fn network_and_empty_error() {
+        assert_eq!(error_text("tr", 0, None), laklak_proto::i18n::text("tr", "error.network", &[]).unwrap());
+        assert_ne!(error_text("tr", 0, None), "");
+        assert_eq!(error_text("en", 500, Some(&err("brand_new_thing", "", &[]))), "Server error (500)");
+    }
+
+    #[test]
+    fn no_body_401() {
+        assert_eq!(error_text("tr", 401, None), laklak_proto::i18n::text("tr", "error.session_ended", &[]).unwrap());
+        assert_eq!(error_text("en", 502, None), "Server error (502)");
+    }
+
+    #[test]
+    fn args_filled() {
+        assert_eq!(error_text("en", 400, Some(&err("about_too_long", "x", &[("max", "9")]))), "About me can be at most 9 characters.");
+        let tr = error_text("tr", 400, Some(&err("field_empty", "x", &[("what_key", "field.space_name")])));
+        assert_eq!(tr, laklak_proto::i18n::text("tr", "error.field_empty", &[("what", &laklak_proto::i18n::text("tr", "field.space_name", &[]).unwrap())]).unwrap());
+    }
 }
