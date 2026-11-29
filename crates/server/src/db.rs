@@ -393,19 +393,23 @@ pub async fn space(db: &SqlitePool, id: Id) -> R<Space> {
             .bind(id)
             .fetch_all(db)
             .await?;
-    let members = sqlx::query_as::<_, (Id, Option<String>, i64, Option<String>)>(
-        "SELECT user_id, nickname, joined_at, custom_status FROM members WHERE space_id = ? ORDER BY joined_at, user_id",
+    type MemberRow = (Id, Option<String>, i64, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>);
+    let members = sqlx::query_as::<_, MemberRow>(
+        "SELECT user_id, nickname, joined_at, custom_status, about, up.token, up.filename, up.url
+         FROM members LEFT JOIN uploads up ON up.id = members.avatar_id WHERE space_id = ? ORDER BY joined_at, user_id",
     )
     .bind(id)
     .fetch_all(db)
     .await?
     .into_iter()
-    .map(|(user_id, nickname, joined_at, custom_status)| Member {
+    .map(|(user_id, nickname, joined_at, custom_status, about, token, filename, url)| Member {
         user_id,
         role: Role::Member,
         nickname,
         joined_at,
         custom_status,
+        about,
+        avatar: url.or_else(|| token.zip(filename).map(|(t, n)| file_url(&t, &n))),
         roles: held.iter().filter(|(u, _)| *u == user_id).map(|&(_, r)| r).collect(),
     })
     .collect();

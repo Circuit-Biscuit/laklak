@@ -182,7 +182,8 @@ pub fn ChannelCard(channel: Id) -> impl IntoView {
         let icon = if c.kind == ChannelKind::Thread { "thread" } else { icon };
         let voice = c.kind == ChannelKind::Voice;
         let in_call = move || s.call.with(|call| call.channel == Some(channel));
-        let space = c.space_id.and_then(|sp| s.space(sp)).map(|sp| sp.name).unwrap_or_default();
+        let sp = c.space_id;
+        let space = sp.and_then(|sp| s.space(sp)).map(|sp| sp.name).unwrap_or_default();
         view! {
             <div class="embed channel-card">
                 <div class="cc-label">{label}</div>
@@ -194,7 +195,7 @@ pub fn ChannelCard(channel: Id) -> impl IntoView {
                     </div>
                     {voice.then(|| view! {
                         <div class="cc-people">
-                            {move || s.voice_in(channel).into_iter().take(5).map(|v| view! { <Avatar user=v.user_id size=24/> }).collect_view()}
+                            {move || s.voice_in(channel).into_iter().take(5).map(|v| view! { <Avatar user=v.user_id size=24 space=sp/> }).collect_view()}
                         </div>
                     })}
                     <button class="btn primary small" class:on=move || voice && in_call() on:click=move |_| {

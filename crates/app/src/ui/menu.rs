@@ -138,7 +138,7 @@ pub fn channel_menu(id: Id) -> Vec<Option<MenuItem>> {
     if c.kind.is_dm() {
         v.push(Some(MenuItem::new("Start Call", move || {
             crate::store::open_channel(id);
-            voice::call_dm(id);
+            voice::call_dm(id, false);
         })));
     }
     if let Some(sp) = c.space_id.filter(|&sp| s.can(Some(sp), perm::CREATE_INVITES)) {
@@ -220,7 +220,7 @@ pub fn user_menu(user: Id, space: Option<Id>) -> Vec<Option<MenuItem>> {
             match existing {
                 Some(c) => {
                     crate::store::open_channel(c);
-                    voice::call_dm(c);
+                    voice::call_dm(c, false);
                 }
                 None => {
                     crate::store::open_dm(user);
@@ -354,6 +354,7 @@ pub fn space_menu(id: Id) -> Vec<Option<MenuItem>> {
         Some(MenuItem::new("Mark As Read", move || crate::store::mark_space_read(id))),
         (p & perm::CREATE_INVITES != 0).then(|| MenuItem::new("Invite People", move || s.modal.set(Some(Modal::Invite(id))))),
         Some(MenuItem::new("Edit Space Profile", move || s.modal.set(Some(Modal::SpaceProfile(id))))),
+        Some(MenuItem::new("Privacy in This Space", move || s.modal.set(Some(Modal::SpacePrivacy(id))))),
         Some(MenuItem::new(if muted { "Unmute Space" } else { "Mute Space" }, move || {
             s.update_settings(|st| if muted { st.muted.retain(|&x| x != id) } else { st.muted.push(id) })
         })),

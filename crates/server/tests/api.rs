@@ -10,7 +10,7 @@ use axum::extract::{Path, State};
 use axum::http::{Method, Request, StatusCode};
 use axum::routing::{any, delete, get, post};
 use futures_util::StreamExt;
-use laklak_proto::{Event, Id, Registration, perm};
+use laklak_proto::{Event, Id, Registration, id_time, perm};
 use serde_json::{Value, json};
 use tokio_tungstenite::tungstenite::Message as WsMessage;
 use tower::ServiceExt;
@@ -1546,4 +1546,266 @@ async fn suppress_embeds() {
     assert_eq!(s, StatusCode::OK);
     tokio::time::sleep(std::time::Duration::from_millis(500)).await;
     assert_eq!(list().await, json!([]));
+}
+
+// Track C helpers: an open-signup server without e-mail, so accounts need no codes.
+async fn open_server() -> (Router, laklak_server::St, std::path::PathBuf) {
+    let data = std::env::temp_dir().join(format!("laklak-test-{}", rand::random::<u64>()));
+    let cfg = laklak_server::Config {
+        bind: "127.0.0.1:0".parse().unwrap(),
+        data: data.clone(),
+        name: "Test".into(),
+        registration: Registration::Open,
+        max_upload: 1024 * 1024,
+        media_port: 0,
+        media_threads: 1,
+        signups_per_ip_hour: 100,
+        turn_urls: vec![],
+        turn_secret: None,
+        camera_kbps: 1000,
+        game_utc_offset_min: 60,
+        public_ip: Some("127.0.0.1".parse().unwrap()),
+        web_dir: None,
+        nextcloud_url: None,
+        nextcloud_group: None,
+        nextcloud_folder: "Laklak".into(),
+        autojoin_space: None,
+        klipy_key: None,
+        smtp_url: None,
+        smtp_from: None,
+    };
+    let (app, st) = laklak_server::build(cfg).await.unwrap();
+    (app, st, data)
+}
+
+/// Registers `username` and returns (token, user id).
+async fn signup(app: &Router, username: &str, display: &str) -> (String, Id) {
+    let body = json!({"username": username, "password": "hunter2hunter2", "display_name": display});
+    let (s, a) = call(app, "POST", "/api/auth/register", None, Some(body)).await;
+    assert_eq!(s, StatusCode::OK, "{a}");
+    (a["token"].as_str().unwrap().to_string(), a["user"]["id"].as_i64().unwrap())
+}
+
+/// Uploads a 2×3 PNG (not tied to a channel) and returns its upload id.
+async fn upload_png(app: &Router, token: &str) -> Id {
+    let png: &[u8] = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x02\0\0\0\x03\x08\x06\0\0\0\x9d\x07\xab\x0f";
+    let req = Request::post("/api/uploads")
+        .header("authorization", format!("Bearer {token}"))
+        .header("content-type", "image/png")
+        .header("x-filename", "dot.png")
+        .body(Body::from(png))
+        .unwrap();
+    let res = app.clone().oneshot(req).await.unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let att: Value = serde_json::from_slice(&axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap()).unwrap();
+    att["id"].as_i64().unwrap()
+}
+
+#[tokio::test]
+async fn track_c_helpers() {
+    let (app, _st, data) = open_server().await;
+    let (ta, _) = signup(&app, "alice", "Alice").await;
+    let (_, bob) = signup(&app, "bob", "Bob").await;
+    assert!(bob > 0);
+    assert!(upload_png(&app, &ta).await > 0);
+    let _ = std::fs::remove_dir_all(data);
+}
+
+#[tokio::test]
+async fn search_filters() {
+    let (app, _st, data) = open_server().await;
+    let (ta, _) = signup(&app, "alice", "Alice").await;
+    let (tb, bob) = signup(&app, "bob", "Bob").await;
+    let (_, space) = call(&app, "POST", "/api/spaces", Some(&ta), Some(json!({"name": "Maps"}))).await;
+    let sid = space["id"].as_i64().unwrap();
+    let general = space["channels"].as_array().unwrap().iter().find(|c| c["name"] == "general").unwrap()["id"].as_i64().unwrap();
+    let (_, other) = call(&app, "POST", &format!("/api/spaces/{sid}/channels"), Some(&ta), Some(json!({"name": "other", "kind": "text"}))).await;
+    let other = other["id"].as_i64().unwrap();
+    let (_, inv) = call(&app, "POST", &format!("/api/spaces/{sid}/invites"), Some(&ta), Some(json!({}))).await;
+    call(&app, "POST", &format!("/api/invites/{}", inv["code"].as_str().unwrap()), Some(&tb), None).await;
+
+    let post = |ch: Id, tok: String, body: Value| {
+        let app = app.clone();
+        async move {
+            tokio::time::sleep(Duration::from_millis(2)).await;
+            let (s, m) = call(&app, "POST", &format!("/api/channels/{ch}/messages"), Some(&tok), Some(body)).await;
+            assert_eq!(s, StatusCode::OK, "{m}");
+            m["id"].as_i64().unwrap()
+        }
+    };
+    let m1 = post(general, ta.clone(), json!({"content": "map callouts https://example.test/x"})).await;
+    let png = upload_png(&app, &ta).await;
+    let m2 = post(general, ta.clone(), json!({"content": "map pool", "attachments": [png]})).await;
+    let m3 = post(other, ta.clone(), json!({"content": format!("map <@{bob}>")})).await;
+    let (s, _) = call(&app, "PUT", &format!("/api/channels/{other}/pins/{m3}"), Some(&ta), None).await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    let m4 = post(general, tb.clone(), json!({"content": "map for tonight"})).await;
+
+    let ids = |qs: &str| {
+        let (app, ta, uri) = (app.clone(), ta.clone(), format!("/api/search?space_id={sid}&{qs}"));
+        async move {
+            let (s, r) = call(&app, "GET", &uri, Some(&ta), None).await;
+            let ids: Vec<Id> = r["messages"].as_array().map(|a| a.iter().map(|m| m["id"].as_i64().unwrap()).collect()).unwrap_or_default();
+            (s, ids, r["total"].as_i64().unwrap_or(-1))
+        }
+    };
+    assert_eq!(ids("q=map&has=link").await.1, [m1]);
+    assert_eq!(ids("q=map&has=image").await.1, [m2]);
+    assert_eq!(ids("q=map&has=image").await.2, 1, "COUNT gets the same filters");
+    assert_eq!(ids("q=map&has=file").await.1, [m2]);
+    assert!(ids("q=map&has=video").await.1.is_empty());
+    assert_eq!(ids(&format!("q=&mentions={bob}")).await.1, [m3]);
+    assert_eq!(ids("q=&pinned=true").await.1, [m3]);
+    assert_eq!(ids(&format!("q=map&author_id={bob}")).await.1, [m4]);
+    assert_eq!(ids("q=map%20-pool").await.1, [m4, m3, m1]);
+    assert_eq!(ids("q=%22map%20pool%22").await.1, [m2]);
+    assert_eq!(ids(&format!("q=map&channel_id={other}")).await.1, [m3]);
+    assert_eq!(ids(&format!("q=&channel_id={other}")).await.1, [m3]);
+    assert_eq!(ids(&format!("q=map&since={}", id_time(m3))).await.1, [m4, m3]);
+    assert_eq!(ids(&format!("q=map&until={}", id_time(m3))).await.1, [m2, m1]);
+    assert_eq!(ids("q=-pool").await.0, StatusCode::BAD_REQUEST);
+    assert_eq!(ids(&format!("q=-pool&channel_id={other}")).await.0, StatusCode::BAD_REQUEST);
+    assert_eq!(ids("q=-pool&has=link").await.0, StatusCode::BAD_REQUEST);
+    assert_eq!(ids("q=%22").await.0, StatusCode::BAD_REQUEST);
+    assert_eq!(ids("q=map&has=gif").await.0, StatusCode::BAD_REQUEST);
+    let _ = std::fs::remove_dir_all(data);
+}
+
+#[tokio::test]
+async fn space_profile() {
+    let (app, st, data) = open_server().await;
+    let (ta, alice) = signup(&app, "alice", "Alice").await;
+    let (tb, bob) = signup(&app, "bob", "Bob").await;
+    let (_, space) = call(&app, "POST", "/api/spaces", Some(&ta), Some(json!({"name": "Home"}))).await;
+    let sid = space["id"].as_i64().unwrap();
+    let (a1, a2, a3) = (upload_png(&app, &ta).await, upload_png(&app, &ta).await, upload_png(&app, &ta).await);
+    let me = format!("/api/spaces/{sid}/members/{alice}");
+    let patch = |path: String, token: String, body: Value| {
+        let app = app.clone();
+        async move { call(&app, "PATCH", &path, Some(&token), Some(body)).await.0 }
+    };
+    let used = |id: Id| {
+        let db = st.db.clone();
+        async move { sqlx::query_scalar::<_, i64>("SELECT used FROM uploads WHERE id = ?").bind(id).fetch_one(&db).await.unwrap() }
+    };
+    assert_eq!(patch(me.clone(), ta.clone(), json!({"avatar": a1, "about": "Support main"})).await, StatusCode::NO_CONTENT);
+    let (_, inv) = call(&app, "POST", &format!("/api/spaces/{sid}/invites"), Some(&ta), Some(json!({}))).await;
+    let (s, joined) = call(&app, "POST", &format!("/api/invites/{}", inv["code"].as_str().unwrap()), Some(&tb), None).await;
+    assert_eq!(s, StatusCode::OK, "{joined}");
+    let alice_m = joined["members"].as_array().unwrap().iter().find(|m| m["user_id"] == alice).unwrap();
+    assert!(alice_m["avatar"].as_str().unwrap().starts_with("/files/"));
+    assert_eq!(alice_m["about"], "Support main");
+    assert_eq!(patch(me.clone(), tb.clone(), json!({"about": "hacked"})).await, StatusCode::FORBIDDEN);
+    assert_eq!(patch(me.clone(), ta.clone(), json!({"about": "x".repeat(191)})).await, StatusCode::BAD_REQUEST);
+    assert_eq!(patch(me.clone(), ta.clone(), json!({"avatar": a2})).await, StatusCode::NO_CONTENT);
+    assert_eq!((used(a1).await, used(a2).await), (0, 1), "the replaced picture goes to the GC");
+    assert_eq!(patch(me.clone(), ta.clone(), json!({"avatar": 0, "about": ""})).await, StatusCode::NO_CONTENT);
+    let row: (Option<Id>, Option<String>) = sqlx::query_as("SELECT avatar_id, about FROM members WHERE space_id = ? AND user_id = ?")
+        .bind(sid).bind(alice).fetch_one(&st.db).await.unwrap();
+    assert_eq!(row, (None, None));
+    assert_eq!(used(a2).await, 0);
+    // Leaving releases the picture.
+    let b1 = upload_png(&app, &tb).await;
+    let bob_path = format!("/api/spaces/{sid}/members/{bob}");
+    assert_eq!(patch(bob_path.clone(), tb.clone(), json!({"avatar": b1})).await, StatusCode::NO_CONTENT);
+    assert_eq!(used(b1).await, 1);
+    let (s, _) = call(&app, "DELETE", &bob_path, Some(&tb), None).await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    assert_eq!(used(b1).await, 0);
+    // Deleting the space releases the rest.
+    assert_eq!(patch(me, ta.clone(), json!({"avatar": a3})).await, StatusCode::NO_CONTENT);
+    assert_eq!(used(a3).await, 1);
+    let (s, _) = call(&app, "DELETE", &format!("/api/spaces/{sid}"), Some(&ta), None).await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    assert_eq!(used(a3).await, 0);
+    std::fs::remove_dir_all(data).ok();
+}
+
+#[tokio::test]
+async fn privacy() {
+    let (app, _st, data) = open_server().await;
+    let (ta, alice) = signup(&app, "alice", "Alice").await;
+    let (tb, bob) = signup(&app, "bob", "Bob").await;
+    let (tc, _) = signup(&app, "carol", "Carol").await;
+    let put = |t: &str, v: Value| {
+        let (app, t) = (app.clone(), t.to_string());
+        async move { call(&app, "PUT", "/api/me/settings", Some(&t), Some(v)).await }
+    };
+    let dm = |t: &str, ids: Value| {
+        let (app, t) = (app.clone(), t.to_string());
+        async move { call(&app, "POST", "/api/dms", Some(&t), Some(json!({"recipients": ids}))).await }
+    };
+    let send = |t: &str, ch: Id, text: &str| {
+        let (app, t, text) = (app.clone(), t.to_string(), text.to_string());
+        async move { call(&app, "POST", &format!("/api/channels/{ch}/messages"), Some(&t), Some(json!({"content": text}))).await }
+    };
+    // A space of alice's; `who` joins through an invite.
+    let space = |name: &'static str, who: Vec<String>| {
+        let (app, ta) = (&app, &ta);
+        async move {
+            let (_, sp) = call(app, "POST", "/api/spaces", Some(ta), Some(json!({"name": name}))).await;
+            let sid = sp["id"].as_i64().unwrap();
+            let (_, inv) = call(app, "POST", &format!("/api/spaces/{sid}/invites"), Some(ta), Some(json!({}))).await;
+            for t in who {
+                let (s, _) = call(app, "POST", &format!("/api/invites/{}", inv["code"].as_str().unwrap()), Some(&t), None).await;
+                assert_eq!(s, StatusCode::OK);
+            }
+            sid
+        }
+    };
+    let s1 = space("s1", vec![tb.clone(), tc.clone()]).await;
+
+    let (s, d) = dm(&tb, json!([alice])).await;
+    assert_eq!(s, StatusCode::OK);
+    let d_ab = d["id"].as_i64().unwrap();
+    put(&ta, json!({"dm_from": "nobody"})).await;
+    let (s, e) = send(&tb, d_ab, "hi").await;
+    assert_eq!((s, e["code"].as_str()), (StatusCode::FORBIDDEN, Some("dm_closed")));
+    assert_eq!(e["error"], "Alice isn't taking messages.");
+    assert_eq!(dm(&tc, json!([alice])).await.0, StatusCode::FORBIDDEN);
+    assert_eq!(dm(&tc, json!([alice, bob])).await.0, StatusCode::FORBIDDEN, "group DMs too");
+    assert_eq!(send(&ta, d_ab, "hey bob").await.0, StatusCode::OK, "she can still write");
+    assert_eq!(send(&tb, d_ab, "hi").await.0, StatusCode::OK, "chats you already have stay open");
+
+    put(&ta, json!({"dm_from": "spaces", "dm_blocked_spaces": [s1]})).await;
+    let (s, e) = dm(&tc, json!([alice])).await;
+    assert_eq!(
+        (s, e["error"].as_str()),
+        (StatusCode::FORBIDDEN, Some("Alice only accepts messages from people in their spaces."))
+    );
+    space("s2", vec![tc.clone()]).await;
+    assert_eq!(dm(&tc, json!([alice])).await.0, StatusCode::OK, "unless you share another space");
+
+    put(&ta, json!({"calls_from": "nobody"})).await;
+    let ring = format!("/api/channels/{d_ab}/ring");
+    let (s, e) = call(&app, "POST", &ring, Some(&tb), None).await;
+    assert_eq!((s, e["code"].as_str()), (StatusCode::FORBIDDEN, Some("call_closed")));
+    put(&ta, json!({"dm_from": "spaces", "calls_from": "same", "dm_blocked_spaces": []})).await;
+    assert_eq!(call(&app, "POST", &ring, Some(&tb), None).await.0, StatusCode::NO_CONTENT, "defaults = today's rules");
+    // Settings of the wrong type are ignored (today's rules), never a 500 for the people who message you.
+    put(&ta, json!({"dm_from": false, "calls_from": 0, "dm_blocked_spaces": "1,2"})).await;
+    assert_eq!(send(&tb, d_ab, "still fine").await.0, StatusCode::OK);
+    assert_eq!(dm(&tc, json!([alice])).await.0, StatusCode::OK);
+    assert_eq!(call(&app, "POST", &ring, Some(&tb), None).await.0, StatusCode::NO_CONTENT);
+
+    // Starting a call in an empty DM doesn't get round "Nobody" (its call message would make the chat "existing").
+    let d_ac = dm(&tc, json!([alice])).await.1["id"].as_i64().unwrap();
+    put(&ta, json!({"dm_from": "nobody"})).await;
+    let join = json!({"sdp": "", "tracks": {}, "muted": false, "deafened": false});
+    let (s, e) = call(&app, "POST", &format!("/api/channels/{d_ac}/voice"), Some(&tc), Some(join)).await;
+    assert_eq!((s, e["code"].as_str()), (StatusCode::FORBIDDEN, Some("call_closed")));
+    // An older app saves only the keys it knows; the privacy settings stay.
+    put(&ta, json!({"recent_emoji": ["x"]})).await;
+    let (s, e) = send(&tc, d_ac, "hi").await;
+    assert_eq!((s, e["code"].as_str()), (StatusCode::FORBIDDEN, Some("dm_closed")));
+
+    // No privacy settings, no shared space any more, empty DM: the first message still goes through.
+    let (td, _) = signup(&app, "dave", "Dave").await;
+    let (te, erin) = signup(&app, "erin", "Erin").await;
+    let s3 = space("s3", vec![td.clone(), te.clone()]).await;
+    let d_de = dm(&td, json!([erin])).await.1["id"].as_i64().unwrap();
+    let (s, _) = call(&app, "DELETE", &format!("/api/spaces/{s3}/members/{erin}"), Some(&te), None).await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    assert_eq!(send(&td, d_de, "hi erin").await.0, StatusCode::OK);
+    let _ = std::fs::remove_dir_all(data);
 }

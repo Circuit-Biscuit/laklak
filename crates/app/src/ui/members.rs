@@ -77,7 +77,7 @@ fn MemberRow(user: Id, space: Option<Id>) -> impl IntoView {
         <div class="member" class:offline=move || s.status(user) == Status::Offline
             on:click=move |e| s.open_profile(&e, user)
             on:contextmenu=move |e| super::volume::open_user_menu(&e, user, space)>
-            <Avatar user=user size=32 status=true/>
+            <Avatar user=user size=32 status=true space=space/>
             <div class="member-text">
                 <span class="name ellipsis" style:color=color>
                     {move || s.name(user, space)}
@@ -136,7 +136,7 @@ fn Profile(user: Id, x: i32, y: i32) -> impl IntoView {
     view! {
         <div class="profile" style:left=format!("{left}px") style:top=format!("{top}px") on:click=|e| e.stop_propagation()>
             <div class="profile-banner" style:background=util::avatar_color(user)></div>
-            <div class="profile-avatar"><Avatar user=user size=80 status=true/></div>
+            <div class="profile-avatar"><Avatar user=user size=80 status=true space=space/></div>
             <div class="profile-body">
                 <div class="profile-name">{move || u().map(|u| u.display_name).unwrap_or_default()}</div>
                 <div class="profile-username">{move || u().map(|u| u.username).unwrap_or_default()}
@@ -148,10 +148,11 @@ fn Profile(user: Id, x: i32, y: i32) -> impl IntoView {
                     <div class="profile-label">"Status"</div>
                     <div>{move || status_label(s.status(user))}</div>
                 </div>
-                {move || u().filter(|u| !u.about.is_empty()).map(|u| view! {
+                {move || space.and_then(|sp| s.member(sp, user)).and_then(|m| m.about).or_else(|| u().map(|u| u.about))
+                    .filter(|a| !a.is_empty()).map(|about| view! {
                     <div class="profile-section">
                         <div class="profile-label">"About me"</div>
-                        <div class="profile-about">{crate::markdown::render(&u.about, None)}</div>
+                        <div class="profile-about">{crate::markdown::render(&about, None)}</div>
                     </div>
                 })}
                 <div class="profile-section">

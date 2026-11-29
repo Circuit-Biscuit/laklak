@@ -220,7 +220,7 @@ fn TileView(t: Tile, big: bool) -> impl IntoView {
             </Show>
             <Show when=move || popped()>
                 <div class="watch-card popped">
-                    <div class="watch-bg"><Avatar user=user size=240/></div>
+                    <div class="watch-bg"><Avatar user=user size=240 space=s.nav.get_untracked().space/></div>
                     <div class="watch-body">
                         <div class="watch-name">"Watching in a floating window"</div>
                         <button class="btn primary" on:click=|e| { e.stop_propagation(); voice::pop_in(); }>"Bring back"</button>
@@ -230,7 +230,7 @@ fn TileView(t: Tile, big: bool) -> impl IntoView {
             </Show>
             <Show when=carded>
                 <div class="watch-card">
-                    <div class="watch-bg"><Avatar user=user size=240/></div>
+                    <div class="watch-bg"><Avatar user=user size=240 space=s.nav.get_untracked().space/></div>
                     <div class="watch-body">
                         <div class="watch-name">{move || s.name(user, s.nav.get().space)}" "<span class="live">"LIVE"</span></div>
                         <button class="btn primary" on:click={
@@ -245,7 +245,7 @@ fn TileView(t: Tile, big: bool) -> impl IntoView {
                 </div>
             </Show>
             <Show when=move || !carded() && (!has_video || !live.get())>
-                <div class="tile-avatar"><Avatar user=user size=if big { 120 } else { 72 }/></div>
+                <div class="tile-avatar"><Avatar user=user size=if big { 120 } else { 72 } space=s.nav.get_untracked().space/></div>
             </Show>
             <div class="tile-name">
                 {t.muted.then(|| view! { <Icon name="mic-off" size=14/> })}

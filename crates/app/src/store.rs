@@ -85,6 +85,15 @@ pub struct Settings {
     pub only_favorites_notify: bool,
     /// Play GIFs in chat right away; off = a still until pointed at or opened.
     pub gif_autoplay: bool,
+    // people
+    /// Privacy (read by the server, moderation::refusal): who can start a DM, "spaces" or "nobody".
+    pub dm_from: String,
+    /// Who can ring you: "same" (as messages) or "nobody".
+    pub calls_from: String,
+    /// Send typing indicators.
+    pub typing: bool,
+    /// Spaces whose members can't DM or ring you (unless you share another space).
+    pub dm_blocked_spaces: Vec<Id>,
 }
 
 impl Settings {
@@ -155,6 +164,10 @@ impl Default for Settings {
             favorites: vec![],
             only_favorites_notify: false,
             gif_autoplay: false,
+            dm_from: "spaces".into(),
+            calls_from: "same".into(),
+            typing: true,
+            dm_blocked_spaces: vec![],
         }
     }
 }
@@ -314,6 +327,8 @@ pub enum Modal {
     ChannelPermissions(Id),
     /// Your nickname and status in one space.
     SpaceProfile(Id),
+    /// Allow DMs and calls from one space's members.
+    SpacePrivacy(Id),
     /// Daily Word, played from a space (results post there) or a DM.
     WordGame(Option<Id>),
     /// Screen share quality: before sharing (then Go Live), or live while sharing.
@@ -411,6 +426,8 @@ pub struct Store {
     pub totp: RwSignal<bool>,
     /// People you blocked: their messages show folded.
     pub blocked: RwSignal<HashSet<Id>>,
+    /// DMs the server refused to open for you (DM channel -> the server's line, e.g. "X isn't taking messages.").
+    pub dm_closed: RwSignal<HashMap<Id, String>>,
     /// Server admins: reports waiting for a look.
     pub open_reports: RwSignal<u32>,
     pub users: RwSignal<HashMap<Id, User>>,
@@ -520,6 +537,7 @@ impl Store {
             email: RwSignal::new(None),
             totp: RwSignal::new(false),
             blocked: RwSignal::new(HashSet::new()),
+            dm_closed: RwSignal::new(HashMap::new()),
             open_reports: RwSignal::new(0),
             users: RwSignal::new(HashMap::new()),
             presence: RwSignal::new(HashMap::new()),
@@ -575,6 +593,11 @@ impl Store {
         self.spaces
             .with(|s| s.iter().flat_map(|s| s.channels.iter()).find(|c| c.id == id).cloned())
             .or_else(|| self.dms.with(|d| d.iter().find(|c| c.id == id).cloned()))
+    }
+
+    /// The server's line for a DM it won't open for you, while nobody has written in it yet.
+    pub fn dm_closed_line(&self, channel: Id) -> Option<String> {
+        self.dm_closed.with(|m| m.get(&channel).cloned()).filter(|_| self.channel(channel).is_some_and(|c| c.last_message_id.is_none()))
     }
 
     pub fn member(&self, space: Id, user: Id) -> Option<Member> {
@@ -653,6 +676,11 @@ impl Store {
             .and_then(|s| self.member(s, user))
             .and_then(|m| m.custom_status)
             .or_else(|| self.user(user).and_then(|u| u.custom_status))
+    }
+
+    /// Their picture in the space, else their own.
+    pub fn avatar(&self, user: Id, space: Option<Id>) -> Option<String> {
+        space.and_then(|s| self.member(s, user)).and_then(|m| m.avatar).or_else(|| self.user(user).and_then(|u| u.avatar))
     }
 
     pub fn status(&self, user: Id) -> Status {
@@ -868,6 +896,79 @@ thread_local! {
     static SAVING: std::cell::Cell<(bool, bool)> = const { std::cell::Cell::new((false, false)) };
 }
 
+/// Back/forward stacks of visited places.
+#[derive(Default)]
+pub struct NavHistory {
+    back: Vec<Nav>,
+    fwd: Vec<Nav>,
+}
+
+impl NavHistory {
+    pub fn visit(&mut self, from: Nav, to: Nav) {
+        if from == to {
+            return;
+        }
+        self.back.push(from);
+        self.fwd.clear();
+        // ponytail: 50 steps, in memory
+        if self.back.len() > 50 {
+            self.back.remove(0);
+        }
+    }
+
+    fn step(from: &mut Vec<Nav>, to: &mut Vec<Nav>, current: Nav, valid: impl Fn(&Nav) -> bool) -> Option<Nav> {
+        while let Some(n) = from.pop() {
+            if valid(&n) {
+                to.push(current);
+                return Some(n);
+            }
+        }
+        None
+    }
+
+    pub fn back(&mut self, current: Nav, valid: impl Fn(&Nav) -> bool) -> Option<Nav> {
+        Self::step(&mut self.back, &mut self.fwd, current, valid)
+    }
+
+    pub fn forward(&mut self, current: Nav, valid: impl Fn(&Nav) -> bool) -> Option<Nav> {
+        Self::step(&mut self.fwd, &mut self.back, current, valid)
+    }
+}
+
+thread_local! {
+    static HISTORY: std::cell::RefCell<NavHistory> = std::cell::RefCell::new(NavHistory::default());
+    static REPLAYING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+fn set_nav(nav: Nav) {
+    let s = store();
+    if !REPLAYING.get() {
+        HISTORY.with(|h| h.borrow_mut().visit(s.nav.get_untracked(), nav));
+    }
+    s.nav.set(nav);
+}
+
+/// Mouse back / forward: the previous (or next) visited place that still exists.
+pub fn nav_step(forward: bool) {
+    let s = store();
+    let cur = s.nav.get_untracked();
+    let valid = |n: &Nav| match n.channel {
+        Some(c) => s.channel(c).is_some(),
+        None => n.space.is_none() || s.space(n.space.unwrap()).is_some(),
+    };
+    let target = HISTORY.with(|h| {
+        let mut h = h.borrow_mut();
+        if forward { h.forward(cur, valid) } else { h.back(cur, valid) }
+    });
+    let Some(t) = target else { return };
+    REPLAYING.set(true);
+    match t.channel {
+        Some(c) => open_channel(c),
+        None => open_space(t.space),
+    }
+    REPLAYING.set(false);
+}
+
 // ---------------------------------------------------------------- navigation
 
 pub fn open_space(space: Option<Id>) {
@@ -885,7 +986,7 @@ pub fn open_space(space: Option<Id>) {
         }
         None => remembered.filter(|id| s.dms.with_untracked(|d| d.iter().any(|c| c.id == *id))),
     };
-    s.nav.set(Nav { space, channel });
+    set_nav(Nav { space, channel });
     if let Some(c) = channel {
         load_channel(c);
     }
@@ -901,6 +1002,10 @@ pub fn first_text_channel(chans: &[Channel], ty: Option<ChannelType>) -> Option<
 pub fn open_channel(channel: Id) {
     let s = store();
     let Some(c) = s.channel(channel) else { return };
+    // Unlock a refused DM's composer; the next send asks the server again.
+    s.dm_closed.update(|m| {
+        m.remove(&channel);
+    });
     // A thread opens in the side panel next to its channel.
     if c.kind == ChannelKind::Thread {
         if let Some(parent) = c.parent_id {
@@ -926,7 +1031,7 @@ pub fn open_channel(channel: Id) {
         push_layer();
         s.pane.set(Pane::Chat);
     }
-    s.nav.set(Nav { space: c.space_id, channel: Some(channel) });
+    set_nav(Nav { space: c.space_id, channel: Some(channel) });
     s.reply_to.set(None);
     s.editing.set(None);
     s.search.set(None);
@@ -1184,6 +1289,11 @@ fn post_message(channel: Id, body: SendMessage) {
                     s.failed.update(|f| {
                         f.insert(nonce.clone());
                     });
+                    if e.code.as_deref() == Some("dm_closed") {
+                        s.dm_closed.update(|m| {
+                            m.insert(channel, e.message.clone());
+                        });
+                    }
                     if e.status != 0 {
                         s.error(e);
                     }
@@ -1847,5 +1957,32 @@ mod tests {
         assert_eq!(call_sound(Some(&st(1, false)), &st(1, true)), Some(Sound::StreamStart));
         assert_eq!(call_sound(Some(&st(1, true)), &st(1, false)), Some(Sound::StreamStop));
         assert_eq!(call_sound(Some(&st(1, true)), &st(1, true)), None);
+    }
+
+    #[test]
+    fn nav_history_steps() {
+        let n = |c: Id| Nav { space: Some(1), channel: Some(c) };
+        let all = |_: &Nav| true;
+        let mut h = NavHistory::default();
+        h.visit(n(1), n(2));
+        h.visit(n(2), n(3));
+        h.visit(n(3), n(3));
+        assert_eq!(h.back(n(3), all), Some(n(2)));
+        assert_eq!(h.back(n(2), all), Some(n(1)));
+        assert_eq!(h.back(n(1), all), None);
+        assert_eq!(h.forward(n(1), all), Some(n(2)));
+        h.visit(n(2), n(4));
+        assert_eq!(h.forward(n(4), all), None, "a new visit drops the forward steps");
+        let mut h = NavHistory::default();
+        h.visit(n(1), n(2));
+        h.visit(n(2), n(3));
+        assert_eq!(h.back(n(3), |x| x.channel != Some(2)), Some(n(1)), "deleted channel skipped");
+    }
+
+    #[test]
+    fn privacy_defaults_for_old_settings() {
+        let old: Settings = serde_json::from_str("{}").unwrap();
+        assert_eq!((old.dm_from.as_str(), old.calls_from.as_str(), old.typing), ("spaces", "same", true));
+        assert!(old.dm_blocked_spaces.is_empty());
     }
 }

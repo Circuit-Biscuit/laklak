@@ -185,6 +185,9 @@ pub fn send(op: Op) {
 
 /// Tell others you're typing — at most every 8 seconds per channel.
 pub fn typing(channel: Id) {
+    if !store().settings.with_untracked(|x| x.typing) {
+        return;
+    }
     let now = util::now() as f64;
     let due = LAST_TYPING.with(|t| {
         let (c, at) = *t.borrow();

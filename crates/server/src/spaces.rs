@@ -7,7 +7,7 @@ use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use laklak_proto::{
     Ban, BanReq, Channel, ChannelKind, ChannelType, CreateChannel, CreateDm, CreateInvite, CreateRole, CreateSpace,
-    CreateThread, EPOCH_MS, Event, Id, Invite, InvitePreview, MAX_NAME_LEN, MAX_TOPIC_LEN,
+    CreateThread, EPOCH_MS, Event, Id, Invite, InvitePreview, MAX_ABOUT_LEN, MAX_NAME_LEN, MAX_TOPIC_LEN,
     MessageKind, Overwrite, OverwriteKind, Presence, ReorderRoles, RoleDef, SetOverwrite, Space, Status,
     UpdateChannel, UpdateMember, UpdateRole, UpdateSpace, channel_slug, perm,
 };
@@ -305,6 +305,10 @@ pub async fn delete_space(State(st): State<St>, auth: Auth, Path(id): Path<Id>) 
         .fetch_one(&st.db)
         .await?;
     release_upload(&st, icon).await?;
+    sqlx::query("UPDATE uploads SET used = 0, created_at = 0 WHERE id IN (SELECT avatar_id FROM members WHERE space_id = ?)")
+        .bind(id)
+        .execute(&st.db)
+        .await?;
     sqlx::query("DELETE FROM spaces WHERE id = ?")
         .bind(id)
         .execute(&st.db)
@@ -593,6 +597,50 @@ pub async fn update_member(
             .execute(&st.db)
             .await?;
     }
+    if req.about.is_some() || req.avatar.is_some() {
+        if target != auth.user {
+            return Err(forbidden("only they can change their space profile"));
+        }
+    }
+    if let Some(about) = &req.about {
+        let about = about.trim();
+        if about.chars().count() > MAX_ABOUT_LEN {
+            return Err(bad(format!("about me is longer than {MAX_ABOUT_LEN} characters")));
+        }
+        sqlx::query("UPDATE members SET about = ? WHERE space_id = ? AND user_id = ?")
+            .bind((!about.is_empty()).then_some(about))
+            .bind(space)
+            .bind(target)
+            .execute(&st.db)
+            .await?;
+    }
+    if let Some(avatar) = req.avatar {
+        let new = if avatar == 0 {
+            None
+        } else {
+            Some(own_image_upload(&st, auth.user, avatar).await?)
+        };
+        let old: Option<Id> = sqlx::query_scalar("SELECT avatar_id FROM members WHERE space_id = ? AND user_id = ?")
+            .bind(space)
+            .bind(target)
+            .fetch_one(&st.db)
+            .await?;
+        if old != new {
+            release_upload(&st, old).await?;
+            if let Some(id) = new {
+                sqlx::query("UPDATE uploads SET used = 1 WHERE id = ?")
+                    .bind(id)
+                    .execute(&st.db)
+                    .await?;
+            }
+            sqlx::query("UPDATE members SET avatar_id = ? WHERE space_id = ? AND user_id = ?")
+                .bind(new)
+                .bind(space)
+                .bind(target)
+                .execute(&st.db)
+                .await?;
+        }
+    }
     member_changed(&st, space, target).await?;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -609,6 +657,11 @@ pub(crate) async fn remove_from_space(st: &St, space: Id, user: Id) -> R<()> {
     if st.voice.users_in(&channels).contains(&user) {
         voice::disconnect(st, user).await?;
     }
+    sqlx::query("UPDATE uploads SET used = 0, created_at = 0 WHERE id = (SELECT avatar_id FROM members WHERE space_id = ? AND user_id = ?)")
+        .bind(space)
+        .bind(user)
+        .execute(&st.db)
+        .await?;
     sqlx::query("DELETE FROM members WHERE space_id = ? AND user_id = ?")
         .bind(space)
         .bind(user)
@@ -1623,6 +1676,11 @@ pub async fn create_dm(
             .await?;
         if let Some(id) = existing {
             return Ok(Json(db::channel(&st.db, id).await?));
+        }
+    }
+    for &o in &others {
+        if let Some(line) = crate::moderation::refusal(&st, me, o, false, false).await? {
+            return Err(crate::moderation::closed("dm_closed", line));
         }
     }
     let id = st.id();

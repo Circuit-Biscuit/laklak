@@ -44,6 +44,11 @@
 - **Announcement and Rules channels.** Creating a channel now offers Text, Voice, Announcement and Rules. In an announcement channel only the roles you pick can post (Permissions opens right after); everyone else reads and reacts. A rules channel is read-only, new members land there first, and "I've read it" takes them on to the chat. Both sit at the top of their category, with a real megaphone and a book for icons. Read-only channels you already have are announcement channels now and work as before.
 - **Bot trap.** Edit channel › Bot trap turns a channel into a trap for spam bots: whoever posts there is banned at once and their messages from the last hour are deleted. People with Manage messages are never caught. The channel gets a warning mark, a banner and a warning in the message box, and the app asks before you post. Catches show in Space settings › Bans, where Unban works as usual.
 - **Slow mode.** Edit channel › Slow mode makes people wait between messages, from 5 seconds to an hour; the message box shows how long is left. People with Manage messages aren't slowed down.
+- **Mouse back and forward buttons** move between the channels and spaces you visited, like a browser.
+- **Privacy & safety** in Settings: choose who can message you (people in your spaces, or nobody) and who can call you (same as messages, or nobody), and whether others see you typing. Chats you already have stay open. The Blocked list moved here from My account.
+- **Quiet a big space:** right-click a space › Privacy in This Space to stop DMs and calls from its members, unless you share another space with them.
+- **A profile per space:** right-click a space › Edit Space Profile to give yourself a different picture and About me there, next to the nickname and status you could already set, with a preview. Only people in that space see them; Reset to main profile goes back to your usual ones.
+- **Search filters you can type:** from:, in:, has: (image, file, link, video), mentions:, before: / after: / on: a date, and pinned:. Each turns into a chip, with people and channels suggested as you type. Put words in "quotes" for an exact phrase, -word leaves a word out, and the words you looked for are highlighted in the results.
 
 ### Changed
 
@@ -76,6 +81,9 @@
 - **Database migration 0014** runs on start: channels get a type (`text`, `announcement`, `rules`), slow mode and a bot trap switch; link previews can be removed. Channels that were read-only become announcement channels and keep who can post in them. `CreateChannel` takes `channel_type`; `UpdateChannel` takes `channel_type`, `slow_mode` (0–21600 seconds) and `bot_trap`.
 - **Older apps and the bot trap:** apps from before this release (Android until its next update) show no warning in a trap channel, so their users are banned without being asked first. Name and describe trap channels so nobody posts by mistake.
 - **Slow mode answers 429** with `code: "slow_mode"` and `retry_after_ms` when someone posts too soon. Older apps show the message as an error.
+- **Search API filters:** `/api/search` also takes `has` (image, file, link, video), `mentions` (a user id), `pinned=true`, and `since` / `until` (unix ms); `q` understands "quoted phrases" and -word. `before` is still the paging cursor.
+- **Migration 0015** adds `members.avatar_id` and `members.about` (profile per space). `Member` and `PATCH /api/spaces/{id}/members/{user}` gain `avatar` and `about`.
+- **Privacy is enforced by the server:** the synced settings `dm_from`, `calls_from` and `dm_blocked_spaces` are checked when a DM is opened, on its first message, on rings and when starting a 1:1 call; refusals are 403 with `code` `dm_closed` or `call_closed`. Saving settings now keeps the keys an app doesn't send, so older apps no longer erase settings they don't know; accounts without these keys keep today's rules.
 
 ## [0.13.3] — 2026-11-28
 

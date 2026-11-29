@@ -933,3 +933,22 @@ export function androidSetWatching(on) {
     if (window.LaklakAndroid && window.LaklakAndroid.setWatching) window.LaklakAndroid.setWatching(on);
   } catch (e) {}
 }
+
+// Search: mark the words you looked for inside `root` (CSS Custom Highlight API, so the DOM Leptos
+// owns is untouched). No words = clear.
+export function highlightWords(root, words) {
+  if (!window.CSS?.highlights) return;
+  if (!root || !words.length) return CSS.highlights.delete("search");
+  const re = new RegExp(words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "giu");
+  const ranges = [];
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walk.nextNode()); ) {
+    for (const m of n.data.matchAll(re)) {
+      const r = new Range();
+      r.setStart(n, m.index);
+      r.setEnd(n, m.index + m[0].length);
+      ranges.push(r);
+    }
+  }
+  CSS.highlights.set("search", new Highlight(...ranges));
+}
