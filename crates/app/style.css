@@ -526,7 +526,8 @@ a:hover { text-decoration: underline; }
 .upload.failed .upload-state { color: var(--danger-text); }
 .upload .remove { position: absolute; top: -10px; right: -10px; background: var(--main); box-shadow: var(--shadow-s); color: var(--danger); }
 .typing { height: 24px; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; padding-left: 4px; }
-.typing span:last-child { font-weight: 500; }
+.typing span:not(.dots):not(.slow-mode) { font-weight: 500; }
+.typing .slow-mode { margin-left: auto; font-size: 12px; }
 .dots { display: inline-flex; gap: 3px; }
 .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--strong); animation: blink 1.2s infinite ease-in-out; }
 .dots i:nth-child(2) { animation-delay: .15s; } .dots i:nth-child(3) { animation-delay: .3s; }

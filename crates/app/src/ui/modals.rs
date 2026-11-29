@@ -426,6 +426,8 @@ fn CreateChannel(space: Id, kind: ChannelKind, parent: Option<Id>) -> impl IntoV
     }
 }
 
+pub const SLOW_MODES: [(u32, &str); 8] = [(0, "Off"), (5, "5 seconds"), (10, "10 seconds"), (30, "30 seconds"), (60, "1 minute"), (300, "5 minutes"), (900, "15 minutes"), (3600, "1 hour")];
+
 #[component]
 fn EditChannel(id: Id) -> impl IntoView {
     let s = store();
@@ -433,6 +435,7 @@ fn EditChannel(id: Id) -> impl IntoView {
     let name = RwSignal::new(c.name.clone());
     let topic = RwSignal::new(c.topic.clone());
     let ctype = RwSignal::new(c.channel_type);
+    let slow = RwSignal::new(c.slow_mode);
     let parent = RwSignal::new(c.parent_id.unwrap_or(0));
     let error = RwSignal::new(None::<String>);
     let category = c.kind == ChannelKind::Category;
@@ -446,6 +449,7 @@ fn EditChannel(id: Id) -> impl IntoView {
             parent_id: (!category).then(|| parent.get_untracked()),
             position: None,
             archived: None,
+            slow_mode: (slow.get_untracked() != c.slow_mode).then(|| slow.get_untracked()),
             ..Default::default()
         };
         spawn_local(async move {
@@ -490,6 +494,13 @@ fn EditChannel(id: Id) -> impl IntoView {
                         <option value="text" selected=c.channel_type == ChannelType::Text>"Text"</option>
                         <option value="announcement" selected=c.channel_type == ChannelType::Announcement>"Announcement"</option>
                         <option value="rules" selected=c.channel_type == ChannelType::Rules>"Rules"</option>
+                    </select>
+                </label>
+            })}
+            {(c.kind == ChannelKind::Text && c.space_id.is_some()).then(|| view! {
+                <label>"Slow mode"
+                    <select on:change=move |e| slow.set(event_target_value(&e).parse().unwrap_or(0))>
+                        {SLOW_MODES.iter().map(|&(n, l)| view! { <option value=n.to_string() selected=c.slow_mode == n>{l}</option> }).collect_view()}
                     </select>
                 </label>
             })}
