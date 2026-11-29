@@ -170,14 +170,12 @@ mod tests {
         assert!(["tr", "de"].iter().all(|l| releases(l).iter().map(|x| &x.version).eq(parse(TEXT).iter().map(|x| &x.version))));
     }
 
-    /// `## Unreleased` isn't parsed, so compare its shape in the raw text: sections and entries line up.
+    /// Translations must keep up with the newest section (`## Unreleased` or the latest release): same sections and entries.
     #[test]
     fn translated_unreleased_matches_english() {
         let shape = |t: &str| {
             let u = t.split("
-## Unreleased
-").nth(1).unwrap().split("
-## [").next().unwrap();
+## ").nth(1).unwrap();
             let l = |p: &str| u.lines().filter(|x| x.starts_with(p)).count();
             (l("### "), l("- **"), l("- "))
         };
