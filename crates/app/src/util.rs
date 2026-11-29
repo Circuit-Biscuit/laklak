@@ -128,6 +128,23 @@ pub fn initials(name: &str) -> String {
     a.into_iter().chain(b).flat_map(char::to_uppercase).collect()
 }
 
+/// Sort key for people's names: A–Z ignoring case, with Turkish letters in Turkish order (c < ç < d, h < ı < i,
+/// o < ö < p, …) instead of after z. ponytail: `I` lowercases to `i` (English rule), so a name written with a
+/// dotless capital I sorts under i; full locale collation (ICU) if that ever matters.
+pub fn name_key(name: &str) -> Vec<(char, bool)> {
+    let turkish = |c| match c {
+        'ç' => ('c', true),
+        'ğ' => ('g', true),
+        'ı' => ('h', true),
+        'ö' => ('o', true),
+        'ş' => ('s', true),
+        'ü' => ('u', true),
+        c => (c, false),
+    };
+    // İ lowercases to i + combining dot; drop the dot.
+    name.chars().flat_map(char::to_lowercase).filter(|&c| c != '\u{307}').map(turkish).collect()
+}
+
 pub fn copy_text(text: &str) {
     let _ = window().navigator().clipboard().write_text(text);
 }
@@ -280,5 +297,12 @@ mod tests {
         assert_eq!(split_channel_link("https://a.b/laklak/channels/1/22"), Some(("https://a.b/laklak", 22)));
         assert_eq!(split_channel_link("/channels/1/22/"), Some(("", 22)));
         assert_eq!(split_channel_link("https://a.b/channels/x/22"), None);
+    }
+
+    #[test]
+    fn names_sort_a_to_z_turkish_aware() {
+        let mut v = ["Zed", "Ömer", "alan", "ışık", "Mira", "Çağrı", "İsmail", "Ozan", "Cem", "Deniz"];
+        v.sort_by_cached_key(|n| name_key(n));
+        assert_eq!(v, ["alan", "Cem", "Çağrı", "Deniz", "ışık", "İsmail", "Mira", "Ozan", "Ömer", "Zed"]);
     }
 }

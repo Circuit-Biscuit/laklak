@@ -723,7 +723,8 @@ impl Store {
 
     pub fn voice_in(&self, channel: Id) -> Vec<VoiceState> {
         let mut v: Vec<VoiceState> = self.voice.with(|m| m.values().filter(|s| s.channel_id == channel).cloned().collect());
-        v.sort_by_key(|s| s.joined_at);
+        let space = self.channel(channel).and_then(|c| c.space_id);
+        v.sort_by_cached_key(|s| util::name_key(&self.name(s.user_id, space)));
         v
     }
 

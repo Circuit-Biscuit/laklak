@@ -17,6 +17,8 @@
 
 - **Pin notes can go.** Hover "… pinned a message" and click the bin, or right-click it › Delete Note; whoever
   pinned it and anyone with Manage messages can. Unpinning a message now removes its note too.
+- **People in voice channels are listed A–Z**, so nobody jumps around when they join, talk or go live. In a call
+  your own tile stays first.
 
 ### Fixed
 
