@@ -92,6 +92,7 @@
     "message_id_invalid": "Diese Nachrichten-ID ist ungültig.",
     "message_not_found": "Nachricht nicht gefunden.",
     "message_too_long": "Nachrichten dürfen höchstens {{ max }} Zeichen lang sein.",
+    "network": "Server nicht erreichbar. Prüfe deine Verbindung.",
     "new_owner_not_member": "Der neue Besitzer muss Mitglied sein.",
     "nextcloud_error": "Nextcloud hat nicht wie erwartet geantwortet.",
     "nextcloud_group_missing": "Dein Nextcloud-Konto ist nicht in der Gruppe \"{{ group }}\".",
@@ -194,6 +195,7 @@
     "wrong_credentials": "Nutzername oder Passwort falsch."
   },
   "glue": {
+    "join_failed": "Dem Anruf konnte nicht beigetreten werden.",
     "no_mic": "Kein Mikrofon verfügbar — du bist nur als Zuhörer beigetreten.",
     "reneg": "Anruf konnte nicht neu ausgehandelt werden: {{ detail }}"
   },

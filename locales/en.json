@@ -92,6 +92,7 @@
     "message_id_invalid": "That message id isn't valid.",
     "message_not_found": "Message not found.",
     "message_too_long": "Messages can be at most {{ max }} characters.",
+    "network": "Can't reach the server. Check your connection.",
     "new_owner_not_member": "The new owner must be a member.",
     "nextcloud_error": "Nextcloud didn't answer as expected.",
     "nextcloud_group_missing": "Your Nextcloud account isn't in the group \"{{ group }}\".",
@@ -194,6 +195,7 @@
     "wrong_credentials": "Wrong username or password."
   },
   "glue": {
+    "join_failed": "Could not join the call.",
     "no_mic": "No microphone available — you joined listen-only.",
     "reneg": "Call renegotiation failed: {{ detail }}"
   },

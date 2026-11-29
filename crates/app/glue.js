@@ -308,12 +308,12 @@ export async function voiceJoin(base, token, channel, myId, optsJson) {
     body: JSON.stringify({ sdp: offer.sdp, tracks, muted: opts.muted, deafened: opts.deafened, watching }),
   });
   if (!res.ok) {
-    let msg = "Could not join the call (" + res.status + ")";
+    let body = null;
     try {
-      msg = (await res.json()).error || msg;
+      body = await res.json();
     } catch (_) {}
     voiceLeave();
-    throw new Error(msg);
+    throw new Error(JSON.stringify({ status: res.status, body })); // Rust translates it
   }
   const answer = await res.json();
   await pc.setRemoteDescription({ type: "answer", sdp: answer.sdp });

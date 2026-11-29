@@ -92,6 +92,7 @@
     "message_id_invalid": "Bu mesaj kimliği geçerli değil.",
     "message_not_found": "Mesaj bulunamadı.",
     "message_too_long": "Mesajlar en fazla {{ max }} karakter olabilir.",
+    "network": "Sunucuya ulaşılamadı. Bağlantını kontrol et.",
     "new_owner_not_member": "Yeni sahip bir üye olmalı.",
     "nextcloud_error": "Nextcloud beklenen şekilde cevap vermedi.",
     "nextcloud_group_missing": "Nextcloud hesabın \"{{ group }}\" grubunda değil.",
@@ -194,6 +195,7 @@
     "wrong_credentials": "Kullanıcı adı ya da şifre yanlış."
   },
   "glue": {
+    "join_failed": "Aramaya katılınamadı.",
     "no_mic": "Mikrofon yok — dinleyici olarak katıldın.",
     "reneg": "Arama yeniden kurulamadı: {{ detail }}"
   },

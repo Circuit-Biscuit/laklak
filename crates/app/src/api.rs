@@ -75,11 +75,9 @@ impl std::fmt::Display for Error {
 }
 
 fn js_err(e: JsValue) -> Error {
-    let message = e
-        .dyn_ref::<js_sys::Error>()
-        .map(|e| String::from(e.message()))
-        .unwrap_or_else(|| "Network error".into());
-    Error { status: 0, message: format!("Can't reach the server ({message})"), code: None }
+    // The browser's own (English) text only goes to the console.
+    web_sys::console::warn_1(&e);
+    Error { status: 0, message: error_text(crate::i18n::current(), 0, None), code: None }
 }
 
 async fn send(method: &str, path: &str, body: Option<JsValue>, headers: &[(&str, &str)]) -> Result<Response, Error> {
@@ -129,9 +127,12 @@ pub fn error_text(lang: &str, status: u16, parsed: Option<&ApiError>) -> String 
         if let Some(s) = e.code.as_ref().and_then(|c| t(&format!("error.{c}"), &args)) {
             return s;
         }
-        return e.error.clone();
+        if !e.error.is_empty() {
+            return e.error.clone();
+        }
     }
     let key = match status {
+        0 => "error.network",
         401 => "error.session_ended",
         413 => "error.too_large",
         429 => "error.slow_down",
@@ -143,7 +144,7 @@ pub fn error_text(lang: &str, status: u16, parsed: Option<&ApiError>) -> String 
 async fn parse<R: DeserializeOwned>(resp: Response) -> Result<R, Error> {
     let text = JsFuture::from(resp.text().map_err(js_err)?).await.map_err(js_err)?.as_string().unwrap_or_default();
     let text = if text.is_empty() { "null" } else { &text };
-    serde_json::from_str(text).map_err(|e| Error { status: 0, message: format!("Unexpected reply: {e}"), code: None })
+    serde_json::from_str(text).map_err(|_| Error { status: 0, message: error_text(crate::i18n::current(), 0, None), code: None })
 }
 
 pub async fn get<R: DeserializeOwned>(path: &str) -> Result<R, Error> {
@@ -200,6 +201,13 @@ mod tests {
     #[test]
     fn unknown_code_falls_back() {
         assert_eq!(error_text("tr", 400, Some(&err("brand_new_thing", "Some English", &[]))), "Some English");
+    }
+
+    #[test]
+    fn network_and_empty_error() {
+        assert_eq!(error_text("tr", 0, None), laklak_proto::i18n::text("tr", "error.network", &[]).unwrap());
+        assert_ne!(error_text("tr", 0, None), "");
+        assert_eq!(error_text("en", 500, Some(&err("brand_new_thing", "", &[]))), "Server error (500)");
     }
 
     #[test]
