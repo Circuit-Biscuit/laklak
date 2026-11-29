@@ -1489,8 +1489,11 @@ pub fn apply(ev: Event) {
         }),
         Event::VoiceStateUpdate(v) => {
             if v.user_id != s.me_id() && s.call.with_untracked(|c| c.channel == Some(v.channel_id)) {
-                if let Some(snd) = s.voice.with_untracked(|m| call_sound(m.get(&v.user_id), &v)) {
-                    crate::sound::play(snd, s.settings.get_untracked().sounds);
+                let st = s.settings.get_untracked();
+                match s.voice.with_untracked(|m| call_sound(m.get(&v.user_id), &v)) {
+                    Some(crate::sound::Sound::StreamStart) if !st.stream_alerts => {}
+                    Some(snd) => crate::sound::play(snd, st.sounds),
+                    None => {}
                 }
             }
             let old = s.voice.with_untracked(|m| m.get(&v.user_id).cloned());
@@ -1505,9 +1508,7 @@ pub fn apply(ev: Event) {
                     m.remove(&user_id);
                 }
             });
-            if s.call.with_untracked(|c| c.watched.contains(&user_id)) {
-                crate::voice::set_watch(user_id, false);
-            }
+            crate::voice::set_watch(user_id, false);
             if user_id == s.me_id() {
                 if s.call.with_untracked(|c| c.channel == Some(channel_id) && !c.connecting) {
                     crate::voice::hang_up_local();
@@ -1747,9 +1748,7 @@ pub fn call_sound(prev: Option<&VoiceState>, v: &VoiceState) -> Option<crate::so
     use crate::sound::Sound;
     match prev.filter(|p| p.channel_id == v.channel_id) {
         None => Some(Sound::Join),
-        Some(p) if !p.screen && v.screen => Some(Sound::StreamStart),
-        Some(p) if p.screen && !v.screen => Some(Sound::StreamStop),
-        _ => None,
+        p => crate::voice::screen_change(p, v).map(|on| if on { Sound::StreamStart } else { Sound::StreamStop }),
     }
 }
 

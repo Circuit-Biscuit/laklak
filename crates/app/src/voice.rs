@@ -365,14 +365,13 @@ fn push_state() {
 
 /// Start or stop receiving someone's screen share; the server forwards nothing until you watch.
 pub fn set_watch(user: Id, on: bool) {
+    let mut changed = false;
     store().call.update(|c| {
-        if on {
-            c.watched.insert(user);
-        } else {
-            c.watched.remove(&user);
-        }
+        changed = if on { c.watched.insert(user) } else { c.watched.remove(&user) };
     });
-    push_state();
+    if changed {
+        push_state();
+    }
 }
 
 /// How many people in the call are watching `user`'s screen.
