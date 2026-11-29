@@ -11,7 +11,7 @@ extern "C" {
     fn js_ring(on: bool);
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Sound {
     Message,
     Join,
@@ -22,6 +22,9 @@ pub enum Sound {
     Disconnect,
     /// Switched device preset.
     Preset,
+    /// Someone in your call started / stopped sharing their screen.
+    StreamStart,
+    StreamStop,
 }
 
 /// Message sounds to pick from in Settings › Notifications: (id, label).
@@ -40,6 +43,8 @@ pub fn play(s: Sound, enabled: bool) {
         Sound::Connect => "connect",
         Sound::Disconnect => "disconnect",
         Sound::Preset => "preset",
+        Sound::StreamStart => "stream-start",
+        Sound::StreamStop => "stream-stop",
     };
     js_play(name);
 }

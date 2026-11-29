@@ -217,6 +217,8 @@ pub fn init() {
     });
     set_handler(&cb);
     cb.forget();
+    // UI sounds play on the chosen output from start-up, not only once a call set the devices.
+    apply_devices();
 }
 
 /// "off", "standard" (the browser's own filter: steady hum only) or "strong" (RNNoise, crates/denoise).
@@ -405,8 +407,12 @@ pub fn toggle_camera() {
 }
 
 pub fn toggle_screen() {
+    share_screen(!store().call.with_untracked(|c| c.screen));
+}
+
+/// Start (or, while live, redo: the picker opens again) or stop the screen share.
+pub fn share_screen(on: bool) {
     let s = store();
-    let on = !s.call.with_untracked(|c| c.screen);
     spawn_local(async move {
         match js_screen(on).await {
             Ok(v) => {

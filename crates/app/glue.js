@@ -101,7 +101,10 @@ function applyMicEnabled() {
 }
 
 function ensureAudioContext() {
-  if (!actx) actx = new AudioContext();
+  if (!actx) {
+    actx = new AudioContext();
+    if (opts.output && actx.setSinkId) actx.setSinkId(opts.output).catch(() => {});
+  }
   if (actx.state === "suspended") actx.resume();
   return actx;
 }
@@ -359,6 +362,7 @@ async function applyStream() {
 
 export async function voiceSetStream(json) {
   stream = Object.assign(stream, JSON.parse(json));
+  if (local.screenAudio) local.screenAudio.enabled = stream.audio;
   await applyStream();
 }
 
@@ -508,6 +512,14 @@ export function cameraPreviewStop() {
 
 export async function voiceSetScreen(on) {
   if (!pc) return false;
+  // Pick first: a cancelled picker throws here and leaves the current share running.
+  const s = on
+    ? await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: { ideal: stream.fps, max: stream.fps } },
+        audio: stream.audio,
+        surfaceSwitching: "include",
+      })
+    : null;
   for (const k of ["screen", "screenAudio"]) {
     if (local[k]) {
       local[k].onended = null;
@@ -515,12 +527,7 @@ export async function voiceSetScreen(on) {
       local[k] = null;
     }
   }
-  if (on) {
-    const s = await navigator.mediaDevices.getDisplayMedia({
-      video: { frameRate: { ideal: stream.fps, max: stream.fps } },
-      audio: stream.audio,
-      surfaceSwitching: "include",
-    });
+  if (s) {
     local.screen = s.getVideoTracks()[0];
     local.screenAudio = s.getAudioTracks()[0] || null;
     local.screen.contentHint = stream.motion ? "motion" : "detail";
@@ -546,6 +553,7 @@ export function voiceAttach(el, key) {
 export function voiceHas(key) {
   if (key === "local:cam") return !!local.cam;
   if (key === "local:screen") return !!local.screen;
+  if (key === "local:screen_audio") return !!local.screenAudio;
   const r = remote.get(key);
   return !!r && r.track.readyState === "live" && !r.track.muted;
 }
@@ -565,6 +573,8 @@ export async function voiceSetDevices(input, output, noise) {
   opts.output = output;
   opts.noise = noise;
   for (const el of audioEls.values()) if (el.setSinkId) el.setSinkId(output).catch(() => {});
+  // UI sounds too; "" is the system default. WebKit has no AudioContext.setSinkId: they stay on the default.
+  if (actx && actx.setSinkId) actx.setSinkId(output).catch(() => {});
   if (pc && changed) {
     const old = local.mic;
     local.mic = await getMic();
@@ -635,6 +645,8 @@ const SOUNDS = {
   connect: () => tone([523, 659, 784], 0.14, 0.08),
   disconnect: () => tone([784, 659, 523], 0.14, 0.08),
   preset: () => tone([659, 988], 0.1, 0.07, 0.07),
+  "stream-start": () => tone([587, 880, 1175], 0.1, 0.06, 0.07),
+  "stream-stop": () => tone([1175, 880, 587], 0.1, 0.06, 0.07),
 };
 
 export function playSound(name) {

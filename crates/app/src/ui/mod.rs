@@ -37,6 +37,11 @@ pub fn App() -> impl IntoView {
     api::set_server(&util::storage_get("laklak.server").unwrap_or_else(api::default_server));
     let token = util::storage_get("laklak.token");
     api::set_token(token.clone());
+    // Read before any sign-in, the token means "this device was used before"; a fresh sign-in stores it later.
+    if token.is_some() && util::storage_get(crate::changelog::SEEN_KEY).is_none() {
+        // ponytail: devices from before 0.14 have no seen key; drop once nobody runs 0.13
+        util::storage_set(crate::changelog::SEEN_KEY, crate::changelog::BEFORE_WHATS_NEW);
+    }
     voice::init();
     crate::presets::init();
     desktop::init();
@@ -55,6 +60,14 @@ pub fn App() -> impl IntoView {
         }
     });
     global_handlers();
+    // What's new, once per start, after the synced settings arrived (`apply_ready` sets them before `ready`).
+    Effect::new(move |done: Option<bool>| {
+        let ready = s.ready.get();
+        if ready && done != Some(true) {
+            modals::whats_new_on_start();
+        }
+        ready || done == Some(true)
+    });
 
     desktop::apply_prefs();
     // Unread badge on the taskbar / tray / tab icon.

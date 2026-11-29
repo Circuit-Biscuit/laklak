@@ -64,6 +64,8 @@ pub struct Settings {
     /// Settings saved before Splash became the default lack this; `migrate` moves them to Splash once.
     #[serde(default)]
     pub splash_default: bool,
+    /// Show what's new after an update.
+    pub whats_new: bool,
 }
 
 impl Settings {
@@ -123,6 +125,7 @@ impl Default for Settings {
             recent_emoji: vec!["👍".into(), "❤️".into(), "😂".into(), "🎉".into(), "👀".into()],
             fav_gifs: vec![],
             emoticons: true,
+            whats_new: true,
         }
     }
 }
@@ -288,6 +291,8 @@ pub enum Modal {
     /// Report a message to the server's admins.
     Report { channel: Id, message: Id },
     Confirm { title: String, body: String, ok: String, action: Action },
+    /// What's new after an update; holds the version seen before this start.
+    WhatsNew(String),
 }
 
 #[derive(Clone)]
@@ -718,7 +723,8 @@ impl Store {
 
     pub fn voice_in(&self, channel: Id) -> Vec<VoiceState> {
         let mut v: Vec<VoiceState> = self.voice.with(|m| m.values().filter(|s| s.channel_id == channel).cloned().collect());
-        v.sort_by_key(|s| s.joined_at);
+        let space = self.channel(channel).and_then(|c| c.space_id);
+        v.sort_by_cached_key(|s| util::name_key(&self.name(s.user_id, space)));
         v
     }
 
@@ -1471,9 +1477,10 @@ pub fn apply(ev: Event) {
             m.insert(r.channel_id, r);
         }),
         Event::VoiceStateUpdate(v) => {
-            let joined = s.voice.with_untracked(|m| !m.contains_key(&v.user_id));
-            if joined && s.call.with_untracked(|c| c.channel == Some(v.channel_id)) && v.user_id != s.me_id() {
-                crate::sound::play(crate::sound::Sound::Join, s.settings.get_untracked().sounds);
+            if v.user_id != s.me_id() && s.call.with_untracked(|c| c.channel == Some(v.channel_id)) {
+                if let Some(snd) = s.voice.with_untracked(|m| call_sound(m.get(&v.user_id), &v)) {
+                    crate::sound::play(snd, s.settings.get_untracked().sounds);
+                }
             }
             s.voice.update(|m| {
                 m.insert(v.user_id, v);
@@ -1716,4 +1723,39 @@ pub fn set_blocked(user: Id, on: bool) {
             Err(e) => store().toast(e.message, true),
         }
     });
+}
+
+/// The sound a voice-state update from someone else in your call plays: joining (also moving in from another
+/// channel), or their screen share starting or stopping.
+pub fn call_sound(prev: Option<&VoiceState>, v: &VoiceState) -> Option<crate::sound::Sound> {
+    use crate::sound::Sound;
+    match prev.filter(|p| p.channel_id == v.channel_id) {
+        None => Some(Sound::Join),
+        Some(p) if !p.screen && v.screen => Some(Sound::StreamStart),
+        Some(p) if p.screen && !v.screen => Some(Sound::StreamStop),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn whats_new_on_by_default_for_old_settings() {
+        let old: Settings = serde_json::from_str(r#"{"theme":"dark","sounds":false}"#).unwrap();
+        assert!(old.whats_new);
+        assert!(Settings::default().whats_new);
+    }
+
+    #[test]
+    fn call_sounds() {
+        use crate::sound::Sound;
+        let st = |ch: Id, screen: bool| VoiceState { user_id: 2, channel_id: ch, screen, ..Default::default() };
+        assert_eq!(call_sound(None, &st(1, true)), Some(Sound::Join));
+        assert_eq!(call_sound(Some(&st(9, false)), &st(1, false)), Some(Sound::Join), "moved in from another channel");
+        assert_eq!(call_sound(Some(&st(1, false)), &st(1, true)), Some(Sound::StreamStart));
+        assert_eq!(call_sound(Some(&st(1, true)), &st(1, false)), Some(Sound::StreamStop));
+        assert_eq!(call_sound(Some(&st(1, true)), &st(1, true)), None);
+    }
 }

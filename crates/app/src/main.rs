@@ -1,6 +1,7 @@
 //! Laklak app: the whole UI, in Rust, compiled to WebAssembly. Runs in the desktop shell or a browser.
 
 mod api;
+mod changelog;
 mod desktop;
 mod gateway;
 mod markdown;

@@ -547,6 +547,17 @@ async fn set_pinned(st: &St, auth: &Auth, ch: Id, mid: Id, pin: bool) -> R<Statu
     );
     if pin {
         post_system(st, &acc.ch, auth.user, MessageKind::Pin, Some(mid), "").await?;
+    } else {
+        let ids: Vec<Id> = sqlx::query_scalar(
+            "SELECT id FROM messages WHERE channel_id = ? AND kind = 'pin' AND reply_to = ?",
+        )
+        .bind(ch)
+        .bind(mid)
+        .fetch_all(&st.db)
+        .await?;
+        if !ids.is_empty() {
+            purge(st, &acc.ch, &ids).await?;
+        }
     }
     Ok(StatusCode::NO_CONTENT)
 }

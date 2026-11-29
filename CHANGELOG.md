@@ -1,12 +1,41 @@
 # Changelog
 
+<!-- Every entry starts with a bold lead phrase that reads on its own (the app's Settings › What's new lists only
+     that phrase). Text for server operators goes under "### For people who run or build Laklak"; the app hides
+     sections whose heading starts with "For people who". -->
+
 ## Unreleased
 
 ### New
 
+- **What's new after an update.** When Laklak updates, a window shows what changed since the version you used
+  last. Tick "Don't show this after updates" to stop it. Settings › What's new turns it back on and lists every
+  version, one line per change: click a line for the details, or the version number at the bottom of the settings
+  to get there.
+- **Duplicate a channel.** Right-click a channel › Duplicate Channel makes an empty copy with the same name, topic,
+  category and permissions (read-only too, if the original is).
+- **Hear when someone goes live.** In your call, a short rising sound plays when someone starts sharing their screen
+  and a falling one when they stop. Settings › Notifications › Sounds turns them off with the others.
 - **See when it's the connection:** the signal icon in your voice card shows your connection in green, yellow or red;
   click it for ping, packet loss, jitter, what you send and receive, and a button that copies the details for bug
   reports. Others see a badge on your tile only when your line is bad.
+
+### Changed
+
+- **Pin notes can go.** Hover "… pinned a message" and click the bin, or right-click it › Delete Note; whoever
+  pinned it and anyone with Manage messages can. Unpinning a message now removes its note too.
+- **People in voice channels are listed A–Z**, so nobody jumps around when they join, talk or go live. In a call
+  your own tile stays first.
+- **Bigger status badges.** The dot on avatars is larger, so its shape (dot, moon, bar, ring) reads at a glance,
+  not only its colour.
+- **Share sound on and off while live.** In Stream settings, Share audio now mutes or unmutes the screen's sound at
+  once, without picking the window again. If the share started without sound, "Share again with sound" asks for the
+  window once more.
+
+### Fixed
+
+- **App sounds play on your chosen speakers.** Message, join, mute and other Laklak sounds used the system's default
+  output even when Settings › Voice & video picked another; now they follow it (except in Safari, which can't).
 
 ### For people who run or build Laklak
 

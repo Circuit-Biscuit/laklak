@@ -330,9 +330,16 @@ pub fn GoLive() -> impl IntoView {
                     title="Lower resolution, frames keep coming: motion stays fluid">"Keep it smooth"</button>
             </div>
         </div>
-        <label class="check"><input type="checkbox" prop:checked=move || p().audio prop:disabled=live
+        <label class="check"><input type="checkbox" prop:checked=move || p().audio
             on:change=move |e| { let v = event_target_checked(&e); update(Box::new(move |x| x.audio = v)) }/>
-            {move || if live() { "Share audio (change it by sharing again)" } else { "Share audio: the sound of the screen or window, where your system allows it" }}</label>
+            {move || if live() { "Share audio (turns on and off right away)" } else { "Share audio: the sound of the screen or window, where your system allows it" }}</label>
+        {move || {
+            voice::tracks_version().get();
+            (live() && p().audio && !voice::has("local:screen_audio")).then(|| view! {
+                <p class="muted small">"This share started without sound. "
+                    <button class="btn link" on:click=|_| voice::share_screen(true)>"Share again with sound"</button></p>
+            })
+        }}
         <Show when=live>
             <div class="golive-stats">
                 <b>"Live now"</b>
