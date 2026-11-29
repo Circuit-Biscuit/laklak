@@ -24,20 +24,12 @@ fn same(a: &StreamPrefs, b: &StreamPrefs) -> bool {
     (a.height, a.fps, a.kbps, a.motion) == (b.height, b.fps, b.kbps, b.motion)
 }
 
-fn window_size() -> (f64, f64) {
-    let w = crate::util::window();
-    (
-        w.inner_width().ok().and_then(|v| v.as_f64()).unwrap_or(800.0),
-        w.inner_height().ok().and_then(|v| v.as_f64()).unwrap_or(800.0),
-    )
-}
-
 /// The Screen button: not sharing = choose how to share (Go Live); sharing = the share popover.
 #[component]
 pub fn ShareButton(class: &'static str, size: u32) -> impl IntoView {
     let s = store();
     let screen = move || s.call.with(|c| c.screen);
-    let open = RwSignal::new(None::<(f64, f64)>);
+    let open = RwSignal::new(None::<String>);
     Effect::new(move |_| {
         if !screen() {
             open.set(None);
@@ -51,22 +43,19 @@ pub fn ShareButton(class: &'static str, size: u32) -> impl IntoView {
             return open.set(None);
         }
         let Some(b) = e.current_target().and_then(|t| t.dyn_into::<web_sys::Element>().ok()) else { return };
-        let r = b.get_bounding_client_rect();
-        let (w, h) = window_size();
-        // Opens upward: the button sits at the bottom of the screen.
-        open.set(Some((r.left().min(w - 312.0).max(8.0), h - r.top() + 8.0)));
+        open.set(Some(crate::util::pop_at(&b, 300.0)));
     };
     view! {
         <button class=class class:on=screen class:open=move || open.get().is_some()
             title=move || if screen() { "Your stream: quality, sound, stop" } else { "Share your screen" } on:click=click>
             <Icon name="screen" size=size/>
         </button>
-        {move || open.get().map(|(x, bottom)| view! { <ShareMenu x bottom open/> })}
+        {move || open.get().map(|style| view! { <ShareMenu style open/> })}
     }
 }
 
 #[component]
-fn ShareMenu(x: f64, bottom: f64, open: RwSignal<Option<(f64, f64)>>) -> impl IntoView {
+fn ShareMenu(style: String, open: RwSignal<Option<String>>) -> impl IntoView {
     let s = store();
     let close = move || open.set(None);
     let cur = move || s.prefs.with(|p| p.stream.clone());
@@ -103,7 +92,7 @@ fn ShareMenu(x: f64, bottom: f64, open: RwSignal<Option<(f64, f64)>>) -> impl In
     view! {
         <div class="pm-backdrop" on:click=move |_| close() on:contextmenu=move |e| { e.prevent_default(); close(); }></div>
         <div class="preset-menu share-menu" node_ref=root tabindex="-1" on:keydown=keys
-            style=format!("left:{x}px;bottom:{bottom}px;width:300px;max-height:{}px", (window_size().1 - bottom - 12.0).max(160.0))>
+            style=style>
             <div class="pm-head share-head"><b>"Your stream"</b><span class="live">"LIVE"</span>
                 <span class="grow"></span>{move || format!("{} watching", watching())}</div>
             {PRESETS.iter().map(|&(name, _, height, fps, motion)| {

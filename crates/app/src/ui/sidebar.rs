@@ -499,16 +499,14 @@ fn MeCard() -> impl IntoView {
     };
     let room = move || call.get().and_then(|ch| s.channel(ch)).map(|c| if c.kind.is_dm() { s.channel_title(&c) } else { c.name }).unwrap_or_default();
     let sig = NodeRef::<leptos::html::Button>::new();
-    let sig_pop = RwSignal::new(None::<(f64, f64)>);
+    let sig_pop = RwSignal::new(None::<String>);
     let sig_click = move |e: leptos::ev::MouseEvent| {
         e.stop_propagation();
         if sig_pop.get_untracked().is_some() {
             return sig_pop.set(None);
         }
         let Some(b) = sig.get_untracked() else { return };
-        let r = b.get_bounding_client_rect();
-        let h = crate::util::window().inner_height().ok().and_then(|h| h.as_f64()).unwrap_or(800.0);
-        sig_pop.set(Some((r.left(), h - r.top() + 6.0)));
+        sig_pop.set(Some(crate::util::pop_at(&b, 272.0)));
     };
     let status_line = move || match call.get() {
         Some(ch) => view! {
@@ -523,13 +521,12 @@ fn MeCard() -> impl IntoView {
         .into_any(),
         None => view! { {move || s.status_text(me(), s.nav.get().space).unwrap_or_else(|| super::status_label(s.my_status.get()).to_string())} }.into_any(),
     };
-    let menu = RwSignal::new(None::<(&'static str, f64, f64)>);
+    let menu = RwSignal::new(None::<(&'static str, String)>);
     let ctx = move |kind: &'static str| move |e: leptos::ev::MouseEvent| {
         use wasm_bindgen::JsCast;
         e.prevent_default();
         if let Some(b) = e.current_target().and_then(|t| t.dyn_into::<web_sys::Element>().ok()) {
-            let r = b.get_bounding_client_rect();
-            menu.set(Some((kind, r.left(), r.top())));
+            menu.set(Some((kind, crate::util::pop_at(&b, 272.0))));
         }
     };
     let mic = move || view! {
@@ -546,8 +543,8 @@ fn MeCard() -> impl IntoView {
     };
     view! {
         <div class="me-card" class:calling=in_call>
-            {move || menu.get().map(|(kind, x, y)| view! { <super::devices::DeviceMenu kind x y open=menu/> })}
-            {move || sig_pop.get().map(|(x, bottom)| view! { <super::quality::QualityPopover x bottom open=sig_pop/> })}
+            {move || menu.get().map(|(kind, style)| view! { <super::devices::DeviceMenu kind style open=menu/> })}
+            {move || sig_pop.get().map(|style| view! { <super::quality::QualityPopover style open=sig_pop/> })}
             <div class="mc-row">
                 <div class="mc-me" on:click=status_menu>
                     {move || view! { <Avatar user=me() size=32 status=true ring=true/> }}

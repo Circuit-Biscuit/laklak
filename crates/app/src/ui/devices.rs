@@ -7,7 +7,7 @@ use crate::store::store;
 use crate::voice;
 
 #[component]
-pub fn DeviceMenu(kind: &'static str, x: f64, y: f64, open: RwSignal<Option<(&'static str, f64, f64)>>) -> impl IntoView {
+pub fn DeviceMenu(kind: &'static str, style: String, open: RwSignal<Option<(&'static str, String)>>) -> impl IntoView {
     let s = store();
     let close = move || open.set(None);
     let devices = crate::presets::devices();
@@ -77,11 +77,10 @@ pub fn DeviceMenu(kind: &'static str, x: f64, y: f64, open: RwSignal<Option<(&'s
             let _ = r.focus();
         }
     });
-    let h = crate::util::window().inner_height().ok().and_then(|h| h.as_f64()).unwrap_or(800.0);
     view! {
         <div class="pm-backdrop" on:click=move |_| close() on:contextmenu=move |e| { e.prevent_default(); close(); }></div>
         <div class="preset-menu device-menu" node_ref=root tabindex="-1" on:keydown=move |e| if e.key() == "Escape" { close() }
-            style=format!("left:{x}px;bottom:{}px;width:272px;max-height:{}px", h - y + 6.0, (y - 12.0).max(160.0))>
+            style=style>
             <div class="pm-head">{title}</div>
             {rows}
             {noise}

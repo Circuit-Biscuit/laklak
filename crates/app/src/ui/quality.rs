@@ -59,7 +59,7 @@ pub fn TileBadge(user: Id) -> impl IntoView {
 }
 
 #[component]
-pub fn QualityPopover(x: f64, bottom: f64, open: RwSignal<Option<(f64, f64)>>) -> impl IntoView {
+pub fn QualityPopover(style: String, open: RwSignal<Option<String>>) -> impl IntoView {
     let s = store();
     let close = move || open.set(None);
     // What you send: refreshed with the connection while the popover is open.
@@ -113,7 +113,7 @@ pub fn QualityPopover(x: f64, bottom: f64, open: RwSignal<Option<(f64, f64)>>) -
     };
     view! {
         <div class="pm-backdrop" on:click=move |_| close() on:contextmenu=move |e| { e.prevent_default(); close(); }></div>
-        <div class="preset-menu q-pop" style=format!("left:{x}px;bottom:{bottom}px;width:272px")>
+        <div class="preset-menu q-pop" style=style>
             <div class="pm-head">"Connection"</div>
             <div class=move || format!("q-state {}", class(own()))><Icon name="signal" size=14/>{state}</div>
             <div class="q-row"><span>"Ping"</span><b class=move || cls(false)>{ping}</b></div>

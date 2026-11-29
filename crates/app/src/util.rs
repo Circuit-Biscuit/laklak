@@ -303,6 +303,24 @@ pub fn take_channel_path() -> Option<(Id, Option<Id>)> {
     Some((ch, m))
 }
 
+/// Style for a popover `width` wide anchored to the element `el`: opens below it unless there's more room
+/// above (the voice card's buttons sit at the top, the call view's at the bottom), kept inside the window.
+pub fn pop_at(el: &web_sys::Element, width: f64) -> String {
+    let r = el.get_bounding_client_rect();
+    let w = window();
+    let size = |v: Result<wasm_bindgen::JsValue, _>| v.ok().and_then(|v| v.as_f64()).unwrap_or(800.0);
+    pop_style(r.left(), r.top(), r.bottom(), width, size(w.inner_width()), size(w.inner_height()))
+}
+
+fn pop_style(left: f64, top: f64, bottom: f64, width: f64, vw: f64, vh: f64) -> String {
+    let left = left.min(vw - width - 8.0).max(8.0);
+    if vh - bottom >= top {
+        format!("left:{left}px;top:{}px;width:{width}px;max-height:{}px", bottom + 6.0, vh - bottom - 18.0)
+    } else {
+        format!("left:{left}px;bottom:{}px;width:{width}px;max-height:{}px", vh - top + 6.0, top - 18.0)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -318,6 +336,16 @@ mod tests {
         assert_eq!(split_channel_link("https://a.b/channels/@me/22/333"), Some(("https://a.b", 22, Some(333))));
         assert_eq!(split_channel_link("https://a.b/channels/x/22"), None);
         assert_eq!(split_channel_link("https://a.b/channels/1/22/x"), None);
+    }
+
+    #[test]
+    fn popovers_open_toward_the_room() {
+        // Voice card button near the top: opens below.
+        assert_eq!(pop_style(20.0, 100.0, 130.0, 272.0, 1200.0, 800.0), "left:20px;top:136px;width:272px;max-height:652px");
+        // Call view button near the bottom: opens above.
+        assert_eq!(pop_style(600.0, 700.0, 740.0, 300.0, 1200.0, 800.0), "left:600px;bottom:106px;width:300px;max-height:682px");
+        // Near the right edge: pulled back inside the window.
+        assert_eq!(pop_style(1100.0, 100.0, 130.0, 272.0, 1200.0, 800.0), "left:920px;top:136px;width:272px;max-height:652px");
     }
 
     #[test]
