@@ -2,7 +2,7 @@
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
-use laklak_proto::{Id, VoiceUpdate};
+use laklak_proto::{Id, VoiceState, VoiceUpdate};
 use serde::Deserialize;
 use std::cell::Cell;
 use std::collections::HashMap;
@@ -234,7 +234,7 @@ fn opts_json() -> String {
     let c = s.call.get_untracked();
     serde_json::json!({
         "muted": c.muted, "deafened": c.deafened, "input": p.input, "output": p.output, "camera": p.camera,
-        "ptt": p.push_to_talk, "noise": noise_mode(&p), "stream": p.stream, "cam": p.cam, "layers": c.layers,
+        "ptt": p.push_to_talk, "noise": noise_mode(&p), "stream": p.stream, "cam": p.cam, "layers": c.layers, "watching": c.watched,
         "v": env!("CARGO_PKG_VERSION"),
     })
     .to_string()
@@ -244,6 +244,9 @@ fn opts_json() -> String {
 /// `kind` is "screen" or "cam", as in the call's tile keys.
 pub fn watch(channel: Id, user: Id, kind: &str) {
     join(channel);
+    if kind == "screen" {
+        set_watch(user, true);
+    }
     crate::store::open_channel(channel);
     store().call.update(|c| c.focus = Some(format!("{user}:{kind}")));
 }
@@ -257,7 +260,12 @@ pub fn join(channel: Id) {
     s.ringing.set(None);
     sound::ring(false);
     let (muted, deafened) = s.call.with_untracked(|c| (c.muted, c.deafened));
-    s.call.set(Call { channel: Some(channel), connecting: true, muted, deafened, ..Default::default() });
+    let watched = if s.settings.with_untracked(|x| x.auto_watch) {
+        s.voice_in(channel).into_iter().filter(|v| v.screen && v.user_id != s.me_id()).map(|v| v.user_id).collect()
+    } else {
+        Default::default()
+    };
+    s.call.set(Call { channel: Some(channel), connecting: true, muted, deafened, watched, ..Default::default() });
     connect(channel, true);
 }
 
@@ -347,10 +355,61 @@ fn push_state() {
     if c.channel.is_none() {
         return;
     }
-    let body = VoiceUpdate { muted: Some(c.muted), deafened: Some(c.deafened), video: Some(c.video), screen: Some(c.screen), watching: None };
+    let body = VoiceUpdate { muted: Some(c.muted), deafened: Some(c.deafened), video: Some(c.video), screen: Some(c.screen), watching: Some(c.watched.into_iter().collect()) };
     spawn_local(async move {
         let _: Result<(), _> = api::call("PATCH", "/api/voice", &body).await;
     });
+}
+
+/// Start or stop receiving someone's screen share; the server forwards nothing until you watch.
+pub fn set_watch(user: Id, on: bool) {
+    store().call.update(|c| {
+        if on {
+            c.watched.insert(user);
+        } else {
+            c.watched.remove(&user);
+        }
+    });
+    push_state();
+}
+
+/// How many people in the call are watching `user`'s screen.
+pub fn watchers(channel: Id, user: Id) -> usize {
+    store().voice_in(channel).iter().filter(|v| v.watching.contains(&user)).count()
+}
+
+/// Did `new` start (Some(true)) or stop (Some(false)) sharing their screen? Joining isn't starting.
+pub fn screen_change(old: Option<&VoiceState>, new: &VoiceState) -> Option<bool> {
+    let was = old.is_some_and(|o| o.screen);
+    (was != new.screen && (old.is_some() || new.screen)).then_some(new.screen)
+}
+
+/// Someone else in your call started or stopped sharing: open it, or tell you.
+pub fn state_changed(old: Option<VoiceState>, new: &VoiceState) {
+    let s = store();
+    let me = s.me_id();
+    let channel = new.channel_id;
+    if new.user_id == me || s.call.with_untracked(|c| c.channel != Some(channel)) {
+        return;
+    }
+    let user = new.user_id;
+    match screen_change(old.as_ref(), new) {
+        Some(true) => {
+            let st = s.settings.get_untracked();
+            if st.auto_watch {
+                set_watch(user, true);
+            }
+            if st.stream_alerts {
+                let text = format!("{} started streaming · in {}", s.name(user, None), s.channel(channel).map(|c| s.channel_title(&c)).unwrap_or_default());
+                s.toast_with(text.clone(), false, "Watch", move || watch(channel, user, "screen"));
+                if !s.focused.get_untracked() {
+                    crate::desktop::notify(&text, "", Some(channel));
+                }
+            }
+        }
+        Some(false) => set_watch(user, false),
+        None => {}
+    }
 }
 
 pub fn toggle_mute() {
@@ -470,6 +529,18 @@ pub fn call_dm(channel: Id) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn vs(screen: bool) -> VoiceState {
+        VoiceState { user_id: 2, channel_id: 1, screen, ..Default::default() }
+    }
+
+    #[test]
+    fn screen_changes() {
+        assert_eq!(screen_change(Some(&vs(false)), &vs(true)), Some(true));
+        assert_eq!(screen_change(Some(&vs(true)), &vs(false)), Some(false));
+        assert_eq!(screen_change(Some(&vs(true)), &vs(true)), None);
+        assert_eq!(screen_change(None, &vs(false)), None, "joining isn't sharing");
+    }
 
     #[test]
     fn quality_bands() {

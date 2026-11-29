@@ -993,6 +993,11 @@ fn VoiceTab() -> impl IntoView {
             0 => "A camera that's on changes right away. Auto lets the browser choose.".to_string(),
             k => format!("A camera that's on changes right away. This server lets cameras send at most {:.1} Mbit/s, whatever you pick here.", f64::from(k) / 1000.0),
         }}</p>
+        <h3>"Screen shares"</h3>
+        {switch("Open screen shares automatically", "Off: a screen share shows as a card until you click Watch, and nothing downloads until then. On: every share opens by itself, with its sound.",
+            move || s.settings.with(|x| x.auto_watch), move |on| s.update_settings(|x| x.auto_watch = on))}
+        {switch("Tell me when someone starts streaming", "In the call you're in: a short sound and a card with Watch.",
+            move || s.settings.with(|x| x.stream_alerts), move |on| s.update_settings(|x| x.stream_alerts = on))}
         <h3>"Input mode"</h3>
         <label class="check"><input type="radio" name="mode" prop:checked=move || !prefs.with(|p| p.push_to_talk)
             on:change=move |_| set(Box::new(|p| p.push_to_talk = false))/>"Voice activity"</label>

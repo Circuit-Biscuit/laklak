@@ -64,6 +64,11 @@ pub struct Settings {
     /// Settings saved before Splash became the default lack this; `migrate` moves them to Splash once.
     #[serde(default)]
     pub splash_default: bool,
+    // voice
+    /// Open every screen share by itself, with its sound; off = a card until Watch.
+    pub auto_watch: bool,
+    /// A sound and a "Watch" card when someone in your call starts streaming.
+    pub stream_alerts: bool,
 }
 
 impl Settings {
@@ -123,6 +128,9 @@ impl Default for Settings {
             recent_emoji: vec!["👍".into(), "❤️".into(), "😂".into(), "🎉".into(), "👀".into()],
             fav_gifs: vec![],
             emoticons: true,
+            // voice
+            auto_watch: false,
+            stream_alerts: true,
         }
     }
 }
@@ -354,6 +362,8 @@ pub struct Call {
     pub focus: Option<String>,
     /// Quality picked per received camera or screen ("<user>:<kind>" -> "h" / "m" / "l"); not here = Auto.
     pub layers: HashMap<String, String>,
+    /// Remote screen shares you are watching (the server sends nothing until you do).
+    pub watched: HashSet<Id>,
 }
 
 #[derive(Clone, Copy)]
@@ -743,10 +753,11 @@ impl Store {
 
     fn push_toast(&self, mut toast: Toast) {
         let id = (js_sys::Math::random() * 1e9) as u32;
+        let has_button = toast.button.is_some();
         toast.id = id;
         self.toasts.update(|t| t.push(toast));
         let toasts = self.toasts;
-        set_timeout(move || toasts.update(|t| t.retain(|x| x.id != id)), std::time::Duration::from_millis(4500));
+        set_timeout(move || toasts.update(|t| t.retain(|x| x.id != id)), std::time::Duration::from_millis(if has_button { 6000 } else { 4500 }));
     }
 
     pub fn error(&self, e: api::Error) {
@@ -1475,9 +1486,11 @@ pub fn apply(ev: Event) {
             if joined && s.call.with_untracked(|c| c.channel == Some(v.channel_id)) && v.user_id != s.me_id() {
                 crate::sound::play(crate::sound::Sound::Join, s.settings.get_untracked().sounds);
             }
+            let old = s.voice.with_untracked(|m| m.get(&v.user_id).cloned());
             s.voice.update(|m| {
-                m.insert(v.user_id, v);
+                m.insert(v.user_id, v.clone());
             });
+            crate::voice::state_changed(old, &v);
         }
         Event::VoiceLeave { user_id, channel_id } => {
             s.voice.update(|m| {
@@ -1485,6 +1498,9 @@ pub fn apply(ev: Event) {
                     m.remove(&user_id);
                 }
             });
+            if s.call.with_untracked(|c| c.watched.contains(&user_id)) {
+                crate::voice::set_watch(user_id, false);
+            }
             if user_id == s.me_id() {
                 if s.call.with_untracked(|c| c.channel == Some(channel_id) && !c.connecting) {
                     crate::voice::hang_up_local();

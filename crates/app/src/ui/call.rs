@@ -150,6 +150,10 @@ fn TileView(t: Tile, big: bool) -> impl IntoView {
         }
     });
     let speaking = move || s.call.with(|c| c.speaking.contains(&user));
+    // A remote screen share is a card until you press Watch: no frames exist before that.
+    let remote_screen = user != me && kind == "screen";
+    let carded = move || remote_screen && !s.call.with(|c| c.watched.contains(&user));
+    let (kf, kf2) = (key.clone(), key.clone());
     // Hovering a camera or screen shows what it's doing (what you receive, or for your own what you send).
     let hovered = RwSignal::new(false);
     let info = RwSignal::new(None::<voice::Stats>);
@@ -191,16 +195,35 @@ fn TileView(t: Tile, big: bool) -> impl IntoView {
                 }
             })}
             {has_video.then(|| view! {
-                <video node_ref=video autoplay=true playsinline=true prop:muted=true class:hidden=move || !live.get()></video>
+                <video node_ref=video autoplay=true playsinline=true prop:muted=true class:hidden=move || carded() || !live.get()></video>
             })}
-            <Show when=move || !has_video || !live.get()>
+            <Show when=move || remote_screen && !carded() && s.call.with(|c| c.focus.as_deref() == Some(&kf2))>
+                <button class="btn tile-unwatch" on:click=move |e| { e.stop_propagation(); voice::set_watch(user, false); s.call.update(|c| c.focus = None); }>"Stop watching"</button>
+            </Show>
+            <Show when=carded>
+                <div class="watch-card">
+                    <div class="watch-bg"><Avatar user=user size=240/></div>
+                    <div class="watch-body">
+                        <div class="watch-name">{move || s.name(user, s.nav.get().space)}" "<span class="live">"LIVE"</span></div>
+                        <button class="btn primary" on:click={
+                            let kf = kf.clone();
+                            move |e| { e.stop_propagation(); voice::set_watch(user, true); s.call.update(|c| c.focus = Some(kf.clone())); }
+                        }>"Watch stream"</button>
+                        {move || {
+                            let n = s.call.with(|c| c.channel).map_or(0, |ch| voice::watchers(ch, user));
+                            (n > 0).then(|| view! { <div class="muted small">{format!("{n} watching")}</div> })
+                        }}
+                    </div>
+                </div>
+            </Show>
+            <Show when=move || !carded() && (!has_video || !live.get())>
                 <div class="tile-avatar"><Avatar user=user size=if big { 120 } else { 72 }/></div>
             </Show>
             <div class="tile-name">
                 {t.muted.then(|| view! { <Icon name="mic-off" size=14/> })}
                 <span>{move || s.name(user, s.nav.get().space)}</span>
                 {(user != me).then(|| view! { <super::quality::TileBadge user=user/> })}
-                {(kind == "screen").then(|| view! { <span class="live">"LIVE"</span> })}
+                {(kind == "screen").then(|| view! { <span class="live" class:hidden=carded>"LIVE"</span> })}
             </div>
         </div>
     }
