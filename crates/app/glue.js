@@ -117,6 +117,11 @@ function addMeter(key, track) {
   } catch (_) {}
 }
 
+export function voiceMicLevel() {
+  const m = meters.get("local");
+  return m && m.rms || 0;
+}
+
 function startMeters() {
   if (meterTimer) return;
   meterTimer = setInterval(() => {
@@ -126,6 +131,7 @@ function startMeters() {
       let sum = 0;
       for (let i = 0; i < m.buf.length; i++) sum += m.buf[i] * m.buf[i];
       const rms = Math.sqrt(sum / m.buf.length);
+      m.rms = rms;
       const enabled = key !== "local" || (local.mic && local.mic.enabled);
       if (rms > 0.015 && enabled) m.lastLoud = now;
       const speaking = now - m.lastLoud < 300;

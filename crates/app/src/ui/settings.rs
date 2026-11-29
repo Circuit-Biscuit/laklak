@@ -876,11 +876,7 @@ fn VoiceTab() -> impl IntoView {
     crate::presets::refresh_devices();
     let prefs = s.prefs;
     let set = move |f: Box<dyn FnOnce(&mut crate::store::VoicePrefs)>| {
-        prefs.update(|p| f(p));
-        s.save_prefs();
-        voice::apply_devices();
-        voice::set_ptt_mode(prefs.with_untracked(|p| p.push_to_talk));
-        desktop::sync_keybinds();
+        voice::update_prefs(f);
     };
     let recording = RwSignal::new(false);
     let previewing = RwSignal::new(false);

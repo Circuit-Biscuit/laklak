@@ -3,6 +3,7 @@
 mod call;
 mod chat;
 mod composer;
+mod devices;
 mod embed;
 mod emoji;
 mod gif;

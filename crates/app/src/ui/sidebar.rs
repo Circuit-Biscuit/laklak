@@ -505,20 +505,30 @@ fn MeCard() -> impl IntoView {
         .into_any(),
         None => view! { {move || s.status_text(me(), s.nav.get().space).unwrap_or_else(|| super::status_label(s.my_status.get()).to_string())} }.into_any(),
     };
+    let menu = RwSignal::new(None::<(&'static str, f64, f64)>);
+    let ctx = move |kind: &'static str| move |e: leptos::ev::MouseEvent| {
+        use wasm_bindgen::JsCast;
+        e.prevent_default();
+        if let Some(b) = e.current_target().and_then(|t| t.dyn_into::<web_sys::Element>().ok()) {
+            let r = b.get_bounding_client_rect();
+            menu.set(Some((kind, r.left(), r.top())));
+        }
+    };
     let mic = move || view! {
-        <button class="mc-btn" class:on=move || in_call() && !muted() class:off=muted
+        <button class="mc-btn has-menu" on:contextmenu=ctx("mic") class:on=move || in_call() && !muted() class:off=muted
             title=move || if muted() { "Unmute (Ctrl+Shift+M)" } else { "Mute (Ctrl+Shift+M)" } on:click=|_| voice::toggle_mute()>
             {move || view! { <Icon name=if muted() { "mic-off" } else { "mic" } size=18/> }}
         </button>
     };
     let head = move || view! {
-        <button class="mc-btn" class:on=move || in_call() && !deaf() class:off=deaf
+        <button class="mc-btn has-menu" on:contextmenu=ctx("head") class:on=move || in_call() && !deaf() class:off=deaf
             title=move || if deaf() { "Undeafen (Ctrl+Shift+D)" } else { "Deafen (Ctrl+Shift+D)" } on:click=|_| voice::toggle_deafen()>
             {move || view! { <Icon name=if deaf() { "headphones-off" } else { "headphones" } size=18/> }}
         </button>
     };
     view! {
         <div class="me-card" class:calling=in_call>
+            {move || menu.get().map(|(kind, x, y)| view! { <super::devices::DeviceMenu kind x y open=menu/> })}
             {move || sig_pop.get().map(|(x, bottom)| view! { <super::quality::QualityPopover x bottom open=sig_pop/> })}
             <div class="mc-row">
                 <div class="mc-me" on:click=status_menu>
@@ -537,7 +547,7 @@ fn MeCard() -> impl IntoView {
                     <span style="--i:0">{mic()}</span>
                     <span style="--i:1">{head()}</span>
                     <span style="--i:2">
-                        <button class="mc-btn soft" class:on=cam title=move || if cam() { "Turn camera off" } else { "Turn camera on" }
+                        <button class="mc-btn soft has-menu" on:contextmenu=ctx("cam") class:on=cam title=move || if cam() { "Turn camera off" } else { "Turn camera on" }
                             on:click=|_| voice::toggle_camera()><Icon name="video" size=18/></button>
                     </span>
                     <span style="--i:3">

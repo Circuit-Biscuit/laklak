@@ -1304,3 +1304,11 @@ label.switch-row.off-limits { opacity: .55; cursor: not-allowed; }
 .titlebar-btn.close:hover { background: #e81123; color: #fff; }
 .titlebar-update { height: 22px; margin-right: 8px; padding: 0 10px; display: inline-flex; align-items: center; gap: 5px; border-radius: 4px; background: var(--ok); color: var(--on-ok); font-size: 12px; font-weight: 600; }
 .titlebar-update:hover { filter: brightness(1.1); }
+
+/* Device menus on the voice card buttons */
+.mc-btn { -webkit-touch-callout: none; user-select: none; position: relative; }
+.mc-btn.has-menu::after { content: ""; position: absolute; right: 3px; bottom: 3px; border: 3px solid transparent; border-top-color: currentColor; border-right-color: currentColor; opacity: 0; transition: opacity .15s; }
+.mc-btn.has-menu:hover::after { opacity: .6; }
+.dm-level { display: block; height: 4px; border-radius: 2px; background: var(--hover); margin-top: 4px; overflow: hidden; }
+.dm-level i { display: block; height: 100%; background: var(--ok); transition: width .08s linear; }
+.dm-seg { margin: 2px 8px 6px; }

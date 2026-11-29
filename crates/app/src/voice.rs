@@ -52,6 +52,8 @@ extern "C" {
     async fn js_set_camera_quality(json: &str);
     #[wasm_bindgen(js_name = voiceStats)]
     async fn js_stats(key: &str) -> JsValue;
+    #[wasm_bindgen(js_name = voiceMicLevel)]
+    pub fn mic_level() -> f64;
     #[wasm_bindgen(js_name = voiceConn)]
     async fn js_conn() -> JsValue;
     #[wasm_bindgen(js_name = voiceSetLayer)]
@@ -457,6 +459,16 @@ pub fn apply_devices() {
             s.toast("Couldn't switch to that camera. Is another app using it?", true);
         }
     });
+}
+
+/// Change the voice prefs and make it so: save, switch devices, the input mode and the keybinds.
+pub fn update_prefs(f: impl FnOnce(&mut crate::store::VoicePrefs)) {
+    let s = store();
+    s.prefs.update(|p| f(p));
+    s.save_prefs();
+    apply_devices();
+    set_ptt_mode(s.prefs.with_untracked(|p| p.push_to_talk));
+    crate::desktop::sync_keybinds();
 }
 
 /// Start a call in a DM: join it and ring the others.

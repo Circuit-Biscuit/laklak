@@ -7,6 +7,9 @@
 - **See when it's the connection:** the signal icon in your voice card shows your connection in green, yellow or red;
   click it for ping, packet loss, jitter, what you send and receive, and a button that copies the details for bug
   reports. Others see a badge on your tile only when your line is bad.
+- **Change devices where you are:** right-click (or long-press on a phone) the mic, headset or camera button in the
+  voice card for its devices, with a live mic level, noise suppression and camera quality. A plain click still
+  mutes, deafens or turns the camera on.
 
 ### For people who run or build Laklak
 
