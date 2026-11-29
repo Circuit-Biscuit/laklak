@@ -163,12 +163,19 @@ fn SpaceProfile(space: Id) -> impl IntoView {
 
 #[component]
 fn Confirm(title: String, body: String, ok: String, action: crate::store::Action, focus_cancel: bool) -> impl IntoView {
+    // The dialog is inserted after page load, so the HTML autofocus attribute does nothing: focus on mount.
+    let cancel = NodeRef::<leptos::html::Button>::new();
+    let okb = NodeRef::<leptos::html::Button>::new();
+    Effect::new(move |_| {
+        let b = if focus_cancel { cancel.get() } else { okb.get() };
+        if let Some(b) = b { let _ = b.focus(); }
+    });
     view! {
         <h2>{title}</h2>
         <p class="modal-text">{body}</p>
         <div class="modal-foot">
-            <button class="btn link" autofocus=focus_cancel on:click=|_| close()>"Cancel"</button>
-            <button class="btn danger" autofocus=!focus_cancel on:click=move |_| { close(); action(); }>{ok}</button>
+            <button class="btn link" node_ref=cancel on:click=|_| close()>"Cancel"</button>
+            <button class="btn danger" node_ref=okb on:click=move |_| { close(); action(); }>{ok}</button>
         </div>
     }
 }

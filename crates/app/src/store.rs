@@ -862,9 +862,9 @@ pub fn open_space(space: Option<Id>) {
     }
 }
 
-/// First text channel in list order; `ty` limits it to one channel type.
+/// First text channel in list order (never a bot trap); `ty` limits it to one channel type.
 pub fn first_text_channel(chans: &[Channel], ty: Option<ChannelType>) -> Option<Id> {
-    let mut v: Vec<&Channel> = chans.iter().filter(|c| c.kind == ChannelKind::Text && ty.is_none_or(|t| c.channel_type == t)).collect();
+    let mut v: Vec<&Channel> = chans.iter().filter(|c| c.kind == ChannelKind::Text && !c.bot_trap && ty.is_none_or(|t| c.channel_type == t)).collect();
     v.sort_by_key(|c| (chans.iter().find(|p| Some(p.id) == c.parent_id).map(|p| p.position).unwrap_or(-1), c.position));
     v.first().map(|c| c.id)
 }
@@ -1772,6 +1772,17 @@ pub fn call_sound(prev: Option<&VoiceState>, v: &VoiceState) -> Option<crate::so
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn first_text_channel_skips_bot_traps() {
+        let ch = |id, position, bot_trap| Channel {
+            id, space_id: Some(1), kind: ChannelKind::Text, name: format!("c{id}"), topic: String::new(), position, parent_id: None,
+            read_only: false, channel_type: ChannelType::Text, slow_mode: 0, bot_trap,
+            last_message_id: None, recipients: vec![], thread: None, overwrites: vec![],
+        };
+        assert_eq!(first_text_channel(&[ch(1, 0, true), ch(2, 1, false)], None), Some(2));
+        assert_eq!(first_text_channel(&[ch(1, 0, true)], None), None);
+    }
 
     #[test]
     fn favorites_decide_who_rings() {
