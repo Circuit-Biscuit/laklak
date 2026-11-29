@@ -369,6 +369,8 @@ pub struct Call {
     pub layers: HashMap<String, String>,
     /// Remote screen shares you are watching (the server sends nothing until you do).
     pub watched: HashSet<Id>,
+    /// Tile ("<user>:<kind>") playing in a floating picture-in-picture window.
+    pub popped: Option<String>,
 }
 
 #[derive(Clone, Copy)]

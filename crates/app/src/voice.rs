@@ -56,6 +56,12 @@ extern "C" {
     async fn js_conn() -> JsValue;
     #[wasm_bindgen(js_name = voiceSetLayer)]
     fn js_set_layer(key: &str, want: &str);
+    #[wasm_bindgen(js_name = voiceCanPopOut)]
+    pub fn can_pop_out() -> bool;
+    #[wasm_bindgen(js_name = voicePopOut)]
+    pub async fn pop_out(el: &web_sys::HtmlVideoElement) -> JsValue;
+    #[wasm_bindgen(js_name = voicePopIn)]
+    pub fn pop_in();
 }
 
 /// Pick the quality of someone's camera or screen you receive ("<user>:<kind>"): "auto", "h" (as sent), "m"
@@ -175,6 +181,7 @@ enum JsEvent {
     State { state: String },
     Warn { text: String },
     ScreenEnded,
+    Pip { on: bool },
 }
 
 /// Bumped whenever remote or local tracks change, so video tiles re-attach.
@@ -207,6 +214,11 @@ pub fn init() {
                 }
                 _ => {}
             },
+            JsEvent::Pip { on } => {
+                if !on {
+                    s.call.update(|c| c.popped = None);
+                }
+            }
             JsEvent::Warn { text } => s.toast(text, true),
             JsEvent::ScreenEnded => {
                 s.call.update(|c| c.screen = false);
@@ -370,6 +382,10 @@ pub fn set_watch(user: Id, on: bool) {
             c.watched.insert(user);
         } else {
             c.watched.remove(&user);
+            if c.popped.as_deref() == Some(&format!("{user}:screen")) {
+                c.popped = None;
+                pop_in();
+            }
         }
     });
     push_state();
