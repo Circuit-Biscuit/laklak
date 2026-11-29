@@ -29,7 +29,10 @@ class MainActivity : TauriActivity() {
   override fun onUserLeaveHint() {
     super.onUserLeaveHint()
     if (watching && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build())
+      // Devices without PiP (some TVs, low-RAM) throw here.
+      try {
+        enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build())
+      } catch (_: Exception) {}
     }
   }
 
