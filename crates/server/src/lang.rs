@@ -22,7 +22,22 @@ pub async fn user_lang(db: &SqlitePool, user: Id) -> &'static str {
 
 #[cfg(test)]
 mod tests {
-    use super::pick;
+    use super::{pick, t};
+
+    #[test]
+    fn server_keys_complete() {
+        let args = [("code", "X"), ("server", "S"), ("name", "N"), ("username", "U"), ("flag", "F"), ("day", "1"), ("tries", "3"), ("hard", ""), ("lines", "L")];
+        let keys = [
+            "email.code_subject", "email.code_body", "email.reset_subject", "email.reset_body", "space.text_category",
+            "space.voice_category", "space.general_text", "space.general_voice", "space.admin_role", "games.share", "games.hard", "games.recap",
+        ];
+        for lang in ["en", "tr", "de"] {
+            for k in keys {
+                let s = t(lang, k, &args);
+                assert!(!s.is_empty() && !s.contains("{{"), "{lang} {k}: {s:?}");
+            }
+        }
+    }
 
     #[test]
     fn pick_cases() {

@@ -385,8 +385,11 @@ async fn summarize(st: &St) -> R<()> {
         }
         let Ok(ch) = db::channel(&st.db, channel).await else { continue };
         let bot = bot_user(st, space).await?;
-        let owner: Id = sqlx::query_scalar("SELECT owner_id FROM spaces WHERE id = ?").bind(space).fetch_one(&st.db).await?;
-        let lang = crate::lang::user_lang(&st.db, owner).await;
+        let owner: Option<Id> = sqlx::query_scalar("SELECT owner_id FROM spaces WHERE id = ?").bind(space).fetch_optional(&st.db).await.ok().flatten();
+        let lang = match owner {
+            Some(o) => crate::lang::user_lang(&st.db, o).await,
+            None => "en",
+        };
         let content = crate::lang::t(lang, "games.recap", &[("day", &(yesterday - DAY_ONE + 1).to_string()), ("lines", &lines.join("\n"))]);
         messages::post_system(st, &ch, bot, MessageKind::Default, None, &content).await?;
     }

@@ -598,8 +598,8 @@ pub async fn forgot_password(State(st): State<St>, ClientIp(ip): ClientIp, Json(
     .execute(&st.db)
     .await?;
     let server = st.cfg.name.clone();
-    let settings: String = sqlx::query_scalar("SELECT settings FROM users WHERE id = ?").bind(id).fetch_one(&st.db).await?;
-    let lang = crate::lang::pick(&settings, req.lang.as_deref());
+    let settings: Option<String> = sqlx::query_scalar("SELECT settings FROM users WHERE id = ?").bind(id).fetch_optional(&st.db).await.ok().flatten();
+    let lang = crate::lang::pick(settings.as_deref().unwrap_or("{}"), req.lang.as_deref());
     let args = [("code", code.as_str()), ("server", server.as_str()), ("name", name.as_str()), ("username", username.as_str())];
     let (subject, body) = (crate::lang::t(lang, "email.reset_subject", &args), crate::lang::t(lang, "email.reset_body", &args));
     tokio::spawn(async move {
