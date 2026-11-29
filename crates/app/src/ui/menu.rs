@@ -78,6 +78,15 @@ pub fn message_menu(m: &Message) -> Vec<Option<MenuItem>> {
     }
     v.push(None);
     v.push(Some(MenuItem::new("Copy Text", move || util::copy_text(&text))));
+    if mine && !m.embeds.is_empty() {
+        v.push(Some(MenuItem::new("Remove Link Preview", move || {
+            spawn_local(async move {
+                if let Err(e) = crate::api::act("DELETE", &format!("/api/channels/{channel}/messages/{id}/embeds")).await {
+                    s.error(e);
+                }
+            });
+        })));
+    }
     v.push(Some(MenuItem::new("Mark Unread", move || crate::store::mark_unread(channel, id))));
     v.push(Some(MenuItem::new("Copy Message ID", move || util::copy_text(&id.to_string()))));
     let moderation = s.info.with_untracked(|i| i.as_ref().is_some_and(|i| i.moderation));
