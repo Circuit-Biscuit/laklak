@@ -71,6 +71,7 @@ fn SpaceProfile(space: Id) -> impl IntoView {
     // The space picture as it will be saved (URL), and what to send for it: a new upload's id, 0 to clear, or nothing.
     let pic = RwSignal::new(pic0);
     let pic_id = RwSignal::new(None::<Id>);
+    let uploading = RwSignal::new(false); // Save waits for the picture
     let use_main = move || {
         pic.set(None);
         pic_id.set(had_pic.then_some(0));
@@ -86,6 +87,7 @@ fn SpaceProfile(space: Id) -> impl IntoView {
     let pick = move |e: leptos::ev::Event| {
         let input: web_sys::HtmlInputElement = event_target(&e);
         let Some(f) = input.files().and_then(|l| l.get(0)) else { return };
+        uploading.set(true);
         spawn_local(async move {
             match api::upload(&f, &f.name(), None).await {
                 Ok(a) => {
@@ -94,6 +96,7 @@ fn SpaceProfile(space: Id) -> impl IntoView {
                 }
                 Err(e) => store().error(e),
             }
+            uploading.set(false);
         });
     };
     // `Avatar` shows saved pictures only; this one follows the form.
@@ -151,7 +154,7 @@ fn SpaceProfile(space: Id) -> impl IntoView {
                         status.set(String::new());
                         use_main();
                     }>"Reset to main profile"</button>
-                    <button class="btn primary" type="submit">"Save"</button>
+                    <button class="btn primary" type="submit" prop:disabled=move || uploading.get()>"Save"</button>
                 </div>
             </form>
             <div>

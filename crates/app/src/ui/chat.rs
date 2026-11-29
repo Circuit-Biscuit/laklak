@@ -237,11 +237,8 @@ fn ChannelHeader(channel: Id, show_chat: Option<RwSignal<bool>>) -> impl IntoVie
                 let id = c.id;
                 let closed = move || s.dm_closed_line(id).is_some();
                 view! {
-                    <button class="icon-btn" title="Start voice call" prop:disabled=closed on:click=move |_| voice::call_dm(id)><Icon name="phone"/></button>
-                    <button class="icon-btn" title="Start video call" prop:disabled=closed on:click=move |_| {
-                        voice::call_dm(id);
-                        set_timeout(voice::toggle_camera, std::time::Duration::from_millis(1500));
-                    }><Icon name="video"/></button>
+                    <button class="icon-btn" title="Start voice call" prop:disabled=closed on:click=move |_| voice::call_dm(id, false)><Icon name="phone"/></button>
+                    <button class="icon-btn" title="Start video call" prop:disabled=closed on:click=move |_| voice::call_dm(id, true)><Icon name="video"/></button>
                 }
             })}
             {show_chat.map(|sc| view! {
@@ -318,7 +315,7 @@ fn ChannelHeader(channel: Id, show_chat: Option<RwSignal<bool>>) -> impl IntoVie
                             <div class="ac-head">{head(key)}</div>
                             {sugg.get().into_iter().enumerate().map(|(i, (chip, user, detail))| view! {
                                 <div class="ac-item" on:mousedown=move |e| { e.prevent_default(); take(chip.clone()); }>
-                                    {user.map(|u| view! { <Avatar user=u size=24/> })}
+                                    {user.map(|u| view! { <Avatar user=u size=24 space=c().and_then(|c| c.space_id)/> })}
                                     <b class="ac-label">{chip.label.clone()}</b>
                                     <span class="ac-detail">{detail}</span>
                                     {(i == 0).then(|| view! { <kbd>"Tab"</kbd> })}

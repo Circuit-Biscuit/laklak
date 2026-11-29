@@ -396,12 +396,18 @@ pub fn apply_devices() {
     });
 }
 
-/// Start a call in a DM: join it and ring the others.
-pub fn call_dm(channel: Id) {
+/// Start a call in a DM: ring the others and join it; `video` turns the camera on once the call is up.
+pub fn call_dm(channel: Id, video: bool) {
     spawn_local(async move {
         match api::act("POST", &format!("/api/channels/{channel}/ring")).await {
             Err(e) if e.code.as_deref() == Some("call_closed") => store().error(e),
-            _ => join(channel),
+            _ => {
+                join(channel);
+                if video {
+                    let up = move || store().call.with_untracked(|c| c.channel == Some(channel) && !c.video);
+                    set_timeout(move || if up() { toggle_camera() }, std::time::Duration::from_millis(1500));
+                }
+            }
         }
     });
 }

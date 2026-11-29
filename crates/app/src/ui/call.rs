@@ -194,7 +194,7 @@ fn TileView(t: Tile, big: bool) -> impl IntoView {
                 <video node_ref=video autoplay=true playsinline=true prop:muted=true class:hidden=move || !live.get()></video>
             })}
             <Show when=move || !has_video || !live.get()>
-                <div class="tile-avatar"><Avatar user=user size=if big { 120 } else { 72 }/></div>
+                <div class="tile-avatar"><Avatar user=user size=if big { 120 } else { 72 } space=s.nav.get_untracked().space/></div>
             </Show>
             <div class="tile-name">
                 {t.muted.then(|| view! { <Icon name="mic-off" size=14/> })}

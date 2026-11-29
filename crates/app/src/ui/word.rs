@@ -225,7 +225,7 @@ pub fn WordGame(space: Option<Id>) -> impl IntoView {
                         let cls = match p.status { Status::Won => "won", Status::Lost => "lost", Status::Playing => "playing" };
                         view! {
                             <span class=format!("word-player {cls}") title=move || s.name(p.user_id, space)>
-                                <Avatar user=p.user_id size=24/><span>{label}</span>
+                                <Avatar user=p.user_id size=24 space=space/><span>{label}</span>
                             </span>
                         }
                     }).collect_view()}
@@ -380,7 +380,7 @@ fn WordStandings(data: RwSignal<Option<Overview>>, period: RwSignal<&'static str
                     view! {
                         <div class="word-standing">
                             <span class="word-rank">{if medal.is_empty() { (i + 1).to_string() } else { medal.to_string() }}</span>
-                            <Avatar user=e.user_id size=28/>
+                            <Avatar user=e.user_id size=28 space=space/>
                             <span class="grow ellipsis">{s.name(e.user_id, space)}</span>
                             <span class="muted small">{format!("{}/{} won", e.won, e.played)}</span>
                             <b class="word-points">{e.points}</b>

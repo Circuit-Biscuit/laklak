@@ -1235,7 +1235,7 @@ fn SpaceMembers(space: Id) -> impl IntoView {
                     let u = m.user_id;
                     view! {
                         <div class="member-line" on:contextmenu=move |e| s.open_menu(&e, super::menu::user_menu(u, Some(space)))>
-                            <Avatar user=u size=32 status=true/>
+                            <Avatar user=u size=32 status=true space=Some(space)/>
                             <div class="grow">
                                 <div>{move || s.name(u, Some(space))}</div>
                                 <div class="muted small">{move || s.user(u).map(|x| x.username).unwrap_or_default()}{format!(" · joined {}", util::day_label(m.joined_at))}</div>
@@ -1597,7 +1597,7 @@ fn RoleEditor(space: Id, role: Option<Id>, editing: RwSignal<Option<Option<Id>>>
                     </div>
                     {move || holders().into_iter().map(|u| view! {
                         <div class="member-line">
-                            <Avatar user=u size=32/>
+                            <Avatar user=u size=32 space=Some(space)/>
                             <div class="grow">{move || s.name(u, Some(space))}</div>
                             <button class="icon-btn" title="Remove from role" on:click=move |_| set_member(u, false)><Icon name="x" size=16/></button>
                         </div>

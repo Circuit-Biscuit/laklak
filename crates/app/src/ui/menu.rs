@@ -116,7 +116,7 @@ pub fn channel_menu(id: Id) -> Vec<Option<MenuItem>> {
     if c.kind.is_dm() {
         v.push(Some(MenuItem::new("Start Call", move || {
             crate::store::open_channel(id);
-            voice::call_dm(id);
+            voice::call_dm(id, false);
         })));
     }
     if let Some(sp) = c.space_id.filter(|&sp| s.can(Some(sp), perm::CREATE_INVITES)) {
@@ -180,7 +180,7 @@ pub fn user_menu(user: Id, space: Option<Id>) -> Vec<Option<MenuItem>> {
             match existing {
                 Some(c) => {
                     crate::store::open_channel(c);
-                    voice::call_dm(c);
+                    voice::call_dm(c, false);
                 }
                 None => {
                     crate::store::open_dm(user);

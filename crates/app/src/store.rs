@@ -944,6 +944,10 @@ pub fn first_text_channel(chans: &[Channel]) -> Option<Id> {
 pub fn open_channel(channel: Id) {
     let s = store();
     let Some(c) = s.channel(channel) else { return };
+    // Unlock a refused DM's composer; the next send asks the server again.
+    s.dm_closed.update(|m| {
+        m.remove(&channel);
+    });
     // A thread opens in the side panel next to its channel.
     if c.kind == ChannelKind::Thread {
         if let Some(parent) = c.parent_id {
