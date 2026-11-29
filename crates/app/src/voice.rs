@@ -355,8 +355,9 @@ pub fn share_screen(on: bool) {
             Ok(v) => {
                 let sharing = v.as_bool().unwrap_or(false);
                 s.call.update(|c| {
+                    let was = c.screen;
                     c.screen = sharing;
-                    if sharing {
+                    if sharing && !was {
                         c.focus = Some(format!("{}:screen", s.me_id()));
                     }
                 });

@@ -160,7 +160,9 @@ mod tests {
         assert_eq!(r[0].version, env!("CARGO_PKG_VERSION"), "the top released section is this version");
         assert!(r.iter().all(|x| !x.sections.is_empty() && x.sections.iter().all(|s| !s.entries.is_empty())));
         assert!(r.iter().flat_map(|x| &x.sections).all(|s| !s.heading.starts_with("For people who")));
-        assert!(r.iter().flat_map(|x| &x.sections).flat_map(|s| &s.entries).all(|e| !lead(e).is_empty()));
+        let bad: Vec<_> = r.iter().flat_map(|x| &x.sections).flat_map(|s| &s.entries).map(|e| lead(e))
+            .filter(|l| l.is_empty() || l.contains(['*', '`']) || l.ends_with("e.g")).collect();
+        assert!(bad.is_empty(), "summaries must be plain text: {bad:#?}");
         let v0133 = r.iter().find(|x| x.version == "0.13.3").unwrap();
         assert_eq!(v0133.sections.iter().map(|s| (s.heading.as_str(), s.entries.iter().map(|e| lead(e)).collect::<Vec<_>>())).collect::<Vec<_>>(),
             [("Added", vec!["Device presets", "Switch from the voice card", "Switch without looking"]), ("Changed", vec!["Jost for all text"])]);
