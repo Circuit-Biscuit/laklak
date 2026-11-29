@@ -348,10 +348,12 @@ pub fn Avatar(
     #[prop(optional)] size: Option<u32>,
     #[prop(optional)] status: bool,
     #[prop(optional)] ring: bool,
+    /// Show their picture in this space, if they set one.
+    #[prop(default = None)] space: Option<Id>,
 ) -> impl IntoView {
     let s = store();
     let size = size.unwrap_or(40);
-    let pic = move || s.user(user).and_then(|u| u.avatar).map(|a| api::url(&a));
+    let pic = move || s.avatar(user, space).map(|a| api::url(&a));
     let name = move || s.user(user).map(|u| u.display_name).unwrap_or_default();
     let speaking = move || ring && s.call.with(|c| c.speaking.contains(&user));
     view! {

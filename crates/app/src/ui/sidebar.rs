@@ -350,7 +350,7 @@ pub fn VoiceMembers(channel: Id) -> impl IntoView {
                     view! {
                         <div class="voice-member" on:click=move |e| s.open_profile(&e, u)
                             on:contextmenu=move |e| s.open_menu(&e, menu::user_menu(u, s.nav.get_untracked().space))>
-                            <Avatar user=u size=24 ring=true/>
+                            <Avatar user=u size=24 ring=true space=s.nav.get_untracked().space/>
                             <span class="ellipsis" class:speaking=move || s.call.with(|c| c.speaking.contains(&u))>{move || s.name(u, s.nav.get().space)}</span>
                             // Click to watch: the badge turns into "WATCH" under the pointer.
                             {v.screen.then(|| view! {
