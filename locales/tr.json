@@ -1581,7 +1581,12 @@
     "watch_list_invalid": "Bu izleme listesi geçerli değil.",
     "word_length": "Beş harf olsun.",
     "word_unknown": "Kelime listesinde yok.",
-    "wrong_credentials": "Kullanıcı adı ya da şifre yanlış."
+    "wrong_credentials": "Kullanıcı adı ya da şifre yanlış.",
+    "sound_not_found": "Ses bulunamadı.",
+    "sound_too_long": "Sesler en fazla 5 saniye olabilir.",
+    "sound_too_big": "Sesler en fazla 1 MB olabilir.",
+    "sound_bad_type": "Sesler MP3, OGG ya da WAV dosyası olmalı.",
+    "sounds_full": "Bir alanda en fazla {{ max }} ses olabilir."
   },
   "glue": {
     "join_failed": "Aramaya katılınamadı.",
@@ -1596,7 +1601,8 @@
     "nickname": "Takma ad",
     "display_name": "Görünen ad",
     "custom_status": "Özel durum",
-    "status": "Durum"
+    "status": "Durum",
+    "sound_name": "Ses adı"
   },
   "perm": {
     "administrator": "Yönetici",

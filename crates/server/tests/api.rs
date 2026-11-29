@@ -1868,3 +1868,89 @@ async fn fold_migration_upgrades_existing_messages() {
     assert_eq!(find("\"kirmizi\"*").await, [1]);
     assert_eq!(find("\"english\"*").await, [2]);
 }
+
+/// Uploads some bytes without a channel and returns its upload id.
+async fn upload_bytes(app: &Router, token: &str, bytes: &'static [u8], ct: &str) -> Id {
+    let req = Request::post("/api/uploads")
+        .header("authorization", format!("Bearer {token}"))
+        .header("content-type", ct)
+        .header("x-filename", "clip.wav")
+        .body(Body::from(bytes))
+        .unwrap();
+    let res = app.clone().oneshot(req).await.unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let att: Value = serde_json::from_slice(&axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap()).unwrap();
+    att["id"].as_i64().unwrap()
+}
+
+const WAV: &[u8] = b"RIFF\x24\0\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x80\x3e\0\0\x80\x3e\0\0\x01\0\x08\0data\0\0\0\0";
+
+#[tokio::test]
+async fn sounds_in_space_settings() {
+    let t = two_members().await;
+    let (_, sp) = call(&t.app, "POST", "/api/spaces", Some(&t.owner), Some(json!({"name": "Fresh"}))).await;
+    let starters: Vec<&str> = sp["sounds"].as_array().unwrap().iter().map(|s| s["starter"].as_str().unwrap()).collect();
+    assert_eq!(starters, laklak_proto::STARTER_SOUNDS, "a new space gets the starters");
+    assert_eq!(sp["sounds"][0]["name"], json!(""));
+    let url = sp["sounds"][0]["url"].as_str().unwrap();
+    let res = t.app.clone().oneshot(Request::get(url).body(Body::empty()).unwrap()).await.unwrap();
+    assert_eq!((res.status(), res.headers()["content-type"].to_str().unwrap()), (StatusCode::OK, "audio/wav"));
+
+    let path = format!("/api/spaces/{}/sounds", t.sid);
+    let wav = upload_bytes(&t.app, &t.owner, WAV, "audio/wav").await;
+    let body = |up: Id, ms: u32| json!({"upload_id": up, "name": "Bruh", "duration_ms": ms});
+    assert_eq!(call(&t.app, "POST", &path, Some(&t.bob), Some(body(wav, 1000))).await.0, StatusCode::FORBIDDEN, "no Manage sounds");
+    let png = upload_png(&t.app, &t.owner).await;
+    let (s, e) = call(&t.app, "POST", &path, Some(&t.owner), Some(body(png, 1000))).await;
+    assert_eq!((s, e["code"].as_str()), (StatusCode::BAD_REQUEST, Some("sound_bad_type")));
+    let (s, e) = call(&t.app, "POST", &path, Some(&t.owner), Some(body(wav, 6000))).await;
+    assert_eq!((s, e["code"].as_str()), (StatusCode::BAD_REQUEST, Some("sound_too_long")));
+    let (s, snd) = call(&t.app, "POST", &path, Some(&t.owner), Some(body(wav, 1000))).await;
+    assert_eq!(s, StatusCode::OK, "{snd}");
+    let id = snd["id"].as_i64().unwrap();
+    assert_eq!((snd["volume"].as_u64(), snd["added_by"].as_i64().is_some()), (Some(100), true));
+    let (s, e) = call(&t.app, "POST", &path, Some(&t.owner), Some(body(wav, 1000))).await;
+    assert_eq!((s, e["code"].as_str()), (StatusCode::BAD_REQUEST, Some("upload_unknown")), "an upload makes one sound");
+
+    let one = format!("{path}/{id}");
+    assert_eq!(call(&t.app, "PATCH", &one, Some(&t.owner), Some(json!({"volume": 150, "name": "Tamam mı?"}))).await.0, StatusCode::NO_CONTENT);
+    let (vol, name): (i64, String) = sqlx::query_as("SELECT volume, name FROM sounds WHERE id = ?").bind(id).fetch_one(&t.st.db).await.unwrap();
+    assert_eq!((vol, name.as_str()), (100, "Tamam mı?"), "level capped at 100%");
+
+    // 24 per space: 6 starters + 1 + 17 more rows = full.
+    for i in 0..17 {
+        sqlx::query("INSERT INTO sounds (space_id, starter, created_at) VALUES (?, 'applause', ?)").bind(t.sid).bind(i).execute(&t.st.db).await.unwrap();
+    }
+    let wav2 = upload_bytes(&t.app, &t.owner, WAV, "audio/wav").await;
+    let (s, e) = call(&t.app, "POST", &path, Some(&t.owner), Some(body(wav2, 1000))).await;
+    assert_eq!((s, e["code"].as_str()), (StatusCode::CONFLICT, Some("sounds_full")));
+
+    assert_eq!(call(&t.app, "DELETE", &one, Some(&t.owner), None).await.0, StatusCode::NO_CONTENT);
+    let used: i64 = sqlx::query_scalar("SELECT used FROM uploads WHERE id = ?").bind(wav).fetch_one(&t.st.db).await.unwrap();
+    assert_eq!(used, 0, "the file goes to the upload GC");
+    assert_eq!(call(&t.app, "DELETE", &one, Some(&t.owner), None).await.0, StatusCode::NOT_FOUND);
+    let _ = std::fs::remove_dir_all(&t.data);
+}
+
+/// Spaces from before 0.15 get the starters and Use soundboard for @everyone.
+#[tokio::test]
+async fn soundboard_migration_seeds_existing_spaces() {
+    use sqlx::{sqlite::{SqliteConnectOptions, SqlitePoolOptions}, Executor};
+    let opts = SqliteConnectOptions::new().filename(":memory:").foreign_keys(false);
+    let db = SqlitePoolOptions::new().max_connections(1).connect_with(opts).await.unwrap();
+    let m = sqlx::migrate!("../server/migrations");
+    let apply = |lo: i64, hi: i64| {
+        let db = db.clone();
+        let sqls: Vec<_> = m.iter().filter(|x| x.version > lo && x.version <= hi).map(|x| x.sql.clone()).collect();
+        async move { for s in sqls { db.execute(sqlx::raw_sql(s)).await.unwrap(); } }
+    };
+    apply(0, 16).await;
+    let old = (perm::EVERYONE_DEFAULT & !perm::USE_SOUNDBOARD) as i64;
+    sqlx::query("INSERT INTO spaces (id, name, owner_id, created_at, everyone_permissions) VALUES (7, 'old', 1, 0, ?)").bind(old).execute(&db).await.unwrap();
+    apply(16, 17).await;
+    let starters: Vec<String> = sqlx::query_scalar("SELECT starter FROM sounds WHERE space_id = 7 ORDER BY id").fetch_all(&db).await.unwrap();
+    assert_eq!(starters, laklak_proto::STARTER_SOUNDS);
+    let everyone: i64 = sqlx::query_scalar("SELECT everyone_permissions FROM spaces WHERE id = 7").fetch_one(&db).await.unwrap();
+    assert_ne!(everyone as u64 & perm::USE_SOUNDBOARD, 0);
+    assert_eq!(everyone as u64, perm::EVERYONE_DEFAULT, "nothing else changes");
+}

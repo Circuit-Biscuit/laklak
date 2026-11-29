@@ -12,6 +12,7 @@ mod messages;
 mod moderation;
 mod nextcloud;
 mod sfu;
+mod sounds;
 mod spaces;
 mod totp;
 mod voice;
@@ -515,6 +516,9 @@ pub async fn build(cfg: Config) -> anyhow::Result<(Router, St)> {
             "/api/spaces/{id}/bans/{user_id}",
             put(spaces::ban).delete(spaces::unban),
         )
+        .route("/api/spaces/{id}/sounds", post(sounds::create))
+        .route("/api/spaces/{id}/sounds/{sound_id}", patch(sounds::update).delete(sounds::remove))
+        .route("/api/sounds/starter/{key}", get(sounds::starter))
         .route("/api/spaces/{id}/channels", post(spaces::create_channel))
         .route(
             "/api/channels/{id}",

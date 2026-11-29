@@ -4,6 +4,14 @@
      that phrase). Text for server operators goes under "### For people who run or build Laklak"; the app hides
      sections whose heading starts with "For people who". -->
 
+## Unreleased
+
+### For people who run or build Laklak
+
+- **Soundboard storage.** Migration 0017 adds the `sounds` table, gives every existing Space the six Laklak starter
+  sounds and turns on the new Use soundboard permission for @everyone. The starter clips are built into the server;
+  uploaded sounds are ordinary files in the data folder and go with the usual clean-up when a sound is deleted.
+
 ## [0.14.0] — 2026-11-29
 
 ### New

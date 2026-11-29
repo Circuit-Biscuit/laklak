@@ -5,6 +5,14 @@
      uygulama başlığı "Laklak'ı kuranlar" ile başlayan bölümleri gizler. Sürüm başlıkları ve bölüm sırası
      CHANGELOG.md ile aynı kalır. Yayın yaparken `## Unreleased` başlığını üç dosyada da değiştir. -->
 
+## Unreleased
+
+### Laklak'ı kuranlar ve geliştirenler için
+
+- **Ses tahtası depolaması.** 0017 geçişi `sounds` tablosunu ekler, mevcut her alana altı Laklak başlangıç sesini
+  verir ve @everyone için yeni Ses tahtasını kullan iznini açar. Başlangıç klipleri sunucunun içinde gelir; yüklenen
+  sesler veri klasöründe sıradan dosyalardır ve bir ses silinince olağan temizlikle gider.
+
 ## [0.14.0] — 2026-11-29
 
 ### Yeni

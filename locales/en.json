@@ -1581,7 +1581,12 @@
     "watch_list_invalid": "That watch list isn't valid.",
     "word_length": "Five letters, please.",
     "word_unknown": "Not in the word list.",
-    "wrong_credentials": "Wrong username or password."
+    "wrong_credentials": "Wrong username or password.",
+    "sound_not_found": "Sound not found.",
+    "sound_too_long": "Sounds can be at most 5 seconds long.",
+    "sound_too_big": "Sounds can be at most 1 MB.",
+    "sound_bad_type": "Sounds must be MP3, OGG or WAV files.",
+    "sounds_full": "A Space can have at most {{ max }} sounds."
   },
   "glue": {
     "join_failed": "Could not join the call.",
@@ -1596,7 +1601,8 @@
     "nickname": "Nickname",
     "display_name": "Display name",
     "custom_status": "Custom status",
-    "status": "Status"
+    "status": "Status",
+    "sound_name": "Sound name"
   },
   "perm": {
     "administrator": "Administrator",

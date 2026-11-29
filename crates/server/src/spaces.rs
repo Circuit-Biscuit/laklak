@@ -16,7 +16,7 @@ use crate::auth::{Auth, clean, own_image_upload, release_upload};
 use crate::{R, St, bad, conflict, db, forbidden, messages, not_found, now_ms, voice};
 
 /// Your permissions and rank in `space`, or 403 unless you have every permission in `need`.
-async fn require(st: &St, space: Id, user: Id, need: u64) -> R<(u64, i64)> {
+pub(crate) async fn require(st: &St, space: Id, user: Id, need: u64) -> R<(u64, i64)> {
     let (p, rank) = db::my_perms(&st.db, space, user).await?;
     if p & need != need {
         let (flag, name, ..) = perm::LIST.iter().find(|(f, ..)| need & f != 0 && p & f == 0).unwrap_or(&perm::LIST[0]);
@@ -151,6 +151,7 @@ pub async fn create_space(
             .execute(&mut *tx)
             .await?;
     }
+    crate::sounds::add_starters(&mut tx, sid, || st.id()).await?;
     tx.commit().await?;
     let space = db::space_with_users(&st.db, sid, me).await?;
     st.hub.send(&[me], &Event::SpaceCreate(space.clone()));
@@ -309,6 +310,10 @@ pub async fn delete_space(State(st): State<St>, auth: Auth, Path(id): Path<Id>) 
         .await?;
     release_upload(&st, icon).await?;
     sqlx::query("UPDATE uploads SET used = 0, created_at = 0 WHERE id IN (SELECT avatar_id FROM members WHERE space_id = ?)")
+        .bind(id)
+        .execute(&st.db)
+        .await?;
+    sqlx::query("UPDATE uploads SET used = 0, created_at = 0 WHERE id IN (SELECT upload_id FROM sounds WHERE space_id = ?)")
         .bind(id)
         .execute(&st.db)
         .await?;

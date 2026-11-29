@@ -1581,7 +1581,12 @@
     "watch_list_invalid": "Diese Zuschauerliste ist ungültig.",
     "word_length": "Fünf Buchstaben bitte.",
     "word_unknown": "Steht nicht in der Wortliste.",
-    "wrong_credentials": "Nutzername oder Passwort falsch."
+    "wrong_credentials": "Nutzername oder Passwort falsch.",
+    "sound_not_found": "Sound nicht gefunden.",
+    "sound_too_long": "Sounds dürfen höchstens 5 Sekunden lang sein.",
+    "sound_too_big": "Sounds dürfen höchstens 1 MB groß sein.",
+    "sound_bad_type": "Sounds müssen MP3-, OGG- oder WAV-Dateien sein.",
+    "sounds_full": "Ein Space kann höchstens {{ max }} Sounds haben."
   },
   "glue": {
     "join_failed": "Dem Anruf konnte nicht beigetreten werden.",
@@ -1596,7 +1601,8 @@
     "nickname": "Spitzname",
     "display_name": "Anzeigename",
     "custom_status": "Eigener Status",
-    "status": "Status"
+    "status": "Status",
+    "sound_name": "Soundname"
   },
   "perm": {
     "administrator": "Administrator",

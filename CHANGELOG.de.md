@@ -6,6 +6,15 @@
      und Abschnittsreihenfolge bleiben wie in CHANGELOG.md. Beim Release `## Unreleased` in allen drei Dateien
      umbenennen. -->
 
+## Unreleased
+
+### Für alle, die Laklak betreiben oder bauen
+
+- **Soundboard-Speicher.** Migration 0017 legt die Tabelle `sounds` an, gibt jedem bestehenden Space die sechs
+  Laklak-Startsounds und schaltet die neue Berechtigung Soundboard benutzen für @everyone ein. Die Startclips sind in
+  den Server eingebaut; hochgeladene Sounds sind normale Dateien im Datenordner und verschwinden mit der üblichen
+  Aufräumung, wenn ein Sound gelöscht wird.
+
 ## [0.14.0] — 2026-11-29
 
 ### Neu
