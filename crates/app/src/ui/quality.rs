@@ -8,6 +8,7 @@ use leptos::task::spawn_local;
 use laklak_proto::Id;
 
 use super::icons::Icon;
+use crate::i18n::{t, text, use_i18n};
 use crate::store::store;
 use crate::voice::{self, Quality};
 use crate::{api, util};
@@ -50,7 +51,7 @@ pub fn TileBadge(user: Id) -> impl IntoView {
     move || {
         bad().map(|q| {
             view! {
-                <span class=format!("tile-bad {}", class(Some(q))) title=move || format!("{}'s connection is unstable", s.name(user, s.nav.get().space))>
+                <span class=format!("tile-bad {}", class(Some(q))) title=move || text("quality.unstable", &[("name", &s.name(user, s.nav.get().space))])>
                     <Icon name="signal" size=14/>
                 </span>
             }
@@ -61,6 +62,7 @@ pub fn TileBadge(user: Id) -> impl IntoView {
 #[component]
 pub fn QualityPopover(style: String, open: RwSignal<Option<String>>) -> impl IntoView {
     let s = store();
+    let i18n = use_i18n();
     let close = move || open.set(None);
     // What you send: refreshed with the connection while the popover is open.
     let stats = RwSignal::new((None::<voice::Stats>, None::<voice::Stats>));
@@ -79,16 +81,16 @@ pub fn QualityPopover(style: String, open: RwSignal<Option<String>>) -> impl Int
     let send = move || {
         let c = voice::conn().get().unwrap_or_default();
         let (cam, screen) = stats.get();
-        let mut parts = vec![format!("voice {} kbps", c.voice_kbps)];
-        if let Some((what, st)) = screen.map(|s| ("screen", s)).or(cam.map(|s| ("camera", s))) {
-            parts.push(format!("{what} {}p {} fps", st.height, st.fps));
+        let mut parts = vec![text("quality.voice_rate", &[("kbps", &c.voice_kbps.to_string())])];
+        if let Some((what, st)) = screen.map(|s| ("quality.screen", s)).or(cam.map(|s| ("quality.camera", s))) {
+            parts.push(text("quality.video_rate", &[("what", &text(what, &[])), ("height", &st.height.to_string()), ("fps", &st.fps.to_string())]));
         }
         parts.push(rate(c.send_kbps));
         parts.join(" · ")
     };
     let recv = move || {
         let c = voice::conn().get().unwrap_or_default();
-        format!("{} streams · {}", c.recv_streams, rate(c.recv_kbps))
+        crate::util::plural(crate::i18n::current(), "quality.streams", c.recv_streams as usize, &[("rate", &rate(c.recv_kbps))])
     };
     let ping = move || format!("{:.0} ms", voice::conn().get().unwrap_or_default().rtt_ms);
     let loss = move || format!("{:.1}%", voice::conn().get().unwrap_or_default().loss_pct);
@@ -97,40 +99,43 @@ pub fn QualityPopover(style: String, open: RwSignal<Option<String>>) -> impl Int
         let c = voice::conn().get().unwrap_or_default();
         class(Some(if loss { voice::quality(0.0, c.loss_pct) } else { voice::quality(c.rtt_ms, 0.0) }))
     };
-    let state = move || match own() {
-        Some(Quality::Poor) => "Poor",
-        Some(Quality::Fair) => "Fair",
-        _ => "Good",
+    let state_key = move || match own() {
+        Some(Quality::Poor) => "quality.poor",
+        Some(Quality::Fair) => "quality.fair",
+        _ => "quality.good",
     };
+    let state = move || text(state_key(), &[]);
     let limit = move || stats.with(|(_, sc)| sc.as_ref().map(|s| s.limit.clone())).unwrap_or_default();
     let copy = move |_| {
         let ua = util::window().navigator().user_agent().unwrap_or_default();
+        // The copied report is for bug reports, so it stays English whatever the interface language is.
+        let en = laklak_proto::i18n::text("en", state_key(), &[]).unwrap_or_default();
         util::copy_text(&format!(
-            "Connection: {}\nPing {}\nPacket loss {}\nJitter {}\nServer {}\nYou send: {}\nYou receive: {}\nLaklak {}\n{ua}",
-            state(), ping(), loss(), jitter(), host(), send(), recv(), env!("CARGO_PKG_VERSION"),
+            "Connection: {en}\nPing {}\nPacket loss {}\nJitter {}\nServer {}\nYou send: {}\nYou receive: {}\nLaklak {}\n{ua}",
+            ping(), loss(), jitter(), host(), send(), recv(), env!("CARGO_PKG_VERSION"),
         ));
-        s.toast("Copied", false);
+        s.toast(text("quality.copied", &[]), false);
     };
     view! {
         <div class="pm-backdrop" on:click=move |_| close() on:contextmenu=move |e| { e.prevent_default(); close(); }></div>
         <div class="preset-menu q-pop" style=style>
-            <div class="pm-head">"Connection"</div>
+            <div class="pm-head">{t!(i18n, quality.connection)}</div>
             <div class=move || format!("q-state {}", class(own()))><Icon name="signal" size=14/>{state}</div>
-            <div class="q-row"><span>"Ping"</span><b class=move || cls(false)>{ping}</b></div>
-            <div class="q-row"><span>"Packet loss"</span><b class=move || cls(true)>{loss}</b></div>
-            <div class="q-row"><span>"Jitter"</span><b>{jitter}</b></div>
-            <div class="q-row"><span>"Server"</span><b class="ellipsis">{host}</b></div>
-            <div class="q-row"><span>"You send"</span><b>{send}</b></div>
-            <div class="q-row"><span>"You receive"</span><b>{recv}</b></div>
+            <div class="q-row"><span>{t!(i18n, quality.ping)}</span><b class=move || cls(false)>{ping}</b></div>
+            <div class="q-row"><span>{t!(i18n, quality.loss)}</span><b class=move || cls(true)>{loss}</b></div>
+            <div class="q-row"><span>{t!(i18n, quality.jitter)}</span><b>{jitter}</b></div>
+            <div class="q-row"><span>{t!(i18n, quality.server)}</span><b class="ellipsis">{host}</b></div>
+            <div class="q-row"><span>{t!(i18n, quality.you_send)}</span><b>{send}</b></div>
+            <div class="q-row"><span>{t!(i18n, quality.you_receive)}</span><b>{recv}</b></div>
             {move || match limit().as_str() {
                 "bandwidth" => Some(view! {
-                    <div class="q-limit">"Your screen share is limited by your upload"<br/>"Try closing other downloads."</div>
+                    <div class="q-limit">{t!(i18n, quality.limit_bandwidth)}<br/>{t!(i18n, quality.limit_bandwidth_tip)}</div>
                 }.into_any()),
-                "cpu" => Some(view! { <div class="q-limit">"Your computer is busy"</div> }.into_any()),
+                "cpu" => Some(view! { <div class="q-limit">{t!(i18n, quality.limit_cpu)}</div> }.into_any()),
                 _ => None,
             }}
             <div class="pm-sep"></div>
-            <button class="pm-link" on:click=copy>"Copy details for bug reports"</button>
+            <button class="pm-link" on:click=copy>{t!(i18n, quality.copy)}</button>
         </div>
     }
 }

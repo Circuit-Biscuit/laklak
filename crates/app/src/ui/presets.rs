@@ -7,7 +7,7 @@ use leptos::prelude::*;
 
 use super::icons::Icon;
 use crate::presets::{self, DevicePreset};
-use crate::i18n::fold;
+use crate::i18n::{self, fold, t, text, upper, use_i18n};
 use crate::store::store;
 use crate::{desktop, voice};
 
@@ -53,6 +53,7 @@ fn current_devices() -> String {
 #[component]
 pub fn PresetChip() -> impl IntoView {
     let s = store();
+    let i18n = use_i18n();
     let open = RwSignal::new(None::<(f64, f64, f64)>);
     let has = move || s.prefs.with(|v| !v.presets.is_empty());
     let current = Memo::new(move |_| s.prefs.with(|v| v.preset));
@@ -71,8 +72,8 @@ pub fn PresetChip() -> impl IntoView {
     let hint = move || {
         let next = s.prefs.with(|v| v.keybinds.iter().find(|b| b.action == "next_preset" && !b.keys.is_empty()).map(|b| desktop::combo_label(&b.keys)));
         match next {
-            Some(k) => format!("Device presets · next preset: {k}"),
-            None => "Device presets".into(),
+            Some(k) => text("presets.hint_next", &[("key", &k)]),
+            None => text("presets.hint", &[]),
         }
     };
     // The line slides in (and the chip rings in the preset's colour) when the preset changes, not on first show.
@@ -87,13 +88,13 @@ pub fn PresetChip() -> impl IntoView {
                 <span class="pc-line" class:swap=swap>
                     <Tile icon=p.icon.clone() color=p.color.clone() size=20/>
                     <b class="ellipsis">{move || presets::get(p.id).map(|p| p.name).unwrap_or_default()}</b>
-                    {move || edited().then(|| view! { <span class="pc-edited">"edited"</span> })}
+                    {move || edited().then(|| view! { <span class="pc-edited">{t!(i18n, presets.edited)}</span> })}
                     {move || {
                         let gone = missing();
                         if gone.is_empty() {
                             view! { <span class="pc-sub">{current_devices}</span> }.into_any()
                         } else {
-                            view! { <span class="pc-sub warn"><Icon name="warn" size=11/>" "{format!("{} gone", gone.join(", "))}</span> }.into_any()
+                            view! { <span class="pc-sub warn"><Icon name="warn" size=11/>" "{text("presets.gone", &[("names", &gone.join(", "))])}</span> }.into_any()
                         }
                     }}
                 </span>
@@ -102,7 +103,7 @@ pub fn PresetChip() -> impl IntoView {
             None => view! {
                 <span class="pc-line">
                     <span class="preset-tile none"><Icon name="headphones" size=12/></span>
-                    <b>"No preset"</b>
+                    <b>{t!(i18n, presets.none)}</b>
                     <span class="pc-sub">{current_devices}</span>
                 </span>
             }
@@ -121,10 +122,10 @@ pub fn PresetChip() -> impl IntoView {
                 }.into_any()
             } else {
                 view! {
-                    <button class="preset-chip empty" title="Save the devices you use now as a preset"
+                    <button class="preset-chip empty" title=move || text("presets.save_hint", &[])
                         on:click=move |_| { let id = presets::save_current(); manage(Some(id)); }>
                         <span class="preset-tile none dashed"><Icon name="plus" size=12/></span>
-                        <span class="pc-sub">"Save these devices as a preset"</span>
+                        <span class="pc-sub">{t!(i18n, presets.save_these)}</span>
                     </button>
                 }.into_any()
             }}
@@ -139,19 +140,19 @@ fn changes(p: &DevicePreset) -> Vec<String> {
     let mut out = vec![];
     let mut diff = |what: &str, kind: &str, was: &str, was_label: &str, now: &str| {
         if was != now {
-            out.push(format!("{what}: {} → {}", presets::label(kind, was, was_label), presets::label(kind, now, "")));
+            out.push(text("presets.change", &[("what", &text(what, &[])), ("was", &presets::label(kind, was, was_label)), ("now", &presets::label(kind, now, ""))]));
         }
     };
-    diff("Mic", "audioinput", &p.input, &p.input_label, &v.input);
-    diff("Output", "audiooutput", &p.output, &p.output_label, &v.output);
+    diff("presets.mic", "audioinput", &p.input, &p.input_label, &v.input);
+    diff("presets.output", "audiooutput", &p.output, &p.output_label, &v.output);
     if let Some(c) = &p.camera {
-        diff("Camera", "videoinput", c, &p.camera_label, &v.camera);
+        diff("presets.camera", "videoinput", c, &p.camera_label, &v.camera);
     }
     if p.ptt.is_some_and(|t| t != v.push_to_talk) {
-        out.push(if v.push_to_talk { "Push to talk on".into() } else { "Voice activity on".into() });
+        out.push(text(if v.push_to_talk { "presets.ptt_on" } else { "presets.vad_on" }, &[]));
     }
     if p.noise.as_deref().is_some_and(|n| n != voice::noise_mode(&v)) {
-        out.push(format!("Noise suppression: {}", voice::noise_mode(&v)));
+        out.push(text("presets.change_noise", &[("mode", &text(&format!("devices.noise_{}", voice::noise_mode(&v)), &[]))]));
     }
     out
 }
@@ -159,6 +160,7 @@ fn changes(p: &DevicePreset) -> Vec<String> {
 #[component]
 fn PresetMenu(x: f64, y: f64, w: f64, open: RwSignal<Option<(f64, f64, f64)>>) -> impl IntoView {
     let s = store();
+    let i18n = use_i18n();
     let q = RwSignal::new(String::new());
     let sel = RwSignal::new(0usize);
     let close = move || open.set(None);
@@ -212,15 +214,15 @@ fn PresetMenu(x: f64, y: f64, w: f64, open: RwSignal<Option<(f64, f64, f64)>>) -
                 let name = p.name.clone();
                 view! {
                     <div class="pm-edited">
-                        <div class="pm-edited-title"><b>{p.name.clone()}</b><span class="pc-edited">"edited"</span></div>
+                        <div class="pm-edited-title"><b>{p.name.clone()}</b><span class="pc-edited">{t!(i18n, presets.edited)}</span></div>
                         {changes(&p).into_iter().map(|c| view! { <div class="muted small">{c}</div> }).collect_view()}
                         <div class="pm-edited-btns">
                             <button class="btn small primary" on:click=move |_| { close(); presets::update_active(); }>
-                                <Icon name="check" size=13/>{format!("Update {name}")}</button>
+                                <Icon name="check" size=13/>{text("presets.update", &[("name", &name)])}</button>
                             <button class="btn small" on:click=move |_| { close(); let id = presets::save_current(); manage(Some(id)); }>
-                                <Icon name="plus" size=13/>"Save as new"</button>
+                                <Icon name="plus" size=13/>{t!(i18n, presets.save_new)}</button>
                             <button class="btn small" on:click=move |_| { close(); presets::switch(p.id); }>
-                                <Icon name="undo" size=13/>"Revert"</button>
+                                <Icon name="undo" size=13/>{t!(i18n, presets.revert)}</button>
                         </div>
                     </div>
                     <div class="pm-sep"></div>
@@ -228,19 +230,19 @@ fn PresetMenu(x: f64, y: f64, w: f64, open: RwSignal<Option<(f64, f64, f64)>>) -
             })}
             {many.then(|| view! {
                 <div class="pm-filter"><Icon name="search" size=14/>
-                    <input node_ref=filter placeholder="Filter presets" prop:value=move || q.get()
+                    <input node_ref=filter placeholder=move || text("presets.filter", &[]) prop:value=move || q.get()
                         on:input=move |e| { q.set(event_target_value(&e)); sel.set(0); }/>
                 </div>
             })}
             <div class="pm-head">{move || {
                 let total = s.prefs.with(|v| v.presets.len());
-                if q.with(|q| q.is_empty()) { "Audio presets".to_string() } else { format!("{} of {total} presets", list().len()) }
+                if q.with(|q| q.is_empty()) { text("presets.head", &[]) } else { text("presets.head_filtered", &[("shown", &list().len().to_string()), ("total", &total.to_string())]) }
             }}</div>
             {move || list().into_iter().enumerate().map(|(i, p)| {
                 let id = p.id;
                 let active = s.prefs.with(|v| v.preset) == Some(id);
                 let gone = presets::missing(&p);
-                let sub = if gone.is_empty() { presets::summary(&p) } else { format!("{} missing", gone.join(", ")) };
+                let sub = if gone.is_empty() { presets::summary(&p) } else { text("presets.missing", &[("names", &gone.join(", "))]) };
                 let key = presets::keybind(id);
                 view! {
                     <div class="pm-item" class:active=active class:sel=move || sel.get() == i class:dis=!gone.is_empty()
@@ -251,7 +253,7 @@ fn PresetMenu(x: f64, y: f64, w: f64, open: RwSignal<Option<(f64, f64, f64)>>) -
                         {move || if active {
                             view! { <span class="pm-check"><Icon name="check" size=16/></span> }.into_any()
                         } else if sel.get() == i {
-                            view! { <button class="icon-btn pm-pen" title="Edit preset"
+                            view! { <button class="icon-btn pm-pen" title=move || text("presets.edit", &[])
                                 on:click=move |e| { e.stop_propagation(); close(); manage(Some(id)); }><Icon name="edit" size=14/></button> }.into_any()
                         } else {
                             key.clone().map(|k| view! { <span class="kbd">{k}</span> }).into_any()
@@ -261,8 +263,8 @@ fn PresetMenu(x: f64, y: f64, w: f64, open: RwSignal<Option<(f64, f64, f64)>>) -
             }).collect_view()}
             <div class="pm-sep"></div>
             <button class="pm-link" on:click=move |_| { close(); let id = presets::save_current(); manage(Some(id)); }>
-                <Icon name="plus" size=16/>"Save current setup…"</button>
-            <button class="pm-link" on:click=move |_| { close(); manage(None); }><Icon name="gear" size=16/>"Manage presets"</button>
+                <Icon name="plus" size=16/>{t!(i18n, presets.save_current_dots)}</button>
+            <button class="pm-link" on:click=move |_| { close(); manage(None); }><Icon name="gear" size=16/>{t!(i18n, presets.manage)}</button>
         </div>
     }
 }
@@ -272,16 +274,17 @@ fn PresetMenu(x: f64, y: f64, w: f64, open: RwSignal<Option<(f64, f64, f64)>>) -
 #[component]
 pub fn PresetsSection() -> impl IntoView {
     let s = store();
+    let i18n = use_i18n();
     let editing = RwSignal::new(EDIT.take());
     let dragging = RwSignal::new(None::<u32>);
     let ids = Memo::new(move |_| s.prefs.with(|v| v.presets.iter().map(|p| p.id).collect::<Vec<_>>()));
     view! {
         <div class="row gap presets-head">
-            <h3>"Presets"</h3>
+            <h3>{t!(i18n, presets.title)}</h3>
             <span class="spacer"></span>
-            <button class="btn small" on:click=move |_| editing.set(Some(presets::save_current()))><Icon name="plus" size=15/>"Save current setup"</button>
+            <button class="btn small" on:click=move |_| editing.set(Some(presets::save_current()))><Icon name="plus" size=15/>{t!(i18n, presets.save_current)}</button>
         </div>
-        <p class="muted small">"Devices you use together. Switch from your voice card, with a keybind, Ctrl+K, or here. A preset only changes what it holds: "<b>"Keep"</b>" leaves that setting as it is."</p>
+        <p class="muted small">{move || text("presets.intro", &[("keep", &text("presets.keep", &[]))])}</p>
         <div class="preset-list">
             {move || ids.get().into_iter().map(|id| if editing.get() == Some(id) {
                 view! { <PresetEditor id editing/> }.into_any()
@@ -289,11 +292,11 @@ pub fn PresetsSection() -> impl IntoView {
                 view! { <PresetRow id editing dragging/> }.into_any()
             }).collect_view()}
             {move || ids.with(|i| i.is_empty()).then(|| view! {
-                <p class="muted small preset-empty">"No presets yet. Pick your devices below, then save them as a preset."</p>
+                <p class="muted small preset-empty">{t!(i18n, presets.empty)}</p>
             })}
         </div>
         <label class="switch-row">
-            <div class="grow"><div class="switch-label">"Show presets in my voice card"</div></div>
+            <div class="grow"><div class="switch-label">{t!(i18n, presets.show_in_card)}</div></div>
             <input type="checkbox" class="switch" prop:checked=move || s.prefs.with(|v| v.preset_chip)
                 on:change=move |e| { let on = event_target_checked(&e); s.prefs.update(|v| v.preset_chip = on); s.save_prefs(); }/>
         </label>
@@ -303,6 +306,7 @@ pub fn PresetsSection() -> impl IntoView {
 #[component]
 fn PresetRow(id: u32, editing: RwSignal<Option<u32>>, dragging: RwSignal<Option<u32>>) -> impl IntoView {
     let s = store();
+    let i18n = use_i18n();
     let p = move || presets::get(id).unwrap_or_default();
     let active = move || s.prefs.with(|v| v.preset) == Some(id);
     let gone = move || presets::missing(&p());
@@ -325,14 +329,14 @@ fn PresetRow(id: u32, editing: RwSignal<Option<u32>>, dragging: RwSignal<Option<
                 if let Some(d) = dragging.get_untracked().filter(|&d| d != id) { presets::move_to(d, id); }
                 dragging.set(None);
             }>
-            <span class="preset-grip" title="Drag to reorder"><Icon name="grip" size=16/></span>
+            <span class="preset-grip" title=move || text("presets.drag", &[])><Icon name="grip" size=16/></span>
             {move || { let p = p(); view! { <Tile icon=p.icon color=p.color size=36/> } }}
             <div class="preset-text">
                 <div class="preset-name">
                     <b class="ellipsis">{move || p().name}</b>
-                    <Show when=active><span class="preset-badge">"IN USE"</span></Show>
+                    <Show when=active><span class="preset-badge">{move || upper(&text("presets.in_use", &[]), i18n::current())}</span></Show>
                     {move || { let g = gone(); (!g.is_empty()).then(|| view! {
-                        <span class="preset-gone"><Icon name="warn" size=12/>{format!("{} not connected", g.join(", "))}</span>
+                        <span class="preset-gone"><Icon name="warn" size=12/>{text("presets.not_connected", &[("names", &g.join(", "))])}</span>
                     }) }}
                 </div>
                 <div class="preset-devs">
@@ -340,15 +344,15 @@ fn PresetRow(id: u32, editing: RwSignal<Option<u32>>, dragging: RwSignal<Option<
                     {dev("audiooutput", "headphones", |p| (p.output.clone(), p.output_label.clone()))}
                     {move || match p().camera {
                         Some(c) => view! { <span><Icon name="video" size=13/>{presets::label("videoinput", &c, &p().camera_label)}</span> }.into_any(),
-                        None => view! { <span><Icon name="video" size=13/>"Camera unchanged"</span> }.into_any(),
+                        None => view! { <span><Icon name="video" size=13/>{t!(i18n, presets.cam_unchanged)}</span> }.into_any(),
                     }}
                 </div>
             </div>
             {move || presets::keybind(id).map(|k| view! { <span class="kbd">{k}</span> })}
             <Show when=move || !active()>
-                <button class="btn small" on:click=move |_| presets::switch(id)>"Use"</button>
+                <button class="btn small" on:click=move |_| presets::switch(id)>{t!(i18n, presets.use_it)}</button>
             </Show>
-            <button class="icon-btn" title="Edit preset" on:click=move |_| editing.set(Some(id))><Icon name="edit" size=16/></button>
+            <button class="icon-btn" title=move || text("presets.edit", &[]) on:click=move |_| editing.set(Some(id))><Icon name="edit" size=16/></button>
         </div>
     }
 }
@@ -358,17 +362,17 @@ fn options(kind: &'static str, current: String, saved: String, keep: bool) -> Ve
     let list: Vec<voice::Device> = presets::devices().with(|d| d.iter().filter(|d| d.kind == kind && !d.id.is_empty() && d.id != "default").cloned().collect());
     let mut out = vec![];
     if keep {
-        out.push(view! { <option value="__keep" selected=current == "__keep">"Leave as it is"</option> }.into_any());
+        out.push(view! { <option value="__keep" selected=current == "__keep">{move || text("presets.leave", &[])}</option> }.into_any());
     }
-    out.push(view! { <option value="" selected=current.is_empty()>"Default"</option> }.into_any());
+    out.push(view! { <option value="" selected=current.is_empty()>{move || text("devices.default", &[])}</option> }.into_any());
     let known = current.is_empty() || current == "__keep" || list.iter().any(|d| d.id == current);
     for d in list {
         let sel = d.id == current;
         out.push(view! { <option value=d.id.clone() selected=sel>{d.label.clone()}</option> }.into_any());
     }
     if !known {
-        let label = if saved.is_empty() { "Unknown device".to_string() } else { saved };
-        out.push(view! { <option value=current selected=true>{format!("{label} (not connected)")}</option> }.into_any());
+        let label = if saved.is_empty() { text("presets.unknown_device", &[]) } else { saved };
+        out.push(view! { <option value=current selected=true>{move || text("presets.option_gone", &[("label", &label)])}</option> }.into_any());
     }
     out
 }
@@ -376,6 +380,7 @@ fn options(kind: &'static str, current: String, saved: String, keep: bool) -> Ve
 #[component]
 fn PresetEditor(id: u32, editing: RwSignal<Option<u32>>) -> impl IntoView {
     let s = store();
+    let i18n = use_i18n();
     let p = move || presets::get(id).unwrap_or_default();
     let recording = RwSignal::new(false);
     let pick = move |kind: &'static str, v: String| {
@@ -389,7 +394,7 @@ fn PresetEditor(id: u32, editing: RwSignal<Option<u32>>) -> impl IntoView {
     };
     let delete = move |_| {
         let name = p().name;
-        s.confirm(&format!("Delete {name}?"), "The preset and its keybind go. Your devices stay as they are.", "Delete preset", move || {
+        s.confirm(&text("presets.delete_title", &[("name", &name)]), &text("presets.delete_body", &[]), &text("presets.delete_ok", &[]), move || {
             presets::delete(id);
         });
     };
@@ -397,29 +402,29 @@ fn PresetEditor(id: u32, editing: RwSignal<Option<u32>>) -> impl IntoView {
         <div class="preset-editor">
             <div class="pe-top">
                 {move || { let p = p(); view! { <Tile icon=p.icon color=p.color size=36/> } }}
-                <input class="pe-name" maxlength="32" aria-label="Preset name" prop:value=move || p().name
+                <input class="pe-name" maxlength="32" aria-label=move || text("presets.name_label", &[]) prop:value=move || p().name
                     on:change=move |e| { let v = event_target_value(&e).trim().to_string(); if !v.is_empty() { presets::edit(id, move |p| p.name = v) } }/>
                 <div class="pe-icons">
                     {presets::ICONS.into_iter().map(|ic| view! {
                         <button class:active=move || p().icon == ic style=move || if p().icon == ic { format!("background:{}", p().color) } else { String::new() }
-                            title="Icon" on:click=move |_| presets::edit(id, move |p| p.icon = ic.into())><Icon name=ic size=16/></button>
+                            title=move || text("presets.icon", &[]) on:click=move |_| presets::edit(id, move |p| p.icon = ic.into())><Icon name=ic size=16/></button>
                     }).collect_view()}
                 </div>
                 <div class="pe-colors">
                     {presets::COLORS.into_iter().map(|c| view! {
-                        <button class="pe-color" class:active=move || p().color == c style=format!("background:{c}") title="Colour"
+                        <button class="pe-color" class:active=move || p().color == c style=format!("background:{c}") title=move || text("presets.colour", &[])
                             on:click=move |_| presets::edit(id, move |p| p.color = c.into())></button>
                     }).collect_view()}
                 </div>
             </div>
             <div class="pe-devices">
-                <label>"Microphone"
+                <label>{t!(i18n, devices.microphone)}
                     <select on:change=move |e| pick("audioinput", event_target_value(&e))>{move || { let p = p(); options("audioinput", p.input, p.input_label, false) }}</select>
                 </label>
-                <label>"Output"
+                <label>{t!(i18n, devices.output)}
                     <select on:change=move |e| pick("audiooutput", event_target_value(&e))>{move || { let p = p(); options("audiooutput", p.output, p.output_label, false) }}</select>
                 </label>
-                <label>"Camera"
+                <label>{t!(i18n, devices.camera)}
                     <select on:change=move |e| pick("videoinput", event_target_value(&e))>
                         {move || { let p = p(); options("videoinput", p.camera.unwrap_or_else(|| "__keep".into()), p.camera_label, true) }}
                     </select>
@@ -427,25 +432,25 @@ fn PresetEditor(id: u32, editing: RwSignal<Option<u32>>) -> impl IntoView {
             </div>
             <div class="pe-opts">
                 <div>
-                    <div class="pe-label">"Input mode"</div>
+                    <div class="pe-label">{t!(i18n, presets.input_mode)}</div>
                     <div class="seg">
-                        {[(None, "Keep"), (Some(false), "Voice activity"), (Some(true), "Push to talk")].into_iter().map(|(v, l)| view! {
-                            <button class:active=move || p().ptt == v on:click=move |_| presets::edit(id, move |p| p.ptt = v)>{l}</button>
+                        {[(None, "presets.keep"), (Some(false), "presets.vad"), (Some(true), "presets.ptt")].into_iter().map(|(v, l)| view! {
+                            <button class:active=move || p().ptt == v on:click=move |_| presets::edit(id, move |p| p.ptt = v)>{move || text(l, &[])}</button>
                         }).collect_view()}
                     </div>
                 </div>
                 <div>
-                    <div class="pe-label">"Noise suppression"</div>
+                    <div class="pe-label">{t!(i18n, devices.noise)}</div>
                     <div class="seg">
-                        {[(None, "Keep"), (Some("off"), "Off"), (Some("standard"), "Standard"), (Some("strong"), "Strong")].into_iter().map(|(v, l)| view! {
-                            <button class:active=move || p().noise.as_deref() == v on:click=move |_| presets::edit(id, move |p| p.noise = v.map(String::from))>{l}</button>
+                        {[(None, "presets.keep"), (Some("off"), "devices.noise_off"), (Some("standard"), "devices.noise_standard"), (Some("strong"), "devices.noise_strong")].into_iter().map(|(v, l)| view! {
+                            <button class:active=move || p().noise.as_deref() == v on:click=move |_| presets::edit(id, move |p| p.noise = v.map(String::from))>{move || text(l, &[])}</button>
                         }).collect_view()}
                     </div>
                 </div>
                 <div>
-                    <div class="pe-label">"Keybind"</div>
+                    <div class="pe-label">{t!(i18n, presets.keybind)}</div>
                     <button class="btn keybind small" class:recording=move || recording.get()
-                        title="Click, then press the keys. Backspace clears it."
+                        title=move || text("presets.keybind_title", &[])
                         on:click=move |_| recording.set(true)
                         on:blur=move |_| if recording.try_get_untracked() == Some(true) { recording.set(false) }
                         on:keydown=move |e| {
@@ -458,12 +463,12 @@ fn PresetEditor(id: u32, editing: RwSignal<Option<u32>>) -> impl IntoView {
                                 _ => if let Some(c) = desktop::combo(&e) { recording.set(false); presets::set_keybind(id, c); },
                             }
                         }>
-                        {move || if recording.get() { "Press the keys…".to_string() } else { presets::keybind(id).unwrap_or_else(|| "Record keybind".into()) }}
+                        {move || if recording.get() { text("presets.press", &[]) } else { presets::keybind(id).unwrap_or_else(|| text("presets.record", &[])) }}
                     </button>
                 </div>
                 <span class="spacer"></span>
-                <button class="btn small danger-link" on:click=delete><Icon name="trash" size=15/>"Delete"</button>
-                <button class="btn small primary" on:click=move |_| editing.set(None)>"Done"</button>
+                <button class="btn small danger-link" on:click=delete><Icon name="trash" size=15/>{t!(i18n, presets.delete)}</button>
+                <button class="btn small primary" on:click=move |_| editing.set(None)>{t!(i18n, presets.done)}</button>
             </div>
         </div>
     }
