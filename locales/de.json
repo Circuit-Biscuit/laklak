@@ -353,6 +353,9 @@
     "sound": "Ton teilen",
     "no_sound": "Diese Freigabe wurde ohne Ton gestartet.",
     "again": "Erneut mit Ton teilen",
+    "sound_failed": "Der Ton deines Computers konnte nicht geteilt werden, deshalb ist das Teilen nicht gestartet. Windows verweigert das manchmal; teile vorerst ohne Ton.",
+    "without_sound": "Ohne Ton teilen",
+    "failed": "Das Teilen konnte nicht starten ({{ why }}).",
     "more": "Auflösung, Bildrate, Bitrate…",
     "stop": "Freigabe beenden"
   },

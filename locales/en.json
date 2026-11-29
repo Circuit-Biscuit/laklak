@@ -353,6 +353,9 @@
     "sound": "Share sound",
     "no_sound": "This share started without sound.",
     "again": "Share again with sound",
+    "sound_failed": "Your computer's sound couldn't be shared, so the share didn't start. Windows sometimes refuses it; share without sound for now.",
+    "without_sound": "Share without sound",
+    "failed": "The share couldn't start ({{ why }}).",
     "more": "Resolution, frame rate, bitrate…",
     "stop": "Stop sharing"
   },

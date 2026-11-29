@@ -17,6 +17,9 @@
 - **Eski sunucularda ses tahtası düğmesi yok.** Hâlâ 0.14 çalıştıran bir sunucuda sahipler ve yöneticiler hiçbir şey
   çalamayan bir ses tahtası düğmesi ve yüklemeleri 405 hatasıyla biten bir Sesler sekmesi görüyordu. İkisi de artık
   sunucu 0.15 veya sonrasını çalıştırınca görünüyor.
+- **Sesli paylaşım artık sessizce başarısız olmuyor.** Windows bilgisayarının sesini yakalamayı reddettiğinde paylaşım
+  hiç başlamıyor ve Sesi paylaş kapatılana kadar hiçbir mesaj çıkmıyordu. Laklak artık bunu söylüyor ve hemen
+  "Sessiz paylaş" seçeneğini sunuyor.
 
 ## [0.15.1] — 2026-11-29
 

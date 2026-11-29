@@ -353,6 +353,9 @@
     "sound": "Sesi paylaş",
     "no_sound": "Bu paylaşım sessiz başladı.",
     "again": "Sesle yeniden paylaş",
+    "sound_failed": "Bilgisayarının sesi paylaşılamadı, bu yüzden paylaşım başlamadı. Windows bazen buna izin vermiyor; şimdilik sessiz paylaş.",
+    "without_sound": "Sessiz paylaş",
+    "failed": "Paylaşım başlatılamadı ({{ why }}).",
     "more": "Çözünürlük, kare hızı, bit hızı…",
     "stop": "Paylaşımı durdur"
   },

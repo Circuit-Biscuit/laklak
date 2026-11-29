@@ -10,7 +10,7 @@ use wasm_bindgen::prelude::*;
 
 use crate::sound::{self, Sound};
 use crate::store::{Call, store};
-use crate::{api, util};
+use crate::{api, i18n, util};
 
 #[wasm_bindgen(module = "/glue.js")]
 extern "C" {
@@ -33,7 +33,7 @@ extern "C" {
     #[wasm_bindgen(js_name = voiceSetCamera, catch)]
     async fn js_camera(on: bool) -> Result<JsValue, JsValue>;
     #[wasm_bindgen(js_name = voiceSetScreen, catch)]
-    async fn js_screen(on: bool) -> Result<JsValue, JsValue>;
+    async fn js_screen(on: bool, no_sound: bool) -> Result<JsValue, JsValue>;
     #[wasm_bindgen(js_name = voiceAttach)]
     pub fn attach(el: &web_sys::HtmlVideoElement, key: &str);
     #[wasm_bindgen(js_name = voiceHas)]
@@ -562,11 +562,32 @@ pub fn toggle_screen() {
     share_screen(!store().call.with_untracked(|c| c.screen));
 }
 
+#[derive(Debug, PartialEq)]
+enum ShareFailure {
+    /// The picker was closed (or the share refused): nothing to say.
+    Cancelled,
+    /// The system wouldn't capture the computer's sound, so the whole share failed.
+    Sound,
+    Other,
+}
+
+fn share_failure(name: &str, message: &str) -> ShareFailure {
+    match (name, message) {
+        ("NotAllowedError", _) => ShareFailure::Cancelled,
+        (_, "screen_audio") => ShareFailure::Sound,
+        _ => ShareFailure::Other,
+    }
+}
+
 /// Start (or, while live, redo: the picker opens again) or stop the screen share.
 pub fn share_screen(on: bool) {
+    share(on, false);
+}
+
+fn share(on: bool, no_sound: bool) {
     let s = store();
     spawn_local(async move {
-        match js_screen(on).await {
+        match js_screen(on, no_sound).await {
             Ok(v) => {
                 let sharing = v.as_bool().unwrap_or(false);
                 s.call.update(|c| {
@@ -578,7 +599,15 @@ pub fn share_screen(on: bool) {
                 });
                 push_state();
             }
-            Err(_) => {} // picker cancelled
+            Err(e) => {
+                let field = |k: &str| js_sys::Reflect::get(&e, &k.into()).ok().and_then(|v| v.as_string()).unwrap_or_default();
+                match share_failure(&field("name"), &field("message")) {
+                    ShareFailure::Cancelled => {}
+                    ShareFailure::Sound => s.toast_with(i18n::text("share.sound_failed", &[]), true,
+                        i18n::text("share.without_sound", &[]), || share(true, true)),
+                    ShareFailure::Other => s.toast(i18n::text("share.failed", &[("why", &field("name"))]), true),
+                }
+            }
         }
     });
 }
@@ -647,6 +676,15 @@ pub fn call_dm(channel: Id, video: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn share_failures_are_told_apart() {
+        // Cancelling the picker stays silent; Windows refusing the computer's sound must not look like a cancel.
+        assert_eq!(share_failure("NotAllowedError", "Permission denied"), ShareFailure::Cancelled);
+        assert_eq!(share_failure("Error", "screen_audio"), ShareFailure::Sound);
+        assert_eq!(share_failure("NotReadableError", "Could not start video source"), ShareFailure::Other);
+        assert_eq!(share_failure("AbortError", ""), ShareFailure::Other);
+    }
 
     #[test]
     fn app_wide_signals_outlive_whoever_reads_them_first() {

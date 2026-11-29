@@ -586,16 +586,26 @@ export function cameraPreviewStop() {
   preview = null;
 }
 
-export async function voiceSetScreen(on) {
+// `noSound`: this once, share without sound whatever Share sound says (after the system refused the sound).
+export async function voiceSetScreen(on, noSound) {
   if (!pc) return false;
   // Pick first: a cancelled picker throws here and leaves the current share running.
-  const s = on
-    ? await navigator.mediaDevices.getDisplayMedia({
+  const audio = stream.audio && !noSound;
+  let s = null;
+  if (on) {
+    try {
+      s = await navigator.mediaDevices.getDisplayMedia({
         video: { frameRate: { ideal: stream.fps, max: stream.fps } },
-        audio: stream.audio,
+        audio,
         surfaceSwitching: "include",
-      })
-    : null;
+      });
+    } catch (e) {
+      // Anything but a cancel while sound was asked for is the system refusing to capture the computer's sound
+      // (Windows: NotReadableError / AbortError): the whole share fails with it, so say so.
+      if (audio && e.name !== "NotAllowedError") throw new Error("screen_audio");
+      throw e;
+    }
+  }
   for (const k of ["screen", "screenAudio"]) {
     if (local[k]) {
       local[k].onended = null;

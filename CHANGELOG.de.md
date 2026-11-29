@@ -18,6 +18,9 @@
 - **Kein Soundboard-Knopf auf älteren Servern.** Auf einem Server mit 0.14 sahen Eigentümer und Admins einen
   Soundboard-Knopf, der nichts abspielen konnte, und einen Tab Sounds, dessen Uploads mit Fehler 405 scheiterten. Beides
   erscheint jetzt, sobald der Server 0.15 oder neuer läuft.
+- **Teilen mit Ton scheitert nicht mehr stumm.** Wenn Windows den Ton deines Computers nicht aufnehmen lässt, startete
+  das Teilen gar nicht, ohne Meldung, bis Ton teilen ausgeschaltet war. Laklak sagt das jetzt und bietet gleich
+  „Ohne Ton teilen“ an.
 
 ## [0.15.1] — 2026-11-29
 

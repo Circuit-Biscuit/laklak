@@ -16,6 +16,9 @@
 - **No soundboard button on older servers.** On a server still running 0.14, owners and admins saw a soundboard
   button that couldn't play anything, and a Sounds tab whose uploads failed with error 405. Both now appear once
   the server runs 0.15 or later.
+- **Sharing with sound no longer fails silently.** When Windows refuses to capture your computer's sound, the whole
+  share used to not start, with no message, until Share sound was turned off. Laklak now says so and offers
+  "Share without sound" right there.
 
 ## [0.15.1] — 2026-11-29
 
