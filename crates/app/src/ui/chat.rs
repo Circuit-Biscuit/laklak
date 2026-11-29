@@ -711,10 +711,20 @@ fn SystemMessage(m: Message, space: Option<Id>) -> impl IntoView {
             ("phone", view! { <span><b class="author">{name}</b>{tail}</span> }.into_any())
         }
     };
+    let id = m.id;
+    let deletable = m.kind == MessageKind::Pin
+        && (author == s.me_id() || (space.is_some() && s.can_in(channel, perm::MANAGE_MESSAGES)));
     view! {
-        <div id=format!("msg-{}", m.id) class="message system head">
+        <div id=format!("msg-{}", m.id) class="message system head" on:contextmenu=move |e| if deletable {
+            s.open_menu(&e, vec![Some(crate::store::MenuItem::new("Delete Note", move || crate::store::delete_with_confirm(channel, id)).danger())]);
+        }>
             <div class="msg-gutter"><span class="sys-icon"><Icon name=icon size=18/></span></div>
             <div class="msg-body">{text}<span class="msg-time" title=util::long_time(created)>{util::timestamp(created)}</span></div>
+            {deletable.then(|| view! {
+                <div class="toolbar" on:click=|e| e.stop_propagation()>
+                    <button title="Delete note" aria-label="Delete note" on:click=move |_| crate::store::delete_with_confirm(channel, id)><Icon name="trash" size=18/></button>
+                </div>
+            })}
         </div>
     }
 }

@@ -151,6 +151,24 @@ pub fn channel_menu(id: Id) -> Vec<Option<MenuItem>> {
         if c.kind != ChannelKind::Thread {
             v.push(Some(MenuItem::new(if c.kind == ChannelKind::Category { "Edit Category" } else { "Edit Channel" }, move || s.modal.set(Some(Modal::EditChannel(id))))));
         }
+        if c.kind != ChannelKind::Thread && c.kind != ChannelKind::Category {
+            // An empty copy: no messages. The server refuses overwrites beyond your own permissions, before inserting.
+            let body = CreateChannel { name: c.name.clone(), kind: c.kind, parent_id: c.parent_id, topic: c.topic.clone(), overwrites: c.overwrites.clone(), channel_type: c.channel_type };
+            let ro = c.read_only;
+            v.push(Some(MenuItem::new("Duplicate Channel", move || {
+                let body = body.clone();
+                spawn_local(async move {
+                    let r = match api::call::<_, Channel>("POST", &format!("/api/spaces/{sp}/channels"), &body).await {
+                        Ok(c) if ro => api::call::<_, Channel>("PATCH", &format!("/api/channels/{}", c.id), &UpdateChannel { read_only: Some(true), ..Default::default() }).await.map(|_| ()),
+                        r => r.map(|_| ()),
+                    };
+                    match r {
+                        Ok(()) => store().toast(format!("Duplicated #{}", body.name), false),
+                        Err(e) => store().error(e),
+                    }
+                });
+            })));
+        }
     }
     if can_permissions {
         v.push(Some(MenuItem::new("Permissions", move || s.modal.set(Some(Modal::ChannelPermissions(id))))));
