@@ -129,7 +129,7 @@ fn suggestions(channel: Id, tok: &str) -> Vec<Suggestion> {
                     out.push(Suggestion { insert: format!("@{} ", u.username), label: name, detail: u.username.clone(), user: Some(id) });
                 }
             }
-            out.sort_by_key(|x| (!x.detail.starts_with(&q), s.status(x.user.unwrap_or(0)) == Status::Offline, x.label.to_lowercase()));
+            out.sort_by_key(|x| (!x.detail.starts_with(&q), s.status(x.user.unwrap_or(0)) == Status::Offline, util::name_key(&x.label)));
             out.truncate(8);
             if s.can_in(c.id, perm::MENTION_EVERYONE) {
                 for (w, d) in [("everyone", "Notify everyone in this channel"), ("here", "Notify everyone online")] {

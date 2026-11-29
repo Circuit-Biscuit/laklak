@@ -327,7 +327,7 @@
 
 ### Changed
 
-- **Android: the app's ID is now `com.CircuitBiscuit.natter`**, the one it will have on Google Play. Android treats
+- **New Android app ID:** `com.CircuitBiscuit.natter`, the one it will have on Google Play. Android treats
   that as a different app, so this version installs next to the old Natter instead of replacing it. Install it, sign
   in, then uninstall the old one (it would keep showing the update banner). Messages and synced settings live on the
   server, so nothing is lost; only this phone's own choices (microphone, camera quality) start fresh. Desktop apps
@@ -396,10 +396,10 @@
 - **Daily Word:** a five-letter word game in English or Turkish, from the grid button at the top of any channel. One
   puzzle a day per language, the same for everyone; the answer stays on the server. Turkish keyboard with ç ğ ı İ ö ş
   ü, hard mode, high-contrast colours, flip / shake / bounce animations, a countdown to the next word.
-- Finishing posts your spoiler-free grid to the space's Daily Word channel (new setting in Space Settings ›
-  Overview); at 09:00 the **Daily Word bot** posts yesterday's results there, @mentioning everyone who played.
+- **Results channel:** finishing posts your spoiler-free grid to the space's Daily Word channel (new setting in
+  Space Settings › Overview); at 09:00 the **Daily Word bot** posts yesterday's results there, @mentioning everyone who played.
 - Stats (played, win %, streaks, guess distribution), who has played today, and week / month / all-time standings.
-- App accounts such as the bot show a **BOT** tag.
+- **BOT tag** on app accounts such as the bot.
 - **Space profiles:** "Edit Space Profile" in a space's menu sets the name and status you show in that space only
   (empty = your usual one). Shown in messages, the member list, profiles and your panel at the bottom left. Older
   apps still show the nickname; they show your usual status.
@@ -438,7 +438,7 @@
 - **Channel permissions, like Discord's:** for @everyone, any role or any member, set each channel permission
   (view, send, attach, react, threads, @everyone, manage messages / threads / channel, invites, connect) to
   allow, inherit or deny. Channels get their category's settings first, then their own; threads follow their channel.
-- New **View channels** permission (on for @everyone); private channels show a lock in the sidebar.
+- **View channels permission** (on for @everyone); private channels show a lock in the sidebar.
 - Sign-in: arriving with an invite on a server that allows Natter accounts offers one straight away.
 
 ## [0.3.0] — 2026-11-20
@@ -469,7 +469,7 @@
 - **Phone layout** (app and mobile web): one screen at a time — channels, chat, then threads, members and search on
   top; back arrow and Android back button step back; send button; long-press menus; safe-area padding.
 - **Camera selection** in Settings › Voice & video, with a live preview; switching mid-call swaps the camera instantly.
-- Web app can live under a sub-path (e.g. `/natter/`); Nextcloud sign-in accepts invite links; with Nextcloud on and
+- **Web app can live under a sub-path** (e.g. `/natter/`); Nextcloud sign-in accepts invite links; with Nextcloud on and
   sign-ups closed, no local accounts at all.
 
 ## [0.1.0] — 2026-11-20

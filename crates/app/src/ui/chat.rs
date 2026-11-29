@@ -34,7 +34,7 @@ fn Home() -> impl IntoView {
     let people = move || {
         let me = s.me_id();
         let mut v: Vec<User> = s.users.with(|u| u.values().filter(|u| u.id != me).cloned().collect());
-        v.sort_by_key(|u| (s.status(u.id) == Status::Offline, u.display_name.to_lowercase()));
+        v.sort_by_cached_key(|u| (s.status(u.id) == Status::Offline, util::name_key(&u.display_name)));
         v
     };
     view! {

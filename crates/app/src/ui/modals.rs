@@ -66,8 +66,11 @@ pub fn whats_new_on_start() {
     let seen = util::storage_get(changelog::SEEN_KEY);
     let on = s.settings.with_untracked(|x| x.whats_new);
     match seen {
-        Some(seen) if changelog::should_show(Some(&seen), VERSION, on) && s.modal.get_untracked().is_none() => {
-            s.modal.set(Some(Modal::WhatsNew(seen)));
+        Some(seen) if changelog::should_show(Some(&seen), VERSION, on) => {
+            // Another modal (invite, deep link) got there first: keep the key so it shows next start.
+            if s.modal.get_untracked().is_none() {
+                s.modal.set(Some(Modal::WhatsNew(seen)));
+            }
         }
         _ => util::storage_set(changelog::SEEN_KEY, VERSION),
     }
@@ -730,7 +733,7 @@ fn NewDm() -> impl IntoView {
         let me = s.me_id();
         let query = q.get().to_lowercase();
         let mut v: Vec<User> = s.users.with(|u| u.values().filter(|u| u.id != me && (u.display_name.to_lowercase().contains(&query) || u.username.contains(&query))).cloned().collect());
-        v.sort_by_key(|u| u.display_name.to_lowercase());
+        v.sort_by_cached_key(|u| util::name_key(&u.display_name));
         v
     };
     let create = move |_| {

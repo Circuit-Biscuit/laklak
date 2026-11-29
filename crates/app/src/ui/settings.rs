@@ -1210,7 +1210,7 @@ fn SpaceMembers(space: Id) -> impl IntoView {
         let query = q.get().to_lowercase();
         let mut v: Vec<Member> = s.space(space).map(|sp| sp.members).unwrap_or_default();
         v.retain(|m| s.name(m.user_id, Some(space)).to_lowercase().contains(&query) || s.user(m.user_id).is_some_and(|u| u.username.contains(&query)));
-        v.sort_by_key(|m| (std::cmp::Reverse(s.rank(space, m.user_id)), s.name(m.user_id, Some(space)).to_lowercase()));
+        v.sort_by_cached_key(|m| (std::cmp::Reverse(s.rank(space, m.user_id)), util::name_key(&s.name(m.user_id, Some(space)))));
         v
     };
     view! {
@@ -1521,7 +1521,7 @@ fn RoleEditor(space: Id, role: Option<Id>, editing: RwSignal<Option<Option<Id>>>
     let others = move || {
         let Some(id) = role else { return vec![] };
         let mut v: Vec<Id> = s.space(space).map(|sp| sp.members.into_iter().filter(|m| !m.roles.contains(&id)).map(|m| m.user_id).collect()).unwrap_or_default();
-        v.sort_by_key(|&u| s.name(u, Some(space)).to_lowercase());
+        v.sort_by_cached_key(|&u| util::name_key(&s.name(u, Some(space))));
         v
     };
     let set_member = move |user: Id, add: bool| {
@@ -1695,7 +1695,7 @@ pub fn ChannelPermissions(channel: Id) -> impl IntoView {
         let Some(x) = sp() else { return vec![] };
         let mut v: Vec<(Id, String)> = x.roles.iter().filter(|r| !exclude.contains(&r.id)).map(|r| (r.id, format!("Role: {}", r.name))).collect();
         let mut people: Vec<(Id, String)> = x.members.iter().map(|m| m.user_id).filter(|u| !exclude.contains(u)).map(|u| (u, s.name(u, Some(space)))).collect();
-        people.sort_by_key(|(_, n)| n.to_lowercase());
+        people.sort_by_cached_key(|(_, n)| util::name_key(n));
         v.extend(people);
         v
     };

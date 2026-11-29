@@ -42,7 +42,7 @@ pub fn MemberList() -> impl IntoView {
         let mut out = vec![];
         for (label, mut v) in hoisted.into_iter().map(|(_, n, v)| (n, v)).chain([("Online".to_string(), online), ("Offline".to_string(), offline)]) {
             if !v.is_empty() {
-                v.sort_by_key(|&u| s.name(u, space).to_lowercase());
+                v.sort_by_cached_key(|&u| util::name_key(&s.name(u, space)));
                 out.push((format!("{label} — {}", v.len()), v, space));
             }
         }
