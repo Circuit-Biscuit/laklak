@@ -1323,3 +1323,9 @@ label.switch-row.off-limits { opacity: .55; cursor: not-allowed; }
 .titlebar-btn.close:hover { background: #e81123; color: #fff; }
 .titlebar-update { height: 22px; margin-right: 8px; padding: 0 10px; display: inline-flex; align-items: center; gap: 5px; border-radius: 4px; background: var(--ok); color: var(--on-ok); font-size: 12px; font-weight: 600; }
 .titlebar-update:hover { filter: brightness(1.1); }
+.watch-card { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; }
+.watch-bg { position: absolute; inset: -20%; display: grid; place-items: center; filter: blur(28px) brightness(.55); }
+.watch-bg .avatar { width: 100% !important; height: 100% !important; }
+.watch-body { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; color: #fff; }
+.watch-name { font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.tile-unwatch { position: absolute; right: 8px; top: 8px; z-index: 2; }

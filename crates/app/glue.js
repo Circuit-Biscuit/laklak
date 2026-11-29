@@ -193,9 +193,11 @@ export async function voiceJoin(base, token, channel, myId, optsJson) {
   if (o.stream) stream = Object.assign(stream, o.stream);
   if (o.cam) camq = Object.assign(camq, o.cam);
   layerWants = o.layers || {};
+  const watching = o.watching;
   delete o.stream;
   delete o.cam;
   delete o.layers;
+  delete o.watching;
   opts = Object.assign(opts, o);
   ensureAudioContext();
   local.mic = await getMic();
@@ -234,7 +236,7 @@ export async function voiceJoin(base, token, channel, myId, optsJson) {
   const res = await fetch(base + "/api/channels/" + channel + "/voice", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-    body: JSON.stringify({ sdp: offer.sdp, tracks, muted: opts.muted, deafened: opts.deafened }),
+    body: JSON.stringify({ sdp: offer.sdp, tracks, muted: opts.muted, deafened: opts.deafened, watching }),
   });
   if (!res.ok) {
     let msg = "Could not join the call (" + res.status + ")";

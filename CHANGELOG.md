@@ -19,6 +19,10 @@
 - **See when it's the connection:** the signal icon in your voice card shows your connection in green, yellow or red;
   click it for ping, packet loss, jitter, what you send and receive, and a button that copies the details for bug
   reports. Others see a badge on your tile only when your line is bad.
+- **Watch screen shares when you want to.** A share in your call shows as a card until you click Watch stream, and
+  nothing downloads until then; Stop watching sits top right. When someone starts streaming you hear a short sound and
+  get a card with Watch. Both are switches in Settings › Voice & video ("Open screen shares automatically", off by
+  default).
 
 ### Changed
 
