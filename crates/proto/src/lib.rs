@@ -1308,9 +1308,12 @@ pub struct ApiError {
     /// On 429: how long to wait before retrying.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub retry_after_ms: Option<u64>,
-    /// For errors apps act on: `totp_required` (ask for the authenticator code, send it again), `totp_wrong`.
+    /// For errors apps act on: `totp_required` (ask for the authenticator code, send it again), `totp_wrong`. Always set by the server: the app translates by it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<String>,
+    /// Values for the `{{ placeholders }}` of the code's translated text (limits, names).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub args: BTreeMap<String, String>,
 }
 
 // ---------------------------------------------------------------- text helpers

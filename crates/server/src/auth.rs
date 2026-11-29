@@ -28,7 +28,7 @@ pub struct Auth {
 }
 
 fn unauthorized() -> ApiErr {
-    ApiErr::new(StatusCode::UNAUTHORIZED, "sign in first")
+    ApiErr::new(StatusCode::UNAUTHORIZED, "sign_in_first", "sign in first")
 }
 
 impl FromRequestParts<St> for Auth {
@@ -78,7 +78,7 @@ pub(crate) async fn create_session(
 ) -> R<String> {
     let suspended: bool = sqlx::query_scalar("SELECT suspended FROM users WHERE id = ?").bind(user).fetch_one(&st.db).await?;
     if suspended {
-        return Err(forbidden("this account is suspended: ask the server's admins"));
+        return Err(forbidden("account_suspended", "this account is suspended: ask the server's admins"));
     }
     let token = hex::encode(rand::random::<[u8; 32]>());
     let device = device
@@ -106,13 +106,13 @@ pub(crate) async fn create_session(
 pub fn clean(s: &str, max: usize, what: &str) -> R<String> {
     let s = s.trim();
     if s.is_empty() {
-        return Err(bad(format!("{what} can't be empty")));
+        return Err(bad("field_empty", format!("{what} can't be empty")).arg("what", what));
     }
     if s.chars().count() > max {
-        return Err(bad(format!("{what} is longer than {max} characters")));
+        return Err(bad("field_too_long", format!("{what} is longer than {max} characters")).arg("what", what).arg("max", max));
     }
     if s.chars().any(char::is_control) {
-        return Err(bad(format!("{what} contains control characters")));
+        return Err(bad("field_control_chars", format!("{what} contains control characters")).arg("what", what));
     }
     Ok(s.to_string())
 }
@@ -124,8 +124,8 @@ async fn hash_password(password: String) -> R<String> {
             .map(|h| h.to_string())
     })
     .await
-    .map_err(|e| ApiErr::new(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?
-    .map_err(|e| ApiErr::new(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))
+    .map_err(|e| ApiErr::new(StatusCode::INTERNAL_SERVER_ERROR, "internal", e.to_string()))?
+    .map_err(|e| ApiErr::new(StatusCode::INTERNAL_SERVER_ERROR, "internal", e.to_string()))
 }
 
 async fn verify_password(password: String, hash: String) -> bool {
@@ -142,7 +142,7 @@ async fn verify_password(password: String, hash: String) -> bool {
 
 fn check_password(p: &str) -> R<()> {
     if !(8..=256).contains(&p.chars().count()) {
-        return Err(bad("password must be 8 to 256 characters"));
+        return Err(bad("password_length", "password must be 8 to 256 characters"));
     }
     Ok(())
 }
@@ -181,11 +181,11 @@ pub async fn register(State(st): State<St>, ClientIp(ip): ClientIp, Json(req): J
     }
     let username = username_key(&req.username);
     if !valid_username(&username) {
-        return Err(bad("usernames are 2-32 characters: a-z, 0-9, _ and ."));
+        return Err(bad("username_invalid", "usernames are 2-32 characters: a-z, 0-9, _ and ."));
     }
     check_password(&req.password)?;
     let email = match req.email.as_deref().map(str::trim).filter(|e| !e.is_empty()) {
-        Some(e) => Some(email_key(e).ok_or_else(|| bad("that e-mail address doesn't look right"))?),
+        Some(e) => Some(email_key(e).ok_or_else(|| bad("email_invalid", "that e-mail address doesn't look right"))?),
         None => None,
     };
     let display_name = clean(
@@ -205,22 +205,22 @@ pub async fn register(State(st): State<St>, ClientIp(ip): ClientIp, Json(req): J
     // With Nextcloud on and sign-ups closed, even the first (admin) account must come through Nextcloud,
     // so nobody can claim a fresh public server before its owner signs in.
     if st.cfg.registration == Registration::Closed && st.nc.is_some() {
-        return Err(forbidden("this server signs people in with Nextcloud only"));
+        return Err(forbidden("nextcloud_only", "this server signs people in with Nextcloud only"));
     }
     if user_count(&st).await? > 0 {
         match st.cfg.registration {
             Registration::Closed => {
-                return Err(forbidden("this server doesn't accept new accounts"));
+                return Err(forbidden("signups_closed", "this server doesn't accept new accounts"));
             }
             Registration::Invite if invite_space.is_none() => {
-                return Err(forbidden("you need an invite to create an account here"));
+                return Err(forbidden("invite_required", "you need an invite to create an account here"));
             }
             _ => {}
         }
     }
     // Not for the first (admin) account: nobody has tried the server's mail yet.
     if email_confirm(&st) && user_count(&st).await? > 0 {
-        let email = email.as_deref().ok_or_else(|| bad("enter your e-mail address: this server confirms it with a code"))?;
+        let email = email.as_deref().ok_or_else(|| bad("email_required_code", "enter your e-mail address: this server confirms it with a code"))?;
         // Taken ones fail now, not after the code.
         let taken: Option<bool> = sqlx::query_scalar("SELECT username = ? FROM users WHERE username = ? OR email = ? LIMIT 1")
             .bind(&username)
@@ -229,8 +229,8 @@ pub async fn register(State(st): State<St>, ClientIp(ip): ClientIp, Json(req): J
             .fetch_optional(&st.db)
             .await?;
         match taken {
-            Some(true) => return Err(conflict("that username is taken")),
-            Some(false) => return Err(conflict("that e-mail address belongs to another account")),
+            Some(true) => return Err(conflict("username_taken", "that username is taken")),
+            Some(false) => return Err(conflict("email_taken", "that e-mail address belongs to another account")),
             None => confirm_email(&st, ip, email, req.email_code.as_deref()).await?,
         }
     }
@@ -251,11 +251,12 @@ pub async fn register(State(st): State<St>, ClientIp(ip): ClientIp, Json(req): J
     .await;
     match res {
         Err(sqlx::Error::Database(e)) if e.is_unique_violation() => {
-            return Err(conflict(if e.message().contains("email") {
-                "that e-mail address belongs to another account"
+            let (code, msg) = if e.message().contains("email") {
+                ("email_taken", "that e-mail address belongs to another account")
             } else {
-                "that username is taken"
-            }));
+                ("username_taken", "that username is taken")
+            };
+            return Err(conflict(code, msg));
         }
         r => r?,
     };
@@ -297,6 +298,7 @@ pub async fn login(State(st): State<St>, ClientIp(ip): ClientIp, Json(req): Json
             }
             return Err(ApiErr::new(
                 StatusCode::TOO_MANY_REQUESTS,
+                "too_many_attempts",
                 "too many attempts, try again in a few minutes",
             ));
         }
@@ -305,7 +307,7 @@ pub async fn login(State(st): State<St>, ClientIp(ip): ClientIp, Json(req): Json
         tracing::info!("sign-in failed: {why}");
         st.login_fails.lock().unwrap().entry(key.clone()).or_default().push(Instant::now());
         st.note_ip("failed sign-in", ip);
-        ApiErr::new(StatusCode::UNAUTHORIZED, "wrong username or password")
+        ApiErr::new(StatusCode::UNAUTHORIZED, "wrong_credentials", "wrong username or password")
     };
     let Some((id, username, hash, nextcloud)) = row else {
         return Err(fail(format!("no account has that {via}")));
@@ -385,7 +387,7 @@ pub async fn sessions(State(st): State<St>, auth: Auth) -> R<Json<Vec<SessionInf
 
 pub async fn revoke_session(State(st): State<St>, auth: Auth, Path(id): Path<Id>) -> R<StatusCode> {
     if end_sessions(&st, auth.user, id, false).await? == 0 {
-        return Err(not_found("session"));
+        return Err(not_found("session_not_found", "session"));
     }
     Ok(StatusCode::NO_CONTENT)
 }
@@ -401,7 +403,7 @@ pub async fn change_password(
         .fetch_one(&st.db)
         .await?;
     if !verify_password(req.old_password, hash).await {
-        return Err(forbidden("current password is wrong"));
+        return Err(forbidden("password_wrong", "current password is wrong"));
     }
     let hash = hash_password(req.new_password).await?;
     sqlx::query("UPDATE users SET password_hash = ? WHERE id = ?")
@@ -427,10 +429,10 @@ pub async fn reset_password(
         .fetch_one(&st.db)
         .await?;
     if !admin {
-        return Err(forbidden("only server admins can reset passwords"));
+        return Err(forbidden("admin_only_reset", "only server admins can reset passwords"));
     }
     if user == auth.user {
-        return Err(bad("change your own password in your settings"));
+        return Err(bad("change_own_password", "change your own password in your settings"));
     }
     let row: Option<(String, Option<String>, String)> = sqlx::query_as(
         "SELECT username, nc_user_id, password_hash FROM users WHERE id = ? AND bot = 0",
@@ -439,10 +441,10 @@ pub async fn reset_password(
     .fetch_optional(&st.db)
     .await?;
     let Some((username, nc, _)) = row.filter(|(_, _, h)| h != "!deleted") else {
-        return Err(not_found("user"));
+        return Err(not_found("user_not_found", "user"));
     };
     if nc.is_some() {
-        return Err(bad("this account signs in with Nextcloud: reset its password there"));
+        return Err(bad("nextcloud_password_reset", "this account signs in with Nextcloud: reset its password there"));
     }
     let password = temp_password();
     let hash = hash_password(password.clone()).await?;
@@ -540,10 +542,7 @@ async fn confirm_email(st: &St, ip: std::net::IpAddr, email: &str, typed: Option
                 }
             });
         }
-        return Err(ApiErr {
-            code: Some("email_code_sent"),
-            ..bad(format!("we e-mailed a code to {email}: enter it to confirm the address"))
-        });
+        return Err(bad("email_code_sent", format!("we e-mailed a code to {email}: enter it to confirm the address")).arg("email", email));
     };
     // Besides 5 tries per code: guessing codes across addresses.
     st.over_ip_limit("wrong e-mail code", ip, 20, Duration::from_secs(600))?;
@@ -560,14 +559,14 @@ async fn confirm_email(st: &St, ip: std::net::IpAddr, email: &str, typed: Option
     }
     sqlx::query("UPDATE email_codes SET tries = tries + 1 WHERE email = ?").bind(email).execute(&st.db).await?;
     st.note_ip("wrong e-mail code", ip);
-    Err(ApiErr { code: Some("email_code_wrong"), ..bad("that code is wrong or has expired: ask for a new one") })
+    Err(bad("email_code_wrong", "that code is wrong or has expired: ask for a new one"))
 }
 
 /// "Forgot password?": e-mails a code (30 minutes, 5 tries) to the account's address. Always the same answer, sent
 /// before the mail goes out, so neither it nor its timing says whether the account exists.
 pub async fn forgot_password(State(st): State<St>, ClientIp(ip): ClientIp, Json(req): Json<ForgotPassword>) -> R<StatusCode> {
     if st.mailer.is_none() {
-        return Err(not_found("e-mail reset on this server (ask one of its admins to reset your password)"));
+        return Err(not_found("email_reset_unavailable", "e-mail reset on this server (ask one of its admins to reset your password)"));
     }
     // Besides 3 per account: someone mailing codes to many accounts.
     st.over_ip_limit("reset request", ip, 5, Duration::from_secs(900))?;
@@ -626,7 +625,7 @@ pub async fn reset_with_code(State(st): State<St>, ClientIp(ip): ClientIp, Json(
     let wrong = |why: String| {
         tracing::info!("reset code rejected: {why}");
         st.note_ip("wrong reset code", ip);
-        bad("that code is wrong or has expired: ask for a new one")
+        bad("email_code_wrong", "that code is wrong or has expired: ask for a new one")
     };
     let Some((id, username, ..)) = local_account(&st, &req.login).await? else {
         return Err(wrong(format!("no local account has that {}", login_kind(&req.login))));
@@ -680,30 +679,30 @@ pub async fn set_email(State(st): State<St>, ClientIp(ip): ClientIp, auth: Auth,
             .fetch_one(&st.db)
             .await?;
     if nc.is_some() {
-        return Err(bad("your password is reset in Nextcloud"));
+        return Err(bad("password_in_nextcloud", "your password is reset in Nextcloud"));
     }
     if !verify_password(req.password, hash).await {
-        return Err(forbidden("current password is wrong"));
+        return Err(forbidden("password_wrong", "current password is wrong"));
     }
     let email = match req.email.trim() {
         "" => None,
-        e => Some(email_key(e).ok_or_else(|| bad("that e-mail address doesn't look right"))?),
+        e => Some(email_key(e).ok_or_else(|| bad("email_invalid", "that e-mail address doesn't look right"))?),
     };
     if email_confirm(&st) && email != current {
-        let email = email.as_deref().ok_or_else(|| bad("this server needs an e-mail address on every account"))?;
+        let email = email.as_deref().ok_or_else(|| bad("email_required", "this server needs an e-mail address on every account"))?;
         let taken: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM users WHERE email = ?)")
             .bind(email)
             .fetch_one(&st.db)
             .await?;
         if taken {
-            return Err(conflict("that e-mail address belongs to another account"));
+            return Err(conflict("email_taken", "that e-mail address belongs to another account"));
         }
         confirm_email(&st, ip, email, req.code.as_deref()).await?;
     }
     let res = sqlx::query("UPDATE users SET email = ? WHERE id = ?").bind(&email).bind(auth.user).execute(&st.db).await;
     match res {
         Err(sqlx::Error::Database(e)) if e.is_unique_violation() => {
-            Err(conflict("that e-mail address belongs to another account"))
+            Err(conflict("email_taken", "that e-mail address belongs to another account"))
         }
         r => {
             r?;
@@ -747,17 +746,17 @@ pub async fn delete_me(
     .await?;
     if nc_session {
         if !req.confirm {
-            return Err(bad("confirm that you want to delete your account"));
+            return Err(bad("delete_not_confirmed", "confirm that you want to delete your account"));
         }
     } else if !verify_password(req.password.unwrap_or_default(), hash).await {
-        return Err(forbidden("password is wrong"));
+        return Err(forbidden("password_wrong", "password is wrong"));
     }
     let owns: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM spaces WHERE owner_id = ?)")
         .bind(me)
         .fetch_one(&st.db)
         .await?;
     if owns {
-        return Err(conflict("transfer or delete your spaces first"));
+        return Err(conflict("spaces_owned", "transfer or delete your spaces first"));
     }
     let audience = db::user_audience(&st.db, me).await?;
 
@@ -838,7 +837,7 @@ pub async fn put_settings(
     }
     let text = v.to_string();
     if text.len() > 64 * 1024 {
-        return Err(bad("settings are larger than 64 KB"));
+        return Err(bad("settings_too_large", "settings are larger than 64 KB"));
     }
     // Merge, so an older client that doesn't know newer fields can't wipe them.
     let merged: String = sqlx::query_scalar(
@@ -863,8 +862,8 @@ pub async fn own_image_upload(st: &St, user: Id, upload: Id) -> R<Id> {
     .fetch_optional(&st.db)
     .await?;
     match width {
-        None => Err(bad("unknown upload")),
-        Some(None) => Err(bad("that upload is not an image")),
+        None => Err(bad("upload_unknown", "unknown upload")),
+        Some(None) => Err(bad("upload_not_image", "that upload is not an image")),
         Some(Some(_)) => Ok(upload),
     }
 }
@@ -897,9 +896,9 @@ pub async fn update_me(
     if let Some(about) = &req.about {
         let about = about.trim();
         if about.chars().count() > MAX_ABOUT_LEN {
-            return Err(bad(format!(
+            return Err(bad("about_too_long", format!(
                 "about me is longer than {MAX_ABOUT_LEN} characters"
-            )));
+            )).arg("max", MAX_ABOUT_LEN));
         }
         sqlx::query("UPDATE users SET about = ? WHERE id = ?")
             .bind(about)
@@ -946,7 +945,7 @@ pub async fn update_me(
     }
     if let Some(status) = req.status {
         if status == Status::Offline {
-            return Err(bad("choose invisible to appear offline"));
+            return Err(bad("status_invisible_only", "choose invisible to appear offline"));
         }
         sqlx::query("UPDATE users SET status = ? WHERE id = ?")
             .bind(db::to_s(status))

@@ -84,7 +84,7 @@ fn shuffle(v: &mut [String], mut seed: u64) {
 }
 
 fn lang(code: &str) -> R<&'static Lang> {
-    LANGS.get().and_then(|m| m.get(code)).ok_or_else(|| bad("pick a language: en or tr"))
+    LANGS.get().and_then(|m| m.get(code)).ok_or_else(|| bad("lang_unsupported", "pick a language: en or tr"))
 }
 
 /// Today's day number in the game's time zone, and when tomorrow starts (ms).
@@ -149,22 +149,22 @@ pub async fn guess(State(st): State<St>, auth: Auth, Json(req): Json<GuessReq>) 
     let (day, _) = today(&st);
     let word = word::normalize(&req.lang, &req.word);
     if word.chars().count() != word::LENGTH {
-        return Err(bad("five letters, please"));
+        return Err(bad("word_length", "five letters, please"));
     }
     if !l.allowed.contains(&word) {
-        return Err(bad("not in the word list"));
+        return Err(bad("word_unknown", "not in the word list"));
     }
     let answer = answer(l, day);
     let mut p = play(&st, auth.user, &req.lang, day)
         .await?
         .unwrap_or(Play { guesses: vec![], hard: req.hard, solved: false, finished_at: None });
     if p.finished_at.is_some() {
-        return Err(conflict("you've finished today's puzzle — a new one comes tomorrow"));
+        return Err(conflict("puzzle_finished", "you've finished today's puzzle — a new one comes tomorrow"));
     }
     if p.hard {
         let earlier: Vec<word::Guess> = p.guesses.iter().map(|g| word::Guess { word: g.clone(), marks: word::score(g, answer) }).collect();
         if let Some(miss) = word::hard_mode_miss(&req.lang, &word, &earlier) {
-            return Err(bad(format!("hard mode: {miss}")));
+            return Err(bad("hard_mode_miss", format!("hard mode: {miss}")).arg("miss", miss));
         }
     }
     p.guesses.push(word.clone());

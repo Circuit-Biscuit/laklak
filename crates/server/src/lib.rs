@@ -249,7 +249,8 @@ impl AppState {
             status: StatusCode::TOO_MANY_REQUESTS,
             msg: "too many attempts from your network, try again later".into(),
             retry_after_ms: Some(wait.as_millis() as u64),
-            code: None,
+            code: "too_many_attempts_network",
+            args: Vec::new(),
         })
     }
 
@@ -323,38 +324,45 @@ pub struct ApiErr {
     pub status: StatusCode,
     pub msg: String,
     pub retry_after_ms: Option<u64>,
-    /// For errors apps act on (`laklak_proto::ApiError::code`).
-    pub code: Option<&'static str>,
+    /// Stable machine-readable code; apps translate it (`laklak_proto::ApiError::code`) and act on some.
+    pub code: &'static str,
+    /// Values for the `{{ placeholders }}` of the code's translated text.
+    pub args: Vec<(&'static str, String)>,
 }
 
 impl ApiErr {
-    pub fn new(status: StatusCode, msg: impl Into<String>) -> ApiErr {
+    pub fn new(status: StatusCode, code: &'static str, msg: impl Into<String>) -> ApiErr {
         ApiErr {
             status,
             msg: msg.into(),
             retry_after_ms: None,
-            code: None,
+            code,
+            args: Vec::new(),
         }
+    }
+    pub fn arg(mut self, name: &'static str, value: impl ToString) -> ApiErr {
+        self.args.push((name, value.to_string()));
+        self
     }
 }
 
 pub type R<T> = Result<T, ApiErr>;
 
-pub fn bad(msg: impl Into<String>) -> ApiErr {
-    ApiErr::new(StatusCode::BAD_REQUEST, msg)
+pub fn bad(code: &'static str, msg: impl Into<String>) -> ApiErr {
+    ApiErr::new(StatusCode::BAD_REQUEST, code, msg)
 }
-pub fn forbidden(msg: impl Into<String>) -> ApiErr {
-    ApiErr::new(StatusCode::FORBIDDEN, msg)
+pub fn forbidden(code: &'static str, msg: impl Into<String>) -> ApiErr {
+    ApiErr::new(StatusCode::FORBIDDEN, code, msg)
 }
-pub fn not_found(what: &str) -> ApiErr {
-    ApiErr::new(StatusCode::NOT_FOUND, format!("{what} not found"))
+pub fn not_found(code: &'static str, what: &str) -> ApiErr {
+    ApiErr::new(StatusCode::NOT_FOUND, code, format!("{what} not found"))
 }
-pub fn conflict(msg: impl Into<String>) -> ApiErr {
-    ApiErr::new(StatusCode::CONFLICT, msg)
+pub fn conflict(code: &'static str, msg: impl Into<String>) -> ApiErr {
+    ApiErr::new(StatusCode::CONFLICT, code, msg)
 }
 pub fn internal(e: impl std::fmt::Display) -> ApiErr {
     tracing::error!("{e}");
-    ApiErr::new(StatusCode::INTERNAL_SERVER_ERROR, "internal error")
+    ApiErr::new(StatusCode::INTERNAL_SERVER_ERROR, "internal", "internal error")
 }
 
 impl From<sqlx::Error> for ApiErr {
@@ -376,7 +384,8 @@ impl IntoResponse for ApiErr {
             Json(ApiError {
                 error: self.msg,
                 retry_after_ms: self.retry_after_ms,
-                code: self.code.map(String::from),
+                code: Some(self.code.to_string()),
+                args: self.args.into_iter().map(|(k, v)| (k.to_string(), v)).collect(),
             }),
         )
             .into_response()
@@ -574,7 +583,7 @@ pub async fn build(cfg: Config) -> anyhow::Result<(Router, St)> {
                     .service(ServeDir::new(dir).fallback(ServeFile::new(dir.join("index.html")))),
             )
         }
-        None => app.fallback(|| async { not_found("route") }),
+        None => app.fallback(|| async { not_found("route_not_found", "route") }),
     };
 
     let cors = CorsLayer::new()

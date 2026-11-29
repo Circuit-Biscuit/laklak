@@ -68,6 +68,7 @@ fn nc_err(e: impl std::fmt::Display) -> ApiErr {
     tracing::warn!("nextcloud: {e}");
     ApiErr::new(
         StatusCode::BAD_GATEWAY,
+        "nextcloud_error",
         "Nextcloud didn't answer as expected",
     )
 }
@@ -227,7 +228,7 @@ impl Nc {
 fn nc_of(st: &St) -> R<&Nc> {
     st.nc
         .as_ref()
-        .ok_or_else(|| not_found("Nextcloud sign-in (not set up on this server)"))
+        .ok_or_else(|| not_found("nextcloud_login_unavailable", "Nextcloud sign-in (not set up on this server)"))
 }
 
 async fn session_creds(st: &St, session: Id) -> R<Option<Creds>> {
@@ -262,7 +263,7 @@ async fn require_creds<'a>(st: &'a St, auth: &Auth) -> R<(&'a Nc, Creds)> {
     let nc = nc_of(st)?;
     let creds = session_creds(st, auth.session)
         .await?
-        .ok_or_else(|| forbidden("sign in with Nextcloud to use your Nextcloud files"))?;
+        .ok_or_else(|| forbidden("nextcloud_sign_in_needed", "sign in with Nextcloud to use your Nextcloud files"))?;
     Ok((nc, creds))
 }
 
@@ -284,6 +285,7 @@ pub async fn login_start(State(st): State<St>, ClientIp(ip): ClientIp) -> R<Json
         if flows.len() >= 1000 {
             return Err(ApiErr::new(
                 StatusCode::TOO_MANY_REQUESTS,
+                "nextcloud_too_many_logins",
                 "too many sign-ins in progress, try again soon",
             ));
         }
@@ -322,7 +324,7 @@ pub async fn login_poll(
     let nc = nc_of(&st)?;
     let token = match nc.flows.lock().unwrap().get(&req.flow) {
         Some((t, at)) if at.elapsed() < Duration::from_secs(1200) => t.clone(),
-        _ => return Err(not_found("sign-in (it expired, start again)")),
+        _ => return Err(not_found("nextcloud_login_expired", "sign-in (it expired, start again)")),
     };
     let res = nc
         .http
@@ -366,9 +368,9 @@ pub async fn login_poll(
             .any(|g| g.as_str() == Some(group.as_str()));
         if !member {
             forget_app_password(&st, creds.login.clone(), creds.password.clone());
-            return Err(forbidden(format!(
+            return Err(forbidden("nextcloud_group_missing", format!(
                 "your Nextcloud account isn't in the group \"{group}\""
-            )));
+            )).arg("group", group));
         }
     }
     let display = me["display-name"]
@@ -772,7 +774,7 @@ fn check_path(path: &str) -> R<String> {
         && !path.chars().any(char::is_control)
         && path.len() <= 4096;
     if !ok {
-        return Err(bad("bad path"));
+        return Err(bad("path_invalid", "bad path"));
     }
     Ok(path.to_string())
 }
@@ -788,7 +790,7 @@ async fn propfind(nc: &Nc, c: &Creds, path: &str, depth: &str) -> R<Vec<NcFile>>
         .map_err(nc_err)?;
     match res.status().as_u16() {
         207 => {}
-        404 => return Err(not_found("file")),
+        404 => return Err(not_found("file_not_found", "file")),
         s => return Err(nc_err(format!("PROPFIND {path}: {s}"))),
     }
     let xml = res.text().await.map_err(nc_err)?;
@@ -867,14 +869,15 @@ pub async fn share(
         .await?
         .into_iter()
         .next()
-        .ok_or_else(|| not_found("file"))?;
+        .ok_or_else(|| not_found("file_not_found", "file"))?;
     if file.dir {
-        return Err(bad("pick a file, not a folder"));
+        return Err(bad("pick_file_not_folder", "pick a file, not a folder"));
     }
     let (link, made) = nc.public_link(&path, &creds).await.map_err(|e| {
         tracing::warn!("nextcloud share {path}: {e}");
         ApiErr::new(
             StatusCode::BAD_GATEWAY,
+            "nextcloud_share_failed",
             "Nextcloud wouldn't share that file (is link sharing allowed?)",
         )
     })?;
