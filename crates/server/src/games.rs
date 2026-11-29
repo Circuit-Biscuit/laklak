@@ -218,8 +218,11 @@ async fn post_result(st: &St, user: Id, space: Id, code: &str, day: i64, p: &Pla
         .iter()
         .map(|row| row.iter().map(|m| match m { Mark::Correct => "🟩", Mark::Present => "🟨", Mark::Absent => "⬛" }).collect())
         .collect();
-    let hard = if p.hard { " · hard" } else { "" };
-    let content = format!("Daily Word {} #{} · {tries}/6{hard}\n{}", flag(code), day - DAY_ONE + 1, grid.join("\n"));
+    let lang = crate::lang::user_lang(&st.db, user).await;
+    let hard = if p.hard { crate::lang::t(lang, "games.hard", &[]) } else { String::new() };
+    let n = (day - DAY_ONE + 1).to_string();
+    let head = crate::lang::t(lang, "games.share", &[("flag", flag(code)), ("day", &n), ("tries", &tries), ("hard", &hard)]);
+    let content = format!("{head}\n{}", grid.join("\n"));
     messages::post_system(st, &acc.ch, user, MessageKind::Default, None, &content).await?;
     Ok(())
 }
@@ -382,11 +385,9 @@ async fn summarize(st: &St) -> R<()> {
         }
         let Ok(ch) = db::channel(&st.db, channel).await else { continue };
         let bot = bot_user(st, space).await?;
-        let content = format!(
-            "**Daily Word #{}** — yesterday's results\n{}\nToday's puzzles are up. Good luck!",
-            yesterday - DAY_ONE + 1,
-            lines.join("\n")
-        );
+        let owner: Id = sqlx::query_scalar("SELECT owner_id FROM spaces WHERE id = ?").bind(space).fetch_one(&st.db).await?;
+        let lang = crate::lang::user_lang(&st.db, owner).await;
+        let content = crate::lang::t(lang, "games.recap", &[("day", &(yesterday - DAY_ONE + 1).to_string()), ("lines", &lines.join("\n"))]);
         messages::post_system(st, &ch, bot, MessageKind::Default, None, &content).await?;
     }
     Ok(())

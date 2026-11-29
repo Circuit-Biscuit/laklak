@@ -487,5 +487,23 @@
     "leave_title": "'{{ name }}' verlassen",
     "leave_body": "Du kannst nur wieder beitreten, wenn du erneut eingeladen wirst.",
     "leave_ok": "Verlassen"
+  },
+  "email": {
+    "code_subject": "Dein Laklak-Code: {{ code }}",
+    "code_body": "Hallo,\n\nMit diesem Code bestätigst du deine E-Mail-Adresse für Laklak auf {{ server }}:\n\n    {{ code }}\n\nEr gilt 30 Minuten. Wenn du ihn nicht angefordert hast, ignoriere diese E-Mail.\n\nLaklak auf {{ server }}\n",
+    "reset_subject": "Dein Laklak-Code zum Zurücksetzen: {{ code }}",
+    "reset_body": "Hallo {{ name }},\n\njemand wollte das Passwort deines Laklak-Kontos \"{{ username }}\" auf {{ server }} zurücksetzen. Falls du das warst, gib diesen Code auf dem Anmeldebildschirm von Laklak unter \"Passwort vergessen?\" ein:\n\n    {{ code }}\n\nEr gilt 30 Minuten. Falls du es nicht warst, ignoriere diese E-Mail: Dein Passwort bleibt, wie es ist.\n\nLaklak auf {{ server }}\n"
+  },
+  "space": {
+    "text_category": "Textkanäle",
+    "voice_category": "Sprachkanäle",
+    "general_text": "allgemein",
+    "general_voice": "Allgemein",
+    "admin_role": "Admin"
+  },
+  "games": {
+    "share": "Daily Word {{ flag }} #{{ day }} · {{ tries }}/6{{ hard }}",
+    "hard": " · schwer",
+    "recap": "**Daily Word #{{ day }}** — die Ergebnisse von gestern\n{{ lines }}\nDie heutigen Rätsel sind online. Viel Glück!"
   }
 }

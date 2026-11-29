@@ -487,5 +487,23 @@
     "leave_title": "'{{ name }}' alanından ayrıl",
     "leave_body": "Tekrar davet edilmediğin sürece yeniden katılamazsın.",
     "leave_ok": "Ayrıl"
+  },
+  "email": {
+    "code_subject": "Laklak kodun: {{ code }}",
+    "code_body": "Selam,\n\nBu kod, {{ server }} üzerindeki Laklak için e-posta adresini doğrular:\n\n    {{ code }}\n\n30 dakika geçerli. Sen istemediysen bu e-postayı yok say.\n\nLaklak, {{ server }}\n",
+    "reset_subject": "Laklak sıfırlama kodun: {{ code }}",
+    "reset_body": "Selam {{ name }},\n\nBiri, {{ server }} üzerindeki \"{{ username }}\" Laklak hesabının şifresini sıfırlamak istedi. Sendiysen bu kodu Laklak'ın giriş ekranında, \"Şifreni mi unuttun?\" bölümüne gir:\n\n    {{ code }}\n\n30 dakika geçerli. Sen değilsen bu e-postayı yok say: şifren olduğu gibi kalır.\n\nLaklak, {{ server }}\n"
+  },
+  "space": {
+    "text_category": "Yazı Kanalları",
+    "voice_category": "Ses Kanalları",
+    "general_text": "genel",
+    "general_voice": "Genel",
+    "admin_role": "Yönetici"
+  },
+  "games": {
+    "share": "Daily Word {{ flag }} #{{ day }} · {{ tries }}/6{{ hard }}",
+    "hard": " · zor",
+    "recap": "**Daily Word #{{ day }}** — dünün sonuçları\n{{ lines }}\nBugünün bulmacaları hazır. Bol şans!"
   }
 }

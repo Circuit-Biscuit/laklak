@@ -6,6 +6,7 @@ mod db;
 mod embeds;
 mod games;
 mod gateway;
+mod lang;
 mod mail;
 mod messages;
 mod moderation;

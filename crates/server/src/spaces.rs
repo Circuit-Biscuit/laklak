@@ -105,6 +105,7 @@ pub async fn create_space(
     let name = clean(&req.name, MAX_NAME_LEN, "space_name")?;
     let (sid, now, me) = (st.id(), now_ms(), auth.user);
     let (text_cat, voice_cat, general, lounge, admin) = (st.id(), st.id(), st.id(), st.id(), st.id());
+    let lang = crate::lang::user_lang(&st.db, me).await;
     let mut tx = st.db.begin().await?;
     sqlx::query("INSERT INTO spaces (id, name, owner_id, created_at, everyone_permissions) VALUES (?, ?, ?, ?, ?)")
         .bind(sid)
@@ -125,19 +126,20 @@ pub async fn create_space(
     // Every space starts with an Admin role, so making someone an admin is one click.
     sqlx::query(
         "INSERT INTO roles (id, space_id, name, color, position, permissions, hoist, created_at)
-         VALUES (?, ?, 'Admin', '#e5484d', 1, ?, 1, ?)",
+         VALUES (?, ?, ?, '#e5484d', 1, ?, 1, ?)",
     )
     .bind(admin)
     .bind(sid)
+    .bind(crate::lang::t(lang, "space.admin_role", &[]))
     .bind(perm::ADMINISTRATOR as i64)
     .bind(now)
     .execute(&mut *tx)
     .await?;
     for (id, kind, name, pos, parent) in [
-        (text_cat, "category", "Text Channels", 0, None),
-        (voice_cat, "category", "Voice Channels", 1, None),
-        (general, "text", "general", 0, Some(text_cat)),
-        (lounge, "voice", "General", 0, Some(voice_cat)),
+        (text_cat, "category", crate::lang::t(lang, "space.text_category", &[]), 0, None),
+        (voice_cat, "category", crate::lang::t(lang, "space.voice_category", &[]), 1, None),
+        (general, "text", crate::lang::t(lang, "space.general_text", &[]), 0, Some(text_cat)),
+        (lounge, "voice", crate::lang::t(lang, "space.general_voice", &[]), 0, Some(voice_cat)),
     ] {
         sqlx::query("INSERT INTO channels (id, space_id, kind, name, position, parent_id) VALUES (?, ?, ?, ?, ?, ?)")
             .bind(id)

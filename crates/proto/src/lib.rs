@@ -898,6 +898,9 @@ pub struct RegisterReq {
     /// The code e-mailed to `email`, where the server confirms addresses (`ServerInfo::email_confirm`).
     #[serde(default)]
     pub email_code: Option<String>,
+    /// The app's language, for the confirmation e-mail.
+    #[serde(default)]
+    pub lang: Option<String>,
 }
 
 /// `POST /api/auth/forgot`: e-mail a reset code to the account with this username or e-mail. The answer is the
@@ -905,6 +908,9 @@ pub struct RegisterReq {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ForgotPassword {
     pub login: String,
+    /// The app's language, for the e-mail (the account's own setting wins).
+    #[serde(default)]
+    pub lang: Option<String>,
 }
 
 /// `POST /api/auth/reset`: the code from that e-mail and a new password; signs you in (and out everywhere else).

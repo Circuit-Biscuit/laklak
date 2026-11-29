@@ -1809,3 +1809,16 @@ async fn privacy() {
     assert_eq!(send(&td, d_de, "hi erin").await.0, StatusCode::OK);
     let _ = std::fs::remove_dir_all(data);
 }
+
+#[tokio::test]
+async fn new_space_uses_creator_language() {
+    let (app, _st, data) = open_server().await;
+    let (t, _) = signup(&app, "tuna", "Tuna").await;
+    call(&app, "PUT", "/api/me/settings", Some(&t), Some(json!({"lang": "tr"}))).await;
+    let (s, sp) = call(&app, "POST", "/api/spaces", Some(&t), Some(json!({"name": "Ev"}))).await;
+    assert_eq!(s, StatusCode::OK, "{sp}");
+    let names: Vec<&str> = sp["channels"].as_array().unwrap().iter().map(|c| c["name"].as_str().unwrap()).collect();
+    assert!(names.contains(&"Yazı Kanalları") && names.contains(&"genel"), "{names:?}");
+    assert_eq!(sp["roles"][0]["name"], json!("Yönetici"));
+    let _ = std::fs::remove_dir_all(data);
+}

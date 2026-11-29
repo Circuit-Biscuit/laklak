@@ -487,5 +487,23 @@
     "leave_title": "Leave '{{ name }}'",
     "leave_body": "You won't be able to rejoin unless you are invited again.",
     "leave_ok": "Leave"
+  },
+  "email": {
+    "code_subject": "Your Laklak code: {{ code }}",
+    "code_body": "Hi,\n\nThis code confirms your e-mail address for Laklak on {{ server }}:\n\n    {{ code }}\n\nIt works for 30 minutes. If you didn't ask for it, ignore this e-mail.\n\nLaklak at {{ server }}\n",
+    "reset_subject": "Your Laklak reset code: {{ code }}",
+    "reset_body": "Hi {{ name }},\n\nSomeone asked to reset the password of your Laklak account \"{{ username }}\" on {{ server }}. If that was you, enter this code on Laklak's sign-in screen, under \"Forgot password?\":\n\n    {{ code }}\n\nIt works for 30 minutes. If it wasn't you, ignore this e-mail: your password stays as it is.\n\nLaklak at {{ server }}\n"
+  },
+  "space": {
+    "text_category": "Text Channels",
+    "voice_category": "Voice Channels",
+    "general_text": "general",
+    "general_voice": "General",
+    "admin_role": "Admin"
+  },
+  "games": {
+    "share": "Daily Word {{ flag }} #{{ day }} · {{ tries }}/6{{ hard }}",
+    "hard": " · hard",
+    "recap": "**Daily Word #{{ day }}** — yesterday's results\n{{ lines }}\nToday's puzzles are up. Good luck!"
   }
 }

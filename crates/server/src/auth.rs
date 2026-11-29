@@ -234,7 +234,7 @@ pub async fn register(State(st): State<St>, ClientIp(ip): ClientIp, Json(req): J
         match taken {
             Some(true) => return Err(conflict("username_taken", "that username is taken")),
             Some(false) => return Err(conflict("email_taken", "that e-mail address belongs to another account")),
-            None => confirm_email(&st, ip, email, req.email_code.as_deref()).await?,
+            None => confirm_email(&st, ip, email, req.email_code.as_deref(), crate::lang::pick("{}", req.lang.as_deref())).await?,
         }
     }
     let hash = hash_password(req.password).await?;
@@ -504,7 +504,7 @@ const EMAIL_CODE_LIFE_MS: i64 = 30 * 60 * 1000;
 
 /// Confirms `email` belongs to whoever typed it. Without a code: e-mails one (30 minutes, 5 tries, a new one at most
 /// every minute per address) and answers `email_code_sent`. With one: checks it and uses it up.
-async fn confirm_email(st: &St, ip: std::net::IpAddr, email: &str, typed: Option<&str>) -> R<()> {
+async fn confirm_email(st: &St, ip: std::net::IpAddr, email: &str, typed: Option<&str>, lang: &str) -> R<()> {
     let now = now_ms();
     sqlx::query("DELETE FROM email_codes WHERE expires_at < ?").bind(now).execute(&st.db).await?;
     let Some(typed) = typed.map(code_key).filter(|c| !c.is_empty()) else {
@@ -529,16 +529,12 @@ async fn confirm_email(st: &St, ip: std::net::IpAddr, email: &str, typed: Option
             .execute(&st.db)
             .await?;
             let server = st.cfg.name.clone();
-            let body = format!(
-                "Hi,\n\n\
-                 This code confirms your e-mail address for Laklak on {server}:\n\n    {code}\n\n\
-                 It works for 30 minutes. If you didn't ask for it, ignore this e-mail.\n\n\
-                 Laklak at {server}\n"
-            );
+            let args = [("code", code.as_str()), ("server", server.as_str())];
+            let (subject, body) = (crate::lang::t(lang, "email.code_subject", &args), crate::lang::t(lang, "email.code_body", &args));
             let (st, to) = (st.clone(), email.to_string());
             tokio::spawn(async move {
                 let Some(mailer) = &st.mailer else { return };
-                match mailer.send(&to, &format!("Your Laklak code: {code}"), body).await {
+                match mailer.send(&to, &subject, body).await {
                     Ok(()) => tracing::info!("e-mail confirmation code sent"),
                     Err(e) => tracing::warn!("e-mail confirmation code not sent: {e:#}"),
                 }
@@ -602,16 +598,13 @@ pub async fn forgot_password(State(st): State<St>, ClientIp(ip): ClientIp, Json(
     .execute(&st.db)
     .await?;
     let server = st.cfg.name.clone();
-    let body = format!(
-        "Hi {name},\n\n\
-         Someone asked to reset the password of your Laklak account \"{username}\" on {server}. If that was \
-         you, enter this code on Laklak's sign-in screen, under \"Forgot password?\":\n\n    {code}\n\n\
-         It works for 30 minutes. If it wasn't you, ignore this e-mail: your password stays as it is.\n\n\
-         Laklak at {server}\n"
-    );
+    let settings: String = sqlx::query_scalar("SELECT settings FROM users WHERE id = ?").bind(id).fetch_one(&st.db).await?;
+    let lang = crate::lang::pick(&settings, req.lang.as_deref());
+    let args = [("code", code.as_str()), ("server", server.as_str()), ("name", name.as_str()), ("username", username.as_str())];
+    let (subject, body) = (crate::lang::t(lang, "email.reset_subject", &args), crate::lang::t(lang, "email.reset_body", &args));
     tokio::spawn(async move {
         let Some(mailer) = &st.mailer else { return };
-        match mailer.send(&email, &format!("Your Laklak reset code: {code}"), body).await {
+        match mailer.send(&email, &subject, body).await {
             Ok(()) => tracing::info!("reset code e-mailed to {username}"),
             Err(e) => tracing::warn!("reset e-mail for {username} not sent: {e:#}"),
         }
@@ -699,7 +692,7 @@ pub async fn set_email(State(st): State<St>, ClientIp(ip): ClientIp, auth: Auth,
         if taken {
             return Err(conflict("email_taken", "that e-mail address belongs to another account"));
         }
-        confirm_email(&st, ip, email, req.code.as_deref()).await?;
+        confirm_email(&st, ip, email, req.code.as_deref(), crate::lang::user_lang(&st.db, auth.user).await).await?;
     }
     let res = sqlx::query("UPDATE users SET email = ? WHERE id = ?").bind(&email).bind(auth.user).execute(&st.db).await;
     match res {

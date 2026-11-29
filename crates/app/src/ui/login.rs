@@ -206,6 +206,7 @@ pub fn Login(on_done: Callback<()>) -> impl IntoView {
                     device: Some(device_name()),
                     email: Some(email.get_untracked()).filter(|e| !e.trim().is_empty()),
                     email_code: email_code.get_untracked().filter(|c| !c.trim().is_empty()),
+                    lang: Some(i18n::current().into()),
                 };
                 api::call("POST", "/api/auth/register", &body).await
             } else {
@@ -240,7 +241,7 @@ pub fn Login(on_done: Callback<()>) -> impl IntoView {
         spawn_local(async move {
             let login = username.get_untracked().trim().to_string();
             if step == 1 {
-                let r = api::call::<_, ()>("POST", "/api/auth/forgot", &ForgotPassword { login }).await;
+                let r = api::call::<_, ()>("POST", "/api/auth/forgot", &ForgotPassword { login, lang: Some(i18n::current().into()) }).await;
                 busy.set(false);
                 match r {
                     Ok(()) => {
