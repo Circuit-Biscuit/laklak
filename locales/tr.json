@@ -1139,9 +1139,6 @@
       "grad_hint": "Seçili renk temasına tekrar tıklarsan varsayılan temana dönersin.",
       "accent": "Vurgu rengi",
       "app_icon": "Uygulama simgesi",
-      "tray_icon": "Bildirim alanı simgesi",
-      "tray_inverted": "Ters",
-      "tray_same": "Uygulama simgesiyle aynı",
       "icon_desktop": "Laklak'ın görev çubuğundaki ve tepsideki simgesi.",
       "icon_browser": "Laklak'ın bu tarayıcı sekmesindeki simgesi.",
       "message_display": "Mesaj görünümü",
@@ -1203,7 +1200,8 @@
       "candy": "Şeker",
       "gold": "Altın",
       "crimson": "Koyu kırmızı",
-      "mint": "Nane"
+      "mint": "Nane",
+      "inverted": "Ters"
     },
     "a11y": {
       "saturation": "Doygunluk",

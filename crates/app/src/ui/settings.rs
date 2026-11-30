@@ -776,7 +776,7 @@ pub(super) const ACCENTS: [(&str, &str, &str); 9] = [
 ];
 
 /// Names match `APP_ICONS` in glue.js; shown as `settings.icon.<id>`.
-pub(super) const APP_ICONS: [&str; 10] = ["classic", "midnight", "snow", "sunset", "ocean", "forest", "candy", "gold", "crimson", "mint"];
+pub(super) const APP_ICONS: [&str; 11] = ["classic", "midnight", "snow", "sunset", "ocean", "forest", "candy", "gold", "crimson", "mint", "inverted"];
 
 /// A settings row with a label, a hint and a switch on the right.
 pub(super) fn switch(
@@ -863,21 +863,6 @@ fn AppearanceTab() -> impl IntoView {
                     </button>
                 }).collect_view()}
             </div>
-            {desktop::is_desktop().then(|| view! {
-                <h3>{move || tx("settings.appearance.tray_icon")}</h3>
-                <div class="tile-row">
-                    <button class="app-icon-pick" title=move || tx("settings.appearance.tray_inverted") aria-label=move || tx("settings.appearance.tray_inverted")
-                        class:active=move || st.with(|x| x.tray_inverted)
-                        on:click=move |_| s.update_settings(|x| x.tray_inverted = true)>
-                        <img src=desktop::app_icon_url("inverted") alt=""/>
-                    </button>
-                    <button class="app-icon-pick" title=move || tx("settings.appearance.tray_same") aria-label=move || tx("settings.appearance.tray_same")
-                        class:active=move || st.with(|x| !x.tray_inverted)
-                        on:click=move |_| s.update_settings(|x| x.tray_inverted = false)>
-                        <img src=move || desktop::app_icon_url(&st.with(|x| x.app_icon.clone())) alt=""/>
-                    </button>
-                </div>
-            })}
         })}
         <h3>{move || tx("settings.appearance.message_display")}</h3>
         <div class="choice-row">

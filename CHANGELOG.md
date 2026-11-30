@@ -4,6 +4,13 @@
      that phrase). Text for server operators goes under "### For people who run or build Laklak"; the app hides
      sections whose heading starts with "For people who". -->
 
+## Unreleased
+
+### Changed
+
+- **The inverted logo is an app icon.** Pick it with the other app icons in Settings › Appearance; the tray shows
+  your app icon again. The separate Tray icon setting is gone.
+
 ## [0.15.4] — 2026-11-30
 
 ### Fixed

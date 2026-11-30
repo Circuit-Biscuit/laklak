@@ -6,6 +6,13 @@
      und Abschnittsreihenfolge bleiben wie in CHANGELOG.md. Beim Release `## Unreleased` in allen drei Dateien
      umbenennen. -->
 
+## Unreleased
+
+### Geändert
+
+- **Das umgekehrte Logo ist ein App-Symbol.** Wähle es bei den anderen App-Symbolen unter Einstellungen › Darstellung;
+  im Infobereich erscheint wieder dein App-Symbol. Die eigene Einstellung Symbol im Infobereich entfällt.
+
 ## [0.15.4] — 2026-11-30
 
 ### Behoben

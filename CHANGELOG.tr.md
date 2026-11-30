@@ -5,6 +5,13 @@
      uygulama başlığı "Laklak'ı kuranlar" ile başlayan bölümleri gizler. Sürüm başlıkları ve bölüm sırası
      CHANGELOG.md ile aynı kalır. Yayın yaparken `## Unreleased` başlığını üç dosyada da değiştir. -->
 
+## Unreleased
+
+### Değişenler
+
+- **Ters logo artık bir uygulama simgesi.** Ayarlar › Görünüm'de diğer uygulama simgeleriyle birlikte seç; bildirim
+  alanında yine uygulama simgen görünür. Ayrı Bildirim alanı simgesi ayarı kaldırıldı.
+
 ## [0.15.4] — 2026-11-30
 
 ### Düzeltilenler

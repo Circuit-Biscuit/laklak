@@ -91,8 +91,8 @@ fn AppShell() -> impl IntoView {
     Effect::new(move |_| {
         if s.ready.get() {
             let (unread, n) = s.totals();
-            let (on, icon, inverted) = s.settings.with(|st| (st.badge, st.app_icon.clone(), st.tray_inverted));
-            desktop::set_badge(&icon, if on { n } else { 0 }, on && unread, inverted);
+            let (on, icon) = s.settings.with(|st| (st.badge, st.app_icon.clone()));
+            desktop::set_badge(&icon, if on { n } else { 0 }, on && unread);
         }
     });
     // Window icon variant (the default one is built in, so only send it once it's been changed).

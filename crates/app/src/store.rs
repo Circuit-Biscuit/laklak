@@ -31,8 +31,6 @@ pub struct Settings {
     pub accent: String,
     /// App icon variant (taskbar, tray, browser tab); see `APP_ICONS` in glue.js.
     pub app_icon: String,
-    /// The tray shows the inverted logo (default) instead of the app icon (desktop app, not macOS).
-    pub tray_inverted: bool,
     pub compact: bool,
     pub font_size: u8,
     /// Space between message groups, in px.
@@ -163,7 +161,6 @@ impl Default for Settings {
             splash_default: true,
             accent: String::new(),
             app_icon: "classic".into(),
-            tray_inverted: true,
             compact: false,
             font_size: 16,
             group_spacing: 16,
