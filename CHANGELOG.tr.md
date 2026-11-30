@@ -12,6 +12,11 @@
 - **Bildirim alanı simgesini seç.** Ayarlar › Görünüm › Bildirim alanı simgesi: 0.15.2'deki ters logo (hâlâ varsayılan)
   ya da eskisi gibi uygulama simgesiyle aynısı. Yalnızca masaüstü uygulaması; macOS uygulama simgesini kullanır.
 
+### Düzeltilenler
+
+- **İzleyenler için daha akıcı ekran paylaşımı.** 0.13'ten beri sunucu her izleyiciye ne kadar görüntü
+  gönderebileceğini yanlış ölçüyordu; yayınlar tam kaliteye yavaş çıkıyor ve takılıyordu. Artık doğru ölçüyor. Sunucu güncellemesi.
+
 ## [0.15.2] — 2026-11-29
 
 ### Değişenler

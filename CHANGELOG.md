@@ -11,6 +11,11 @@
 - **Choose your tray icon.** Settings › Appearance › Tray icon: the inverted logo from 0.15.2 (still the default) or
   the same icon as the app, as before. Desktop app only; macOS keeps the app icon.
 
+### Fixed
+
+- **Smoother screen shares for viewers.** Since 0.13 the server misjudged how much video it could send each viewer,
+  so streams climbed to full quality slowly and stuttered. It measures properly again. Server update.
+
 ## [0.15.2] — 2026-11-29
 
 ### Changed

@@ -223,6 +223,11 @@ impl Sfu {
                     continue;
                 };
                 c.queued = false;
+                // Bring the client's clock to now first: str0m stamps each packet it sends with the last time it
+                // was given, and the bandwidth estimate for this app (which picks the layers it gets) is built
+                // from those stamps. A viewer that only got frames to forward would send them stamped with its
+                // last timer, tens of ms old.
+                c.handle_input(Input::Timeout(Instant::now()));
                 let next = poll_until_timeout(c, &mut queue, socket);
                 if !c.rtc.is_alive() {
                     gone.push(id);

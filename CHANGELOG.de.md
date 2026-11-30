@@ -13,6 +13,11 @@
 - **Wähle dein Symbol im Infobereich.** Einstellungen › Darstellung › Symbol im Infobereich: das umgekehrte Logo aus
   0.15.2 (weiterhin Standard) oder wie bisher dasselbe wie das App-Symbol. Nur Desktop-App; macOS behält das App-Symbol.
 
+### Behoben
+
+- **Flüssigere Bildschirmübertragungen für Zuschauer.** Seit 0.13 schätzte der Server falsch ein, wie viel Video er
+  jedem Zuschauer schicken kann; Übertragungen erreichten die volle Qualität langsam und ruckelten. Er misst wieder richtig. Server-Update.
+
 ## [0.15.2] — 2026-11-29
 
 ### Geändert
