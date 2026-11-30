@@ -4,6 +4,13 @@
      that phrase). Text for server operators goes under "### For people who run or build Laklak"; the app hides
      sections whose heading starts with "For people who". -->
 
+## [0.15.4] — 2026-11-30
+
+### Fixed
+
+- **Security update for calls.** The server's call encryption uses a maths library that had a bug on some
+  processors (RUSTSEC-2026-0620). Updated to the fixed version. Server update.
+
 ## [0.15.3] — 2026-11-30
 
 ### Changed

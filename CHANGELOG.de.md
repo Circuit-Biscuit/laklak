@@ -6,6 +6,13 @@
      und Abschnittsreihenfolge bleiben wie in CHANGELOG.md. Beim Release `## Unreleased` in allen drei Dateien
      umbenennen. -->
 
+## [0.15.4] — 2026-11-30
+
+### Behoben
+
+- **Sicherheitsupdate für Anrufe.** Die Anrufverschlüsselung des Servers nutzt eine Mathematik-Bibliothek, die auf
+  manchen Prozessoren einen Fehler hatte (RUSTSEC-2026-0620). Auf die behobene Version aktualisiert. Server-Update.
+
 ## [0.15.3] — 2026-11-30
 
 ### Geändert

@@ -5,6 +5,13 @@
      uygulama başlığı "Laklak'ı kuranlar" ile başlayan bölümleri gizler. Sürüm başlıkları ve bölüm sırası
      CHANGELOG.md ile aynı kalır. Yayın yaparken `## Unreleased` başlığını üç dosyada da değiştir. -->
 
+## [0.15.4] — 2026-11-30
+
+### Düzeltilenler
+
+- **Aramalar için güvenlik güncellemesi.** Sunucunun arama şifrelemesinde kullanılan matematik kitaplığında bazı
+  işlemcilerde ortaya çıkan bir hata vardı (RUSTSEC-2026-0620). Düzeltilmiş sürüme güncellendi. Sunucu güncellemesi.
+
 ## [0.15.3] — 2026-11-30
 
 ### Değişenler
