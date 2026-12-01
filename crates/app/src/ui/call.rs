@@ -202,7 +202,7 @@ pub fn CallView(channel: Id) -> impl IntoView {
             <div class="call-head">
                 <Icon name="speaker" size=18/>
                 <span class="ellipsis call-title">{title}</span>
-                <span class="call-count">{move || format!("· {}", util::plural(crate::i18n::current(), "call.people", people.with(|p| p.len()), &[]))}</span>
+                <span class="call-count">{move || util::plural(crate::i18n::current(), "call.people", people.with(|p| p.len()), &[])}</span>
                 <button class="vo-chip" class:on=move || video_only.get() aria-pressed=move || video_only.get().to_string()
                     title=move || tt("call.vo.tip", &[]) aria-label=move || tt("call.vo.label", &[])
                     on:click=move |_| set_video_only(!video_only.get_untracked())>
