@@ -1288,7 +1288,8 @@ pub fn SpaceSettings(space: Id) -> impl IntoView {
     // Sounds needs a server that has them (0.15+): an admin on an older one holds the bit but gets 405s.
     let can = move |p: u64| s.can(Some(space), p) && (p != perm::MANAGE_SOUNDS || crate::soundboard::on_server());
     let tabs = [("overview", "settings.space.overview", perm::MANAGE_SPACE), ("roles", "settings.space.roles", perm::MANAGE_ROLES), ("members", "settings.space.members", 0),
-        ("sounds", "settings.space.sounds", perm::MANAGE_SOUNDS), ("invites", "settings.space.invites", 0), ("bans", "settings.space.bans", perm::BAN_MEMBERS)];
+        ("sounds", "settings.space.sounds", perm::MANAGE_SOUNDS), ("badges", "settings.space.badges", perm::MANAGE_SPACE), ("invites", "settings.space.invites", 0),
+        ("bans", "settings.space.bans", perm::BAN_MEMBERS)];
     let asked = SPACE_TAB.take().filter(|t| tabs.iter().any(|(id, _, need)| id == t && can(*need)));
     let tab = RwSignal::new(asked.unwrap_or(if can(perm::MANAGE_SPACE) { "overview" } else if can(perm::MANAGE_ROLES) { "roles" } else { "members" }));
     let owner = move || s.space(space).is_some_and(|sp| sp.owner_id == s.me_id());
@@ -1321,6 +1322,7 @@ pub fn SpaceSettings(space: Id) -> impl IntoView {
                     "invites" => view! { <SpaceInvites space=space/> }.into_any(),
                     "bans" => view! { <SpaceBans space=space/> }.into_any(),
                     "sounds" => view! { <super::soundboard::SpaceSounds space=space/> }.into_any(),
+                    "badges" => view! { <super::profile::SpaceBadges space=space/> }.into_any(),
                     _ => view! { <SpaceOverview space=space/> }.into_any(),
                 }}
             </section>

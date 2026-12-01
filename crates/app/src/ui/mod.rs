@@ -15,6 +15,7 @@ mod modals;
 mod photos;
 pub mod overlay;
 mod presets;
+mod profile;
 mod quality;
 mod rail;
 mod settings;

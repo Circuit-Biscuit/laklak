@@ -24,6 +24,10 @@ pub fn MemberList() -> impl IntoView {
             Some(sp) => sp.viewers(&c),
             None => c.recipients.clone(),
         };
+        // "Who plays…?": LFG first, then players by rank, the rest faded.
+        if let Some(w) = space.and_then(|sp| s.who_plays.get().filter(|w| w.space == sp)) {
+            return super::profile::who_plays_groups(&users, &w).into_iter().map(|(l, v, faded)| (l, v, space, faded)).collect();
+        }
         let mut hoisted: Vec<(i64, String, Vec<Id>)> = vec![];
         let mut online = vec![];
         let mut offline = vec![];
@@ -45,13 +49,14 @@ pub fn MemberList() -> impl IntoView {
         for (label, mut v) in hoisted.into_iter().map(|(_, n, v)| (n, v)).chain([(i18n::text("shell.status_online", &[]), online), (i18n::text("shell.status_offline", &[]), offline)]) {
             if !v.is_empty() {
                 v.sort_by_cached_key(|&u| util::name_key(&s.name(u, space)));
-                out.push((i18n::text("members.group", &[("label", &label), ("count", &v.len().to_string())]), v, space));
+                out.push((i18n::text("members.group", &[("label", &label), ("count", &v.len().to_string())]), v, space, false));
             }
         }
         out
     };
     // Width: dragged at the left edge, like the channel list's right edge.
     let width = RwSignal::new(s.prefs.with_untracked(|p| p.members_width).clamp(MEMBERS_WIDTH.1, MEMBERS_WIDTH.2));
+    let bar_space = Memo::new(move |_| s.nav.get().channel.and_then(|c| s.channel(c)).and_then(|c| c.space_id));
     let save = Callback::new(move |w| {
         s.prefs.update(|p| p.members_width = w);
         s.save_prefs();
@@ -66,12 +71,13 @@ pub fn MemberList() -> impl IntoView {
                     <span class="title">{t!(i18n, members.title)}</span>
                 </header>
             </Show>
-            <For each=groups key=|(l, v, _)| (l.clone(), v.clone()) let:g>
+            {move || bar_space.get().map(|sp| view! { <super::profile::WhoPlaysBar space=sp/> })}
+            <For each=groups key=|(l, v, _, faded)| (l.clone(), v.clone(), *faded) let:g>
                 {
-                    let (label, users, space) = g;
+                    let (label, users, space, faded) = g;
                     view! {
                         <div class="members-label">{label}</div>
-                        {users.into_iter().map(|u| view! { <MemberRow user=u space=space/> }).collect_view()}
+                        {users.into_iter().map(|u| view! { <MemberRow user=u space=space faded=faded/> }).collect_view()}
                     }
                 }
             </For>
@@ -80,12 +86,12 @@ pub fn MemberList() -> impl IntoView {
 }
 
 #[component]
-fn MemberRow(user: Id, space: Option<Id>) -> impl IntoView {
+fn MemberRow(user: Id, space: Option<Id>, #[prop(optional)] faded: bool) -> impl IntoView {
     let s = store();
     let i18n = use_i18n();
     let color = move || s.role_color(space, user);
     view! {
-        <div class="member" class:offline=move || s.status(user) == Status::Offline
+        <div class="member" class:faded=faded class:offline=move || s.status(user) == Status::Offline
             on:click=move |e| s.open_profile(&e, user)
             on:contextmenu=move |e| super::volume::open_user_menu(&e, user, space)>
             <Avatar user=user size=32 status=true space=space/>
@@ -94,8 +100,12 @@ fn MemberRow(user: Id, space: Option<Id>) -> impl IntoView {
                     {move || s.name(user, space)}
                     {move || (space.and_then(|sp| s.space(sp)).map(|sp| sp.owner_id) == Some(user)).then(|| view! { <span class="crown" title=move || t_string!(i18n, members.owner)>"👑"</span> })}
                     {move || s.user(user).is_some_and(|u| u.bot).then(|| view! { <span class="tag">"BOT"</span> })}
+                    {move || super::profile::is_lfg(space, user).then(super::profile::lfg_chip)}
                 </span>
-                {move || s.status_text(user, space).map(|c| view! { <span class="sub ellipsis">{c}</span> })}
+                {move || match super::profile::filtered_game(space, user) {
+                    Some(g) => super::profile::rank_line(&g).into_any(),
+                    None => s.status_text(user, space).map(|c| view! { <span class="sub ellipsis">{c}</span> }).into_any(),
+                }}
             </div>
             {move || s.voice.with(|v| v.get(&user).map(|v| v.channel_id)).map(|_| view! { <span class="in-call" title=move || t_string!(i18n, members.in_call)><Icon name="speaker" size=14/></span> })}
         </div>
@@ -156,6 +166,7 @@ fn Profile(user: Id, x: i32, y: i32) -> impl IntoView {
                     {move || u().filter(|u| u.bot).map(|_| view! { <span class="tag">"BOT"</span> })}
                 </div>
                 {move || s.status_text(user, space).map(|c| view! { <div class="profile-status">{c}</div> })}
+                <super::profile::PopoutExtra user=user/>
                 <div class="profile-section">
                     <div class="profile-label">{t!(i18n, members.status)}</div>
                     <div>{move || status_label(s.status(user))}</div>
@@ -181,6 +192,7 @@ fn Profile(user: Id, x: i32, y: i32) -> impl IntoView {
                         <RoleChips space=sp user=user/>
                     </div>
                 })}
+                <super::profile::OpenProfile user=user/>
                 {if user == me {
                     view! {
                         <button class="btn wide" on:click=move |_| { s.popout.set(None); s.modal.set(Some(Modal::UserSettings)); }>

@@ -400,7 +400,8 @@
     "short": "{{ dd }}/{{ mm }}/{{ yyyy }} {{ time }}"
   },
   "num": {
-    "decimal": "."
+    "decimal": ".",
+    "group": ","
   },
   "plural": {
     "new_messages_one": "{{ count }} new message",
@@ -412,7 +413,15 @@
     "minutes_one": "{{ count }} minute",
     "minutes_other": "{{ count }} minutes",
     "thread_line_one": "{{ count }} message · started by {{ name }} · active {{ when }}",
-    "thread_line_other": "{{ count }} messages · started by {{ name }} · active {{ when }}"
+    "thread_line_other": "{{ count }} messages · started by {{ name }} · active {{ when }}",
+    "games_one": "{{ count }} game",
+    "games_other": "{{ count }} games",
+    "spaces_one": "{{ count }} space",
+    "spaces_other": "{{ count }} spaces",
+    "people_one": "{{ count }} person has it",
+    "people_other": "{{ count }} people have it",
+    "give_to_one": "Give to {{ count }} person",
+    "give_to_other": "Give to {{ count }} people"
   },
   "login": {
     "code_label": "Authentication code",
@@ -1355,7 +1364,8 @@
       "no_bans": "Nobody is banned.",
       "no_reason": "No reason given",
       "unban": "Unban",
-      "sounds": "Sounds"
+      "sounds": "Sounds",
+      "badges": "Badges"
     },
     "roles": {
       "new_name": "new role",
@@ -1806,5 +1816,244 @@
     "in_channel": "in {{ channel }}",
     "dm": "Direct message",
     "open": "Open in Laklak"
+  },
+  "profile": {
+    "loading": "Loading the profile…",
+    "back": "Back",
+    "edit": "Edit profile",
+    "message": "Message",
+    "call": "Call",
+    "more": "More",
+    "open": "Open profile",
+    "give_badge": "Give a badge",
+    "month_year": "{{ month }} {{ year }}",
+    "since": "{{ place }} since {{ when }}",
+    "usually": "usually {{ from }}–{{ to }}",
+    "about_empty": "Nothing here yet. Add a line about yourself in Edit profile.",
+    "common_none": "Nothing in common yet. Say hi!",
+    "in_common": "In common:",
+    "games_empty": "No games yet. Add up to six in Edit profile › Games.",
+    "lfg": "LFG",
+    "lfg_in": "LFG in {{ n }}",
+    "self_reported": "Ranks and hours by {{ name }}",
+    "no_rank": "No rank",
+    "hours": "{{ n }} h",
+    "days": "{{ n }} days",
+    "see_all": "{{ n }} · see all",
+    "text_default": "Looking for",
+    "plays": "Plays",
+    "more_games": "+{{ n }} more games",
+    "block": {
+      "about": "About",
+      "common": "You have in common",
+      "games": "Games",
+      "badges": "Badges",
+      "word": "Daily Word",
+      "photos": "Photos",
+      "text": "Text block"
+    },
+    "word": {
+      "streak": "Streak",
+      "best": "Best",
+      "wins": "Wins",
+      "points": "Points"
+    },
+    "tab": {
+      "look": "Look & blocks",
+      "about": "About you",
+      "games": "Games"
+    },
+    "unsaved": "Unsaved changes",
+    "reset": "Reset",
+    "save": "Save",
+    "cancel": "Cancel",
+    "done": "Done",
+    "remove": "Remove",
+    "preview": "Preview · how others see you",
+    "desktop": "Desktop",
+    "phone": "Phone",
+    "look": {
+      "background": "Background",
+      "gradient": "Gradient",
+      "image": "Pattern",
+      "upload": "Upload",
+      "upload_btn": "Upload",
+      "upload_hint": "A wide picture works best. JPG, PNG, WebP or GIF.",
+      "accent": "Accent",
+      "accent_default": "The app's accent",
+      "frame": "Avatar frame",
+      "featured": "Featured badge",
+      "featured_none": "None",
+      "blocks": "Blocks · drag to order",
+      "blocks_hint": "Keyboard: Alt + ↑/↓ moves the focused block."
+    },
+    "bg": {
+      "splash": "Splash",
+      "neon": "Neon",
+      "sunset": "Sunset",
+      "aurora": "Aurora",
+      "ember": "Ember",
+      "deep_sea": "Deep sea",
+      "forest": "Forest",
+      "night": "Night"
+    },
+    "img": {
+      "dots": "Dots",
+      "grid": "Grid",
+      "stripes": "Stripes",
+      "stars": "Stars"
+    },
+    "frame": {
+      "none": "None",
+      "accent": "Accent",
+      "splash": "Splash",
+      "double": "Double",
+      "flame": "Flame",
+      "gold": "Gold",
+      "neon": "Neon"
+    },
+    "about": {
+      "about": "About me",
+      "about_hint": "A space where you set your own About me shows that one instead.",
+      "languages": "Languages",
+      "add": "Add…",
+      "time_zone": "Time zone",
+      "use_mine": "Use this device's",
+      "usual_is": "Usually online {{ hours }}, worked out from when you're online. Others see it in their own time.",
+      "usual_none": "Your usual online hours show once Laklak has seen you online for a few days.",
+      "country": "Country · optional",
+      "pronouns": "Pronouns · optional",
+      "interests": "Interests",
+      "interests_hint": "The first two show in your accent.",
+      "text_title": "Text block title",
+      "text": "Text block",
+      "text_placeholder": "Who you'd like to play with, and when."
+    },
+    "games": {
+      "note": "Rank, role and hours are typed in by you and show as yours. Looking for group ends when you join a call or after 3 hours.",
+      "steam": "From the Steam store",
+      "custom": "Added by name",
+      "rank": "Rank",
+      "role": "Main role",
+      "hours": "Hours",
+      "lfg": "Looking for group",
+      "lfg_hint": "Switch on to show LFG for three hours.",
+      "lfg_until": "LFG until {{ time }}",
+      "add": "Add a game",
+      "change": "Add or reorder games"
+    },
+    "picker": {
+      "title": "Favourite games",
+      "hint": "Pick up to {{ max }}. They show on your profile in this order.",
+      "search": "Search games",
+      "searching": "Searching…",
+      "results": "Results · covers from the Steam store",
+      "add_named": "Not on Steam? Add “{{ name }}” by name",
+      "favourites": "Your favourites",
+      "count": "{{ n }} of {{ max }} · drag to order",
+      "order_hint": "Keyboard: focus a cover, then Alt + ←/→ moves it.",
+      "steam_note": "Covers load from Steam.",
+      "name": "Name",
+      "cover": "Cover",
+      "add": "Add"
+    },
+    "wp": {
+      "title": "Who plays…",
+      "clear": "Show everyone",
+      "search": "Search games in {{ space }}",
+      "most_played": "Most played here",
+      "empty": "Nobody here has games on their profile yet.",
+      "count_lfg": "{{ n }} · {{ lfg }} LFG",
+      "lfg": "Looking for group",
+      "plays": "Plays {{ game }}",
+      "others": "Others"
+    }
+  },
+  "badges": {
+    "title": "Badges",
+    "counts": "{{ earned }} earned · {{ way }} on the way",
+    "all": "All",
+    "earned": "Earned",
+    "on_the_way": "On the way",
+    "rarity_note": "· rarity = share of Laklak members who have it",
+    "rarity": {
+      "common": "Common",
+      "uncommon": "Uncommon",
+      "rare": "Rare",
+      "epic": "Epic",
+      "legendary": "Legendary"
+    },
+    "sec": {
+      "word": "Daily Word",
+      "voice": "Voice",
+      "laklak": "Streaming and Laklak"
+    },
+    "space_badge": "{{ space }} badge",
+    "given": "given {{ date }}",
+    "hide": "Hide from your profile",
+    "show": "Show on your profile",
+    "edit": "Edit",
+    "take_back": "Take back",
+    "taken_back": "Badge taken back.",
+    "given_toast": "Badge given.",
+    "edit_title": "Edit badge",
+    "sheet_where": "{{ space }} · its name always shows on the badge",
+    "name": "Name",
+    "picture": "Picture",
+    "colour": "Colour",
+    "what": "What it's for",
+    "give_to": "Give to",
+    "add_people": "Add people…",
+    "delete": "Delete badge",
+    "delete_title": "Delete this badge?",
+    "delete_body": "Everyone who has it loses it. This can't be undone.",
+    "new": "Make a badge",
+    "settings_intro": "Badges this space gives: a name, a picture, a colour and what it's for. Members can hide them; you can take them back.",
+    "word_streak_7": {
+      "name": "7-day streak",
+      "what": "Find every Daily Word 7 days in a row"
+    },
+    "word_streak_30": {
+      "name": "30-day streak",
+      "what": "Find every Daily Word 30 days in a row"
+    },
+    "word_streak_100": {
+      "name": "100-day streak",
+      "what": "Find every Daily Word 100 days in a row · unlocks the Flame frame"
+    },
+    "word_wins_1": {
+      "name": "First win",
+      "what": "Find all of a day's Daily Words"
+    },
+    "word_wins_50": {
+      "name": "50 wins",
+      "what": "Find all of a day's words on 50 days · unlocks the Gold frame"
+    },
+    "voice_10": {
+      "name": "10 hours in voice",
+      "what": "Spend 10 hours in calls"
+    },
+    "voice_100": {
+      "name": "100 hours in voice",
+      "what": "Spend 100 hours in calls"
+    },
+    "voice_1000": {
+      "name": "1,000 hours in voice",
+      "what": "Spend 1,000 hours in calls · unlocks the Neon frame"
+    },
+    "stream_1": {
+      "name": "First stream",
+      "what": "Go live once"
+    },
+    "stream_audience_10": {
+      "name": "Watched by 10",
+      "what": "Have 10 people watch one stream at once"
+    },
+    "since": {
+      "name": "Since {{ n }}",
+      "what": "Joined Laklak in {{ n }}"
+    },
+    "nobody": "Nobody has it yet",
+    "preview": "Preview"
   }
 }

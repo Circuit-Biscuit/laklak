@@ -49,6 +49,7 @@ pub fn ModalHost() -> impl IntoView {
                 Modal::Photos { user, photos, index } => view! { <super::photos::PhotoViewer user photos index/> }.into_any(),
                 Modal::Confirm { title, body, ok, action, focus_cancel } => view! { <Confirm title=title body=body ok=ok action=action focus_cancel=focus_cancel/> }.into_any(),
                 Modal::WhatsNew(seen) => view! { <WhatsNew seen=seen/> }.into_any(),
+                Modal::GiveBadge { space, badge, to } => view! { <super::profile::GiveBadge space badge to/> }.into_any(),
             };
             view! {
                 <div class="modal-backdrop" class:image=image on:mousedown=move |_| s.modal.set(None)>

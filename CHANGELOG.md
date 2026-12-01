@@ -11,6 +11,23 @@
 - **Turn echo cancellation and automatic gain control off.** Settings › Voice & video has a switch for each. With both
   off and noise suppression off too, your mic is sent at music quality, for playing live music to your friends.
 - **Resize the member list.** Drag its left edge, like the channel list's right edge; double-click resets it.
+- **Profiles.** Open profile on someone's card fills the main area with their profile; the member list stays. A
+  header in their background with a framed avatar, languages, time zone with usual online hours, country and
+  pronouns, then About and interests, what you have in common (spaces and games), their games, and their showcase:
+  badges, Daily Word, photos and a text block, in the order they chose. On phones it's one column.
+- **Edit your profile with a live preview.** Pick a background, accent colour, avatar frame and featured badge,
+  switch blocks off and drag them into order, fill in the facts and interests, and see it as others will before
+  you save.
+- **Favourite games.** Search the Steam store and pick up to six, with their covers; games not on Steam can be added
+  by name with a colour or your own cover. Add your rank, main role and hours, and switch on Looking for group: it
+  ends when you join a call or after three hours.
+- **Badges.** Laklak hands them out for Daily Word streaks and wins, hours in calls, streaming and the year you
+  joined, shows how rare each one is and how far you are from the next; some unlock avatar frames. Hide any of
+  them from your profile.
+- **Space badges.** People who can manage a space make badges with a name, picture and colour and give them to
+  members, from a profile or Space settings › Badges, and can take them back.
+- **Who plays…?** Pick a game on top of the member list: people looking for a group come first, then everyone who
+  plays it by rank. Their profile card leads with that game.
 
 ### Changed
 
@@ -30,6 +47,16 @@
 - **The talking ring around small call tiles shows in full.** Its top and bottom were cut off.
 - **No more extra "sharing your screen" bar in the Windows app.** Stop a share from the call bar.
 - **Daily Word: letters flip in place.** The reveal animation no longer throws the row out of the window.
+- **The member list shows on phones.** The members button in a channel did nothing there.
+
+### For people who run or build Laklak
+
+- **Profiles need the server update.** Migration 0020 adds the profile, game, badge and activity tables (time
+  in calls, streams, the hours people are online, kept four weeks); existing data is untouched. New routes:
+  `GET /api/users/{id}/profile`, `PUT /api/me/profile`, `/api/spaces/{id}/badges`, `/api/spaces/{id}/games`,
+  `/api/spaces/{id}/players`.
+- **The server calls Steam's store search.** `GET /api/games/search` asks `store.steampowered.com` for game
+  names (cached ten minutes, at most 60 calls a minute); the apps load covers straight from Steam's CDN.
 
 ## [0.15.5] — 2026-11-30
 

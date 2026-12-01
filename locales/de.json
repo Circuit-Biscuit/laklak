@@ -400,7 +400,8 @@
     "short": "{{ dd }}.{{ mm }}.{{ yyyy }} {{ time }}"
   },
   "num": {
-    "decimal": ","
+    "decimal": ",",
+    "group": "."
   },
   "plural": {
     "new_messages_one": "{{ count }} neue Nachricht",
@@ -412,7 +413,15 @@
     "minutes_one": "{{ count }} Minute",
     "minutes_other": "{{ count }} Minuten",
     "thread_line_one": "{{ count }} Nachricht · gestartet von {{ name }} · aktiv {{ when }}",
-    "thread_line_other": "{{ count }} Nachrichten · gestartet von {{ name }} · aktiv {{ when }}"
+    "thread_line_other": "{{ count }} Nachrichten · gestartet von {{ name }} · aktiv {{ when }}",
+    "games_one": "{{ count }} Spiel",
+    "games_other": "{{ count }} Spiele",
+    "spaces_one": "{{ count }} Space",
+    "spaces_other": "{{ count }} Spaces",
+    "people_one": "{{ count }} Person hat es",
+    "people_other": "{{ count }} Leute haben es",
+    "give_to_one": "An {{ count }} Person geben",
+    "give_to_other": "An {{ count }} Leute geben"
   },
   "login": {
     "code_label": "Bestätigungscode",
@@ -1355,7 +1364,8 @@
       "no_bans": "Niemand ist gebannt.",
       "no_reason": "Kein Grund angegeben",
       "unban": "Entbannen",
-      "sounds": "Sounds"
+      "sounds": "Sounds",
+      "badges": "Abzeichen"
     },
     "roles": {
       "new_name": "neue Rolle",
@@ -1806,5 +1816,244 @@
     "in_channel": "in {{ channel }}",
     "dm": "Direktnachricht",
     "open": "In Laklak öffnen"
+  },
+  "profile": {
+    "loading": "Profil wird geladen …",
+    "back": "Zurück",
+    "edit": "Profil bearbeiten",
+    "message": "Nachricht",
+    "call": "Anrufen",
+    "more": "Mehr",
+    "open": "Profil öffnen",
+    "give_badge": "Abzeichen vergeben",
+    "month_year": "{{ month }} {{ year }}",
+    "since": "{{ place }} seit {{ when }}",
+    "usually": "meist {{ from }}–{{ to }}",
+    "about_empty": "Noch nichts hier. Schreib unter „Profil bearbeiten“ eine Zeile über dich.",
+    "common_none": "Noch nichts gemeinsam. Sag einfach Hallo!",
+    "in_common": "Gemeinsam:",
+    "games_empty": "Noch keine Spiele. Füge unter „Profil bearbeiten › Spiele“ bis zu sechs hinzu.",
+    "lfg": "LFG",
+    "lfg_in": "LFG in {{ n }}",
+    "self_reported": "Ränge und Stunden laut {{ name }}",
+    "no_rank": "Kein Rang",
+    "hours": "{{ n }} Std.",
+    "days": "{{ n }} Tage",
+    "see_all": "{{ n }} · alle ansehen",
+    "text_default": "Ich suche",
+    "plays": "Spielt",
+    "more_games": "+{{ n }} weitere Spiele",
+    "block": {
+      "about": "Über",
+      "common": "Was ihr gemeinsam habt",
+      "games": "Spiele",
+      "badges": "Abzeichen",
+      "word": "Daily Word",
+      "photos": "Fotos",
+      "text": "Textblock"
+    },
+    "word": {
+      "streak": "Serie",
+      "best": "Bestwert",
+      "wins": "Siege",
+      "points": "Punkte"
+    },
+    "tab": {
+      "look": "Aussehen & Blöcke",
+      "about": "Über dich",
+      "games": "Spiele"
+    },
+    "unsaved": "Ungespeicherte Änderungen",
+    "reset": "Zurücksetzen",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "done": "Fertig",
+    "remove": "Entfernen",
+    "preview": "Vorschau · so sehen dich andere",
+    "desktop": "Desktop",
+    "phone": "Handy",
+    "look": {
+      "background": "Hintergrund",
+      "gradient": "Verlauf",
+      "image": "Muster",
+      "upload": "Hochladen",
+      "upload_btn": "Hochladen",
+      "upload_hint": "Am besten ein breites Bild. JPG, PNG, WebP oder GIF.",
+      "accent": "Akzentfarbe",
+      "accent_default": "Akzentfarbe der App",
+      "frame": "Avatar-Rahmen",
+      "featured": "Hervorgehobenes Abzeichen",
+      "featured_none": "Keins",
+      "blocks": "Blöcke · zum Sortieren ziehen",
+      "blocks_hint": "Tastatur: Alt + ↑/↓ verschiebt den gewählten Block."
+    },
+    "bg": {
+      "splash": "Splash",
+      "neon": "Neon",
+      "sunset": "Sonnenuntergang",
+      "aurora": "Polarlicht",
+      "ember": "Glut",
+      "deep_sea": "Tiefsee",
+      "forest": "Wald",
+      "night": "Nacht"
+    },
+    "img": {
+      "dots": "Punkte",
+      "grid": "Raster",
+      "stripes": "Streifen",
+      "stars": "Sterne"
+    },
+    "frame": {
+      "none": "Keiner",
+      "accent": "Akzent",
+      "splash": "Splash",
+      "double": "Doppelt",
+      "flame": "Flamme",
+      "gold": "Gold",
+      "neon": "Neon"
+    },
+    "about": {
+      "about": "Über mich",
+      "about_hint": "In einem Space mit eigenem „Über mich“ wird jenes gezeigt.",
+      "languages": "Sprachen",
+      "add": "Hinzufügen …",
+      "time_zone": "Zeitzone",
+      "use_mine": "Die dieses Geräts",
+      "usual_is": "Meist online {{ hours }}, berechnet aus deinen Online-Zeiten. Andere sehen es in ihrer Zeit.",
+      "usual_none": "Deine üblichen Online-Zeiten erscheinen, sobald Laklak dich ein paar Tage online gesehen hat.",
+      "country": "Land · optional",
+      "pronouns": "Pronomen · optional",
+      "interests": "Interessen",
+      "interests_hint": "Die ersten zwei erscheinen in deiner Akzentfarbe.",
+      "text_title": "Titel des Textblocks",
+      "text": "Textblock",
+      "text_placeholder": "Mit wem du spielen möchtest und wann."
+    },
+    "games": {
+      "note": "Rang, Rolle und Stunden trägst du selbst ein; sie erscheinen als deine Angaben. Gruppensuche endet, wenn du einem Anruf beitrittst, oder nach 3 Stunden.",
+      "steam": "Aus dem Steam-Shop",
+      "custom": "Per Name hinzugefügt",
+      "rank": "Rang",
+      "role": "Hauptrolle",
+      "hours": "Stunden",
+      "lfg": "Sucht Gruppe",
+      "lfg_hint": "Einschalten, um drei Stunden lang LFG zu zeigen.",
+      "lfg_until": "LFG bis {{ time }}",
+      "add": "Spiel hinzufügen",
+      "change": "Spiele hinzufügen oder ordnen"
+    },
+    "picker": {
+      "title": "Lieblingsspiele",
+      "hint": "Wähle bis zu {{ max }}. Sie erscheinen in dieser Reihenfolge auf deinem Profil.",
+      "search": "Spiele suchen",
+      "searching": "Suche läuft …",
+      "results": "Ergebnisse · Cover aus dem Steam-Shop",
+      "add_named": "Nicht auf Steam? „{{ name }}“ per Name hinzufügen",
+      "favourites": "Deine Favoriten",
+      "count": "{{ n }} von {{ max }} · zum Sortieren ziehen",
+      "order_hint": "Tastatur: ein Cover auswählen, dann verschiebt Alt + ←/→ es.",
+      "steam_note": "Cover werden von Steam geladen.",
+      "name": "Name",
+      "cover": "Cover",
+      "add": "Hinzufügen"
+    },
+    "wp": {
+      "title": "Wer spielt …",
+      "clear": "Alle zeigen",
+      "search": "Spiele in {{ space }} suchen",
+      "most_played": "Hier am meisten gespielt",
+      "empty": "Hier hat noch niemand Spiele im Profil.",
+      "count_lfg": "{{ n }} · {{ lfg }} LFG",
+      "lfg": "Sucht Gruppe",
+      "plays": "Spielt {{ game }}",
+      "others": "Andere"
+    }
+  },
+  "badges": {
+    "title": "Abzeichen",
+    "counts": "{{ earned }} verdient · {{ way }} unterwegs",
+    "all": "Alle",
+    "earned": "Verdient",
+    "on_the_way": "Unterwegs",
+    "rarity_note": "· Seltenheit = Anteil der Laklak-Mitglieder, die es haben",
+    "rarity": {
+      "common": "Häufig",
+      "uncommon": "Ungewöhnlich",
+      "rare": "Selten",
+      "epic": "Episch",
+      "legendary": "Legendär"
+    },
+    "sec": {
+      "word": "Daily Word",
+      "voice": "Sprache",
+      "laklak": "Streamen und Laklak"
+    },
+    "space_badge": "Abzeichen von {{ space }}",
+    "given": "verliehen am {{ date }}",
+    "hide": "Im Profil ausblenden",
+    "show": "Im Profil zeigen",
+    "edit": "Bearbeiten",
+    "take_back": "Zurücknehmen",
+    "taken_back": "Abzeichen zurückgenommen.",
+    "given_toast": "Abzeichen vergeben.",
+    "edit_title": "Abzeichen bearbeiten",
+    "sheet_where": "{{ space }} · sein Name steht immer auf dem Abzeichen",
+    "name": "Name",
+    "picture": "Bild",
+    "colour": "Farbe",
+    "what": "Wofür",
+    "give_to": "Vergeben an",
+    "add_people": "Leute hinzufügen …",
+    "delete": "Abzeichen löschen",
+    "delete_title": "Dieses Abzeichen löschen?",
+    "delete_body": "Alle, die es haben, verlieren es. Das lässt sich nicht rückgängig machen.",
+    "new": "Abzeichen erstellen",
+    "settings_intro": "Abzeichen, die dieser Space vergibt: Name, Bild, Farbe und wofür. Mitglieder können sie ausblenden, du kannst sie zurücknehmen.",
+    "word_streak_7": {
+      "name": "7-Tage-Serie",
+      "what": "7 Tage hintereinander alle Wörter von Daily Word finden"
+    },
+    "word_streak_30": {
+      "name": "30-Tage-Serie",
+      "what": "30 Tage hintereinander alle Wörter von Daily Word finden"
+    },
+    "word_streak_100": {
+      "name": "100-Tage-Serie",
+      "what": "100 Tage hintereinander alle Wörter von Daily Word finden · schaltet den Flammen-Rahmen frei"
+    },
+    "word_wins_1": {
+      "name": "Erster Sieg",
+      "what": "Alle Wörter eines Tages finden"
+    },
+    "word_wins_50": {
+      "name": "50 Siege",
+      "what": "An 50 Tagen alle Wörter finden · schaltet den Gold-Rahmen frei"
+    },
+    "voice_10": {
+      "name": "10 Stunden im Sprachkanal",
+      "what": "10 Stunden in Anrufen verbringen"
+    },
+    "voice_100": {
+      "name": "100 Stunden im Sprachkanal",
+      "what": "100 Stunden in Anrufen verbringen"
+    },
+    "voice_1000": {
+      "name": "1.000 Stunden im Sprachkanal",
+      "what": "1.000 Stunden in Anrufen verbringen · schaltet den Neon-Rahmen frei"
+    },
+    "stream_1": {
+      "name": "Erster Stream",
+      "what": "Einmal live gehen"
+    },
+    "stream_audience_10": {
+      "name": "Von 10 gesehen",
+      "what": "10 Leute gleichzeitig einen Stream schauen lassen"
+    },
+    "since": {
+      "name": "Seit {{ n }}",
+      "what": "Seit {{ n }} bei Laklak"
+    },
+    "nobody": "Hat noch niemand",
+    "preview": "Vorschau"
   }
 }

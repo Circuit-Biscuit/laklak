@@ -330,6 +330,9 @@ pub struct SpaceBadge {
     pub color: String,
     pub icon: String,
     pub image: Option<String>,
+    /// The picture's upload id (send it back to keep the picture).
+    #[serde(default)]
+    pub image_id: Option<Id>,
     /// (user, given at).
     pub recipients: Vec<(Id, Millis)>,
 }

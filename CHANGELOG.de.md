@@ -15,6 +15,23 @@
   gesendet, um Freunden live Musik vorzuspielen.
 - **Mitgliederliste in der Größe ändern.** Ziehe ihren linken Rand, wie den rechten Rand der Kanalliste; Doppelklick
   setzt sie zurück.
+- **Profile.** „Profil öffnen“ auf der Karte zeigt das Profil im Hauptbereich; die Mitgliederliste bleibt. Oben
+  der eigene Hintergrund, ein Avatar mit Rahmen, Sprachen, Zeitzone mit den üblichen Online-Zeiten, Land und
+  Pronomen, dann Über und Interessen, was ihr gemeinsam habt (Spaces und Spiele), die Spiele und die Vitrine:
+  Abzeichen, Daily Word, Fotos und ein Textblock, in der gewählten Reihenfolge. Auf dem Handy eine Spalte.
+- **Profil mit Live-Vorschau bearbeiten.** Wähle Hintergrund, Akzentfarbe, Avatar-Rahmen und hervorgehobenes
+  Abzeichen, schalte Blöcke aus und sortiere sie per Ziehen, trag Angaben und Interessen ein und sieh vor dem
+  Speichern, wie andere es sehen.
+- **Lieblingsspiele.** Durchsuche den Steam-Shop und wähle bis zu sechs, mit Cover; Spiele, die nicht auf Steam
+  sind, fügst du per Name mit Farbe oder eigenem Cover hinzu. Trag Rang, Hauptrolle und Stunden ein und schalte
+  „Sucht Gruppe“ an: Es endet, wenn du einem Anruf beitrittst, oder nach drei Stunden.
+- **Abzeichen.** Laklak vergibt sie für Serien und Siege bei Daily Word, Stunden in Anrufen, Streams und das
+  Jahr, in dem du dazugekommen bist, zeigt, wie selten jedes ist und wie weit du vom nächsten entfernt bist;
+  manche schalten Avatar-Rahmen frei. Blende beliebige davon in deinem Profil aus.
+- **Space-Abzeichen.** Wer einen Space verwalten darf, erstellt Abzeichen mit Name, Bild und Farbe und vergibt
+  sie an Mitglieder, aus einem Profil oder unter Space-Einstellungen › Abzeichen, und kann sie zurücknehmen.
+- **Wer spielt …?** Wähle oben in der Mitgliederliste ein Spiel: Zuerst kommen alle, die eine Gruppe suchen,
+  dann alle, die es spielen, nach Rang. Ihre Profilkarte beginnt mit diesem Spiel.
 
 ### Geändert
 
@@ -36,6 +53,17 @@
 - **Keine zusätzliche Leiste „teilt Ihren Bildschirm" mehr in der Windows-App.** Beende das Teilen über die Anrufleiste.
 - **Daily Word: Buchstaben drehen sich an ihrem Platz.** Die Aufdeck-Animation wirft die Zeile nicht mehr aus dem
   Fenster.
+- **Die Mitgliederliste erscheint auf dem Handy.** Der Mitglieder-Knopf im Kanal tat dort nichts.
+
+### Für alle, die Laklak betreiben oder bauen
+
+- **Profile brauchen das Server-Update.** Migration 0020 fügt die Tabellen für Profile, Spiele, Abzeichen und
+  Aktivität hinzu (Zeit in Anrufen, Streams, die Online-Stunden, vier Wochen lang); vorhandene Daten bleiben
+  unverändert. Neue Routen: `GET /api/users/{id}/profile`, `PUT /api/me/profile`, `/api/spaces/{id}/badges`,
+  `/api/spaces/{id}/games`, `/api/spaces/{id}/players`.
+- **Der Server fragt die Steam-Shopsuche.** `GET /api/games/search` holt Spielnamen von
+  `store.steampowered.com` (zehn Minuten zwischengespeichert, höchstens 60 Anfragen pro Minute); die Apps laden
+  Cover direkt vom CDN von Steam.
 
 ## [0.15.5] — 2026-11-30
 

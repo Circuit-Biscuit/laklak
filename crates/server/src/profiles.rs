@@ -728,7 +728,7 @@ async fn space_badge_list(st: &St, space: Id, only: Option<Id>) -> R<Vec<(SpaceB
         .fetch_all(&st.db)
         .await?;
         let image = url.or_else(|| token.zip(filename).map(|(t, f)| db::file_url(&t, &f)));
-        out.push((SpaceBadge { id, space_id, name, description, color, icon, image, recipients }, image_id));
+        out.push((SpaceBadge { id, space_id, name, description, color, icon, image, image_id, recipients }, image_id));
     }
     Ok(out)
 }
@@ -748,8 +748,9 @@ async fn check_badge(st: &St, space: Id, me: Id, req: &SpaceBadgeEdit, current_i
     if !is_color(&req.color) {
         return Err(bad("color_invalid", "colours are #rrggbb"));
     }
-    if let Some(img) = req.image {
-        image_upload(st, me, img, &current_image.into_iter().collect::<Vec<_>>()).await?;
+    // Keeping the picture is fine whoever uploaded it; a new one must be yours.
+    if let Some(img) = req.image.filter(|&i| Some(i) != current_image) {
+        image_upload(st, me, img, &[]).await?;
     }
     let mut recipients: Vec<Id> = vec![];
     for &r in &req.recipients {
