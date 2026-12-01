@@ -1,8 +1,9 @@
-//! Daily Word: our five-letter word game. One puzzle per language per day, the same for everyone on the server;
-//! six tries, hard mode, streaks, points and standings per space, results posted to the space's game channel and a
-//! morning summary (by the "Daily Word" bot) that tags yesterday's players.
+//! Daily Word: our five-letter word game. Three words per language per day, played in order, the same for everyone
+//! on the server; six tries each, two clues (a letter, a hint) at a point each, hard mode, streaks, points and
+//! standings per space, the day's result posted to the space's game channel and a morning summary (by the "Daily
+//! Word" bot) that tags yesterday's players.
 //!
-//! The answer never leaves the server until you've finished, and every guess is checked here, so it can't be read
+//! An answer never leaves the server until you've finished that word (clues come from here too), and every guess is checked here, so it can't be read
 //! out of the app and results can't be faked. Answers come from our own curated lists (`words/`), shuffled with a
 //! secret per-server seed, so the public lists don't give the order away.
 
@@ -12,7 +13,7 @@ use std::time::Duration;
 
 use axum::Json;
 use axum::extract::{Query, State};
-use laklak_proto::word::{self, GuessReq, Mark, Overview, Player, Standing, Stats, Status, Today};
+use laklak_proto::word::{self, Clue, ClueReq, GuessReq, Mark, Overview, Player, Standing, Stats, Status, Today, WordResult};
 use laklak_proto::{Event, Id, MessageKind};
 use serde::Deserialize;
 
@@ -29,6 +30,8 @@ struct Lang {
     /// Answers in this server's secret order.
     answers: Vec<String>,
     allowed: HashSet<String>,
+    /// A short description of each answer (`word<TAB>hint`).
+    hints: HashMap<String, String>,
 }
 
 static LANGS: OnceLock<HashMap<&'static str, Lang>> = OnceLock::new();
@@ -49,19 +52,38 @@ pub async fn init(st: &St) -> anyhow::Result<()> {
         }
     };
     let mut map = HashMap::new();
-    for (code, answers, allowed, extra) in [
-        ("en", include_str!("../words/en_answers.txt"), include_str!("../words/en_allowed.txt"), include_str!("../words/en_extra_allowed.txt")),
-        ("tr", include_str!("../words/tr_answers.txt"), include_str!("../words/tr_allowed.txt"), include_str!("../words/tr_extra_allowed.txt")),
-    ] {
+    for (code, answers, allowed, extra, hints) in WORD_LISTS {
         let mut answers: Vec<String> = lines(answers).collect();
         answers.sort();
         answers.dedup();
         let allowed: HashSet<String> = lines(allowed).chain(lines(extra)).chain(answers.iter().cloned()).collect();
         shuffle(&mut answers, seed ^ fnv(code));
-        map.insert(code, Lang { answers, allowed });
+        map.insert(code, Lang { answers, allowed, hints: hints_of(hints) });
     }
     let _ = LANGS.set(map);
     Ok(())
+}
+
+/// Per language: answers, allowed guesses, more allowed guesses, hints.
+const WORD_LISTS: [(&str, &str, &str, &str, &str); 2] = [
+    (
+        "en",
+        include_str!("../words/en_answers.txt"),
+        include_str!("../words/en_allowed.txt"),
+        include_str!("../words/en_extra_allowed.txt"),
+        include_str!("../words/en_hints.txt"),
+    ),
+    (
+        "tr",
+        include_str!("../words/tr_answers.txt"),
+        include_str!("../words/tr_allowed.txt"),
+        include_str!("../words/tr_extra_allowed.txt"),
+        include_str!("../words/tr_hints.txt"),
+    ),
+];
+
+fn hints_of(s: &str) -> HashMap<String, String> {
+    lines(s).filter_map(|l| l.split_once('\t').map(|(w, h)| (w.trim().to_string(), h.trim().to_string()))).collect()
 }
 
 fn fnv(s: &str) -> u64 {
@@ -95,41 +117,128 @@ fn today(st: &St) -> (i64, i64) {
     (day, (day + 1) * DAY_MS - offset)
 }
 
-fn answer(l: &Lang, day: i64) -> &str {
-    &l.answers[(day - DAY_ONE).rem_euclid(l.answers.len() as i64) as usize]
+/// The day's answer number `word` (1..=WORDS; 0 is the single word of a day from before there were three).
+fn answer(l: &Lang, day: i64, word: u8) -> &str {
+    let d = day - DAY_ONE;
+    let i = if word == 0 { d } else { d * word::WORDS as i64 + i64::from(word) - 1 };
+    &l.answers[i.rem_euclid(l.answers.len() as i64) as usize]
 }
 
+/// One word of a player's day.
 struct Play {
+    user: Id,
+    lang: String,
+    day: i64,
+    word: u8,
     guesses: Vec<String>,
     hard: bool,
     solved: bool,
     finished_at: Option<i64>,
+    /// The letter clue's position.
+    letter: Option<u8>,
+    hint: bool,
 }
 
-async fn play(st: &St, user: Id, code: &str, day: i64) -> R<Option<Play>> {
-    let row: Option<(String, bool, bool, Option<i64>)> =
-        sqlx::query_as("SELECT guesses, hard, solved, finished_at FROM word_plays WHERE user_id = ? AND lang = ? AND day = ?")
-            .bind(user)
-            .bind(code)
-            .bind(day)
-            .fetch_optional(&st.db)
-            .await?;
-    Ok(row.map(|(g, hard, solved, finished_at)| Play { guesses: serde_json::from_str(&g).unwrap_or_default(), hard, solved, finished_at }))
+/// `SELECT` a `Row` from word_plays (static SQL, for sqlx).
+macro_rules! select_plays {
+    ($rest:literal) => {
+        concat!("SELECT user_id, lang, day, word, guesses, hard, solved, finished_at, clue_letter, clue_hint FROM word_plays ", $rest)
+    };
 }
+type Row = (Id, String, i64, i64, String, bool, bool, Option<i64>, Option<i64>, bool);
 
-fn status(p: Option<&Play>) -> Status {
-    match p {
-        Some(p) if p.solved => Status::Won,
-        Some(p) if p.finished_at.is_some() => Status::Lost,
-        _ => Status::Playing,
+impl From<Row> for Play {
+    fn from((user, lang, day, word, g, hard, solved, finished_at, letter, hint): Row) -> Play {
+        let guesses = serde_json::from_str(&g).unwrap_or_default();
+        Play { user, lang, day, word: word as u8, guesses, hard, solved, finished_at, letter: letter.map(|l| l as u8), hint }
     }
+}
+
+impl Play {
+    fn new(user: Id, lang: &str, day: i64, word: u8) -> Play {
+        Play { user, lang: lang.into(), day, word, guesses: vec![], hard: false, solved: false, finished_at: None, letter: None, hint: false }
+    }
+
+    fn clues(&self) -> u8 {
+        u8::from(self.letter.is_some()) + u8::from(self.hint)
+    }
+
+    /// Once finished: `points()` less a point per clue, never below 0.
+    fn points(&self) -> i64 {
+        if self.finished_at.is_none() { 0 } else { (points(self.guesses.len(), self.solved) - i64::from(self.clues())).max(0) }
+    }
+
+    fn status(&self) -> Status {
+        if self.solved {
+            Status::Won
+        } else if self.finished_at.is_some() {
+            Status::Lost
+        } else {
+            Status::Playing
+        }
+    }
+
+    fn result(&self) -> WordResult {
+        WordResult { status: self.status(), tries: self.guesses.len() as u8, clues: self.clues(), points: self.points() }
+    }
+
+    async fn save(&self, st: &St, space: Option<Id>) -> R<()> {
+        sqlx::query(
+            "INSERT INTO word_plays (user_id, lang, day, word, guesses, hard, solved, finished_at, space_id, clue_letter, clue_hint)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT (user_id, lang, day, word) DO UPDATE SET guesses = excluded.guesses, hard = excluded.hard,
+               solved = excluded.solved, finished_at = excluded.finished_at, space_id = COALESCE(excluded.space_id, word_plays.space_id),
+               clue_letter = excluded.clue_letter, clue_hint = excluded.clue_hint",
+        )
+        .bind(self.user)
+        .bind(&self.lang)
+        .bind(self.day)
+        .bind(self.word)
+        .bind(serde_json::to_string(&self.guesses).unwrap_or_default())
+        .bind(self.hard)
+        .bind(self.solved)
+        .bind(self.finished_at)
+        .bind(space)
+        .bind(self.letter)
+        .bind(self.hint)
+        .execute(&st.db)
+        .await?;
+        Ok(())
+    }
+}
+
+/// Your words of `day` (not a day's single word from before), in order.
+async fn plays(st: &St, user: Id, code: &str, day: i64) -> R<Vec<Play>> {
+    let rows: Vec<Row> = sqlx::query_as(select_plays!("WHERE user_id = ? AND lang = ? AND day = ? AND word > 0 ORDER BY word"))
+        .bind(user)
+        .bind(code)
+        .bind(day)
+        .fetch_all(&st.db)
+        .await?;
+    Ok(rows.into_iter().map(Play::from).collect())
+}
+
+/// The word you're on: the first one not finished (the last once the day is done).
+fn current(plays: &[Play]) -> u8 {
+    (1..=word::WORDS as u8).find(|k| !plays.iter().any(|p| p.word == *k && p.finished_at.is_some())).unwrap_or(word::WORDS as u8)
+}
+
+/// The word you're on, ready to play (new if you haven't started it), or a conflict once the day is done.
+async fn playing(st: &St, user: Id, code: &str, day: i64) -> R<Play> {
+    let mine = plays(st, user, code, day).await?;
+    let k = current(&mine);
+    let p = mine.into_iter().find(|p| p.word == k).unwrap_or_else(|| Play::new(user, code, day, k));
+    if p.finished_at.is_some() {
+        return Err(conflict("puzzle_finished", "you've finished today's words — new ones come tomorrow"));
+    }
+    Ok(p)
 }
 
 fn marks(p: &Play, answer: &str) -> Vec<Vec<Mark>> {
     p.guesses.iter().map(|g| word::score(g, answer)).collect()
 }
 
-/// Points for one finished game: 6 for one try … 1 for six, 0 for a miss.
+/// Points for one finished word: 6 for one try … 1 for six, 0 for a miss.
 fn points(tries: usize, solved: bool) -> i64 {
     if solved { 7 - tries as i64 } else { 0 }
 }
@@ -138,10 +247,12 @@ fn points(tries: usize, solved: bool) -> i64 {
 pub struct WordQuery {
     pub lang: String,
     pub space_id: Option<Id>,
+    /// Which of today's words to show (default: the one you're on).
+    pub word: Option<u8>,
 }
 
 pub async fn get(State(st): State<St>, auth: Auth, Query(q): Query<WordQuery>) -> R<Json<Overview>> {
-    Ok(Json(overview(&st, auth.user, &q.lang, q.space_id).await?))
+    Ok(Json(overview(&st, auth.user, &q.lang, q.space_id, q.word).await?))
 }
 
 pub async fn guess(State(st): State<St>, auth: Auth, Json(req): Json<GuessReq>) -> R<Json<Overview>> {
@@ -154,12 +265,10 @@ pub async fn guess(State(st): State<St>, auth: Auth, Json(req): Json<GuessReq>) 
     if !l.allowed.contains(&word) {
         return Err(bad("word_unknown", "not in the word list"));
     }
-    let answer = answer(l, day);
-    let mut p = play(&st, auth.user, &req.lang, day)
-        .await?
-        .unwrap_or(Play { guesses: vec![], hard: req.hard, solved: false, finished_at: None });
-    if p.finished_at.is_some() {
-        return Err(conflict("puzzle_finished", "you've finished today's puzzle — a new one comes tomorrow"));
+    let mut p = playing(&st, auth.user, &req.lang, day).await?;
+    let answer = answer(l, day, p.word);
+    if p.guesses.is_empty() {
+        p.hard = req.hard;
     }
     if p.hard {
         let earlier: Vec<word::Guess> = p.guesses.iter().map(|g| word::Guess { word: g.clone(), marks: word::score(g, answer) }).collect();
@@ -179,50 +288,82 @@ pub async fn guess(State(st): State<St>, auth: Auth, Json(req): Json<GuessReq>) 
     if p.solved || p.guesses.len() >= word::TRIES {
         p.finished_at = Some(now_ms());
     }
-    sqlx::query(
-        "INSERT INTO word_plays (user_id, lang, day, guesses, hard, solved, finished_at, space_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT (user_id, lang, day) DO UPDATE SET guesses = excluded.guesses, solved = excluded.solved,
-           finished_at = excluded.finished_at, space_id = COALESCE(excluded.space_id, word_plays.space_id)",
-    )
-    .bind(auth.user)
-    .bind(&req.lang)
-    .bind(day)
-    .bind(serde_json::to_string(&p.guesses).unwrap_or_default())
-    .bind(p.hard)
-    .bind(p.solved)
-    .bind(p.finished_at)
-    .bind(req.space_id)
-    .execute(&st.db)
-    .await?;
+    p.save(&st, req.space_id).await?;
     if p.finished_at.is_some()
+        && usize::from(p.word) == word::WORDS
         && let Some(space) = req.space_id
     {
-        let _ = post_result(&st, auth.user, space, &req.lang, day, &p, answer).await;
+        let _ = post_result(&st, auth.user, space, &req.lang, day).await;
     }
-    Ok(Json(overview(&st, auth.user, &req.lang, req.space_id).await?))
+    Ok(Json(overview(&st, auth.user, &req.lang, req.space_id, Some(p.word)).await?))
+}
+
+/// Take a clue on the word you're on. The server picks the letter, so the answer stays here.
+pub async fn clue(State(st): State<St>, auth: Auth, Json(req): Json<ClueReq>) -> R<Json<Overview>> {
+    let l = lang(&req.lang)?;
+    let (day, _) = today(&st);
+    let mut p = playing(&st, auth.user, &req.lang, day).await?;
+    match req.clue {
+        Clue::Letter if p.letter.is_none() => {
+            let answer: Vec<char> = answer(l, day, p.word).chars().collect();
+            let open: Vec<usize> = (0..word::LENGTH).filter(|i| !p.guesses.iter().any(|g| g.chars().nth(*i) == Some(answer[*i]))).collect();
+            p.letter = open.get(rand::random::<u32>() as usize % open.len().max(1)).map(|i| *i as u8);
+        }
+        Clue::Hint => p.hint = true,
+        Clue::Letter => {}
+    }
+    p.save(&st, req.space_id).await?;
+    Ok(Json(overview(&st, auth.user, &req.lang, req.space_id, Some(p.word)).await?))
 }
 
 fn flag(code: &str) -> &'static str {
     word::LANGS.iter().find(|(c, ..)| *c == code).map_or("", |(_, _, f)| f)
 }
 
-/// The spoiler-free result, as the player's own message in the space's game channel (if they may post there).
-async fn post_result(st: &St, user: Id, space: Id, code: &str, day: i64, p: &Play, answer: &str) -> R<()> {
+/// The spoiler-free day result: points, each word's tries (and a 💡 per clue), the grids side by side.
+fn share_text(lang: &str, l: &Lang, plays: &[Play]) -> String {
+    let Some(first) = plays.first() else { return String::new() };
+    let hard = if plays.iter().all(|p| p.hard) { crate::lang::t(lang, "games.hard", &[]) } else { String::new() };
+    let total: i64 = plays.iter().map(Play::points).sum();
+    let head = crate::lang::t(
+        lang,
+        "games.share",
+        &[
+            ("flag", flag(&first.lang)),
+            ("day", &(first.day - DAY_ONE + 1).to_string()),
+            ("points", &total.to_string()),
+            ("max", &(word::WORDS * 6).to_string()),
+            ("hard", &hard),
+        ],
+    );
+    let words: Vec<String> = plays
+        .iter()
+        .map(|p| format!("{}/6{}", if p.solved { p.guesses.len().to_string() } else { "X".into() }, "💡".repeat(p.clues().into())))
+        .collect();
+    let grids: Vec<Vec<String>> = plays
+        .iter()
+        .map(|p| {
+            marks(p, answer(l, p.day, p.word))
+                .iter()
+                .map(|row| row.iter().map(|m| match m { Mark::Correct => "🟩", Mark::Present => "🟨", Mark::Absent => "⬛" }).collect())
+                .collect()
+        })
+        .collect();
+    let rows: Vec<String> = (0..grids.iter().map(Vec::len).max().unwrap_or(0))
+        .map(|r| grids.iter().map(|g| g.get(r).cloned().unwrap_or_else(|| "⬜".repeat(word::LENGTH))).collect::<Vec<_>>().join(" "))
+        .collect();
+    format!("{head}\n{}\n{}", words.join(" · "), rows.join("\n"))
+}
+
+/// The day's result, as the player's own message in the space's game channel (if they may post there).
+async fn post_result(st: &St, user: Id, space: Id, code: &str, day: i64) -> R<()> {
     let Some(channel) = game_channel(st, space).await? else { return Ok(()) };
     let acc = db::access(&st.db, user, channel).await?;
     if !acc.can_post() {
         return Ok(());
     }
-    let tries = if p.solved { p.guesses.len().to_string() } else { "X".into() };
-    let grid: Vec<String> = marks(p, answer)
-        .iter()
-        .map(|row| row.iter().map(|m| match m { Mark::Correct => "🟩", Mark::Present => "🟨", Mark::Absent => "⬛" }).collect())
-        .collect();
     let lang = crate::lang::user_lang(&st.db, user).await;
-    let hard = if p.hard { crate::lang::t(lang, "games.hard", &[]) } else { String::new() };
-    let n = (day - DAY_ONE + 1).to_string();
-    let head = crate::lang::t(lang, "games.share", &[("flag", flag(code)), ("day", &n), ("tries", &tries), ("hard", &hard)]);
-    let content = format!("{head}\n{}", grid.join("\n"));
+    let content = share_text(lang, self::lang(code)?, &plays(st, user, code, day).await?);
     messages::post_system(st, &acc.ch, user, MessageKind::Default, None, &content).await?;
     Ok(())
 }
@@ -235,76 +376,96 @@ async fn game_channel(st: &St, space: Id) -> R<Option<Id>> {
         .flatten())
 }
 
-async fn overview(st: &St, user: Id, code: &str, space: Option<Id>) -> R<Overview> {
+/// A player's words of one day that count (the three, or a day's single word from before there were three), and
+/// whether they're all finished.
+fn day_words(rows: &[Play]) -> (Vec<&Play>, bool) {
+    let new = rows.iter().any(|p| p.word > 0);
+    let words: Vec<&Play> = rows.iter().filter(|p| (p.word > 0) == new).collect();
+    let done = words.iter().filter(|p| p.finished_at.is_some()).count() == if new { word::WORDS } else { 1 };
+    (words, done)
+}
+
+async fn overview(st: &St, user: Id, code: &str, space: Option<Id>, show: Option<u8>) -> R<Overview> {
     let l = lang(code)?;
     let (day, next) = today(st);
-    let answer = answer(l, day);
-    let mine = play(st, user, code, day).await?;
-    let state = status(mine.as_ref());
-    let today = Today {
+    let mine = plays(st, user, code, day).await?;
+    let k = show.unwrap_or(u8::MAX).clamp(1, current(&mine));
+    let this = mine.iter().find(|p| p.word == k);
+    let answer = answer(l, day, k);
+    let state = this.map_or(Status::Playing, Play::status);
+    let mut today = Today {
         lang: code.into(),
         number: day - DAY_ONE + 1,
-        guesses: mine
-            .as_ref()
-            .map(|p| p.guesses.iter().map(|g| word::Guess { word: g.clone(), marks: word::score(g, answer) }).collect())
-            .unwrap_or_default(),
-        hard: mine.as_ref().is_some_and(|p| p.hard),
+        word: k,
+        guesses: this.map(|p| p.guesses.iter().map(|g| word::Guess { word: g.clone(), marks: word::score(g, answer) }).collect()).unwrap_or_default(),
+        hard: this.is_some_and(|p| p.hard),
         status: state,
         answer: (state != Status::Playing).then(|| answer.to_string()),
+        letter: this.and_then(|p| p.letter).and_then(|i| answer.chars().nth(i.into()).map(|c| (i, word::display(code, &c.to_string())))),
+        hint: this.filter(|p| p.hint).and_then(|_| l.hints.get(answer).cloned()),
+        words: mine.iter().map(Play::result).collect(),
+        share: None,
         next_in_ms: next - now_ms(),
     };
+    if today.day_done() {
+        today.share = Some(share_text(crate::lang::user_lang(&st.db, user).await, l, &mine));
+    }
     // The space's people: who played today, and the standings.
     let members: Vec<Id> = match space {
         Some(sp) if db::is_member(&st.db, sp, user).await? => db::space_members(&st.db, sp).await?,
         _ => vec![user],
     };
-    let ids = db::json_ids(&members);
-    let rows: Vec<(Id, String, i64, String, bool, Option<i64>)> = sqlx::query_as(
-        "SELECT user_id, lang, day, guesses, solved, finished_at FROM word_plays
-         WHERE user_id IN (SELECT value FROM json_each(?)) ORDER BY day",
-    )
-    .bind(&ids)
-    .fetch_all(&st.db)
-    .await?;
+    let rows: Vec<Row> =
+        sqlx::query_as(select_plays!("WHERE user_id IN (SELECT value FROM json_each(?)) ORDER BY day, user_id, lang, word"))
+            .bind(db::json_ids(&members))
+            .fetch_all(&st.db)
+            .await?;
+    let rows: Vec<Play> = rows.into_iter().map(Play::from).collect();
     let mut players = vec![];
     let (mut week, mut month, mut all): (HashMap<Id, Standing>, HashMap<Id, Standing>, HashMap<Id, Standing>) = Default::default();
     let mut stats = Stats { distribution: vec![0; word::TRIES], ..Default::default() };
     let mut streak_days: Vec<(i64, bool)> = vec![];
-    for (uid, lc, d, guesses, solved, finished_at) in &rows {
-        let g: Vec<String> = serde_json::from_str(guesses).unwrap_or_default();
-        if lc == code && *d == day {
-            let p = Play { guesses: g.clone(), hard: false, solved: *solved, finished_at: *finished_at };
-            players.push(Player {
-                user_id: *uid,
-                tries: g.len() as u8,
-                status: status(Some(&p)),
-                marks: (state != Status::Playing && finished_at.is_some()).then(|| marks(&p, answer)),
-            });
+    for group in rows.chunk_by(|a, b| (a.day, a.user, &a.lang) == (b.day, b.user, &b.lang)) {
+        let (words, done) = day_words(group);
+        let (uid, d, lc) = (group[0].user, group[0].day, group[0].lang.as_str());
+        let finished: Vec<&Play> = words.iter().copied().filter(|p| p.finished_at.is_some()).collect();
+        let pts: i64 = finished.iter().map(|p| p.points()).sum();
+        let won = finished.iter().filter(|p| p.solved).count();
+        let all_found = done && won == words.len();
+        if lc == code && d == day {
+            let status = if !done { Status::Playing } else if all_found { Status::Won } else { Status::Lost };
+            players.push(Player { user_id: uid, done: finished.len() as u8, points: pts, status });
         }
-        if finished_at.is_none() {
-            continue;
-        }
-        let pts = points(g.len(), *solved);
-        for (table, from) in [(&mut week, day - 6), (&mut month, day - 29), (&mut all, i64::MIN)] {
-            if *d >= from {
-                let e = table.entry(*uid).or_insert(Standing { user_id: *uid, points: 0, played: 0, won: 0 });
-                e.points += pts;
-                e.played += 1;
-                e.won += u32::from(*solved);
-            }
-        }
-        if *uid == user && lc == code {
-            stats.played += 1;
-            if *solved {
-                stats.won += 1;
-                if let Some(slot) = stats.distribution.get_mut(g.len().saturating_sub(1)) {
-                    *slot += 1;
+        if uid == user && lc == code {
+            for p in &finished {
+                stats.played += 1;
+                if p.solved {
+                    stats.won += 1;
+                    if let Some(slot) = stats.distribution.get_mut(p.guesses.len().saturating_sub(1)) {
+                        *slot += 1;
+                    }
                 }
             }
-            streak_days.push((*d, *solved));
+        }
+        // A day counts once its words are all finished, or once it's over.
+        if !done && d >= day {
+            continue;
+        }
+        if !finished.is_empty() {
+            for (table, from) in [(&mut week, day - 6), (&mut month, day - 29), (&mut all, i64::MIN)] {
+                if d >= from {
+                    let e = table.entry(uid).or_insert(Standing { user_id: uid, points: 0, played: 0, won: 0 });
+                    e.points += pts;
+                    e.played += finished.len() as u32;
+                    e.won += won as u32;
+                }
+            }
+        }
+        if uid == user && lc == code {
+            streak_days.push((d, all_found));
         }
     }
-    // Streaks: consecutive days won; the current one may end today or yesterday.
+    // Streaks: consecutive days with every word found; the current one may end today or yesterday.
     let (mut run, mut last) = (0u32, None::<i64>);
     for (d, solved) in &streak_days {
         run = if *solved && last == Some(d - 1) { run + 1 } else if *solved { 1 } else { 0 };
@@ -312,7 +473,7 @@ async fn overview(st: &St, user: Id, code: &str, space: Option<Id>) -> R<Overvie
         stats.max_streak = stats.max_streak.max(run);
     }
     stats.current_streak = if last.is_some_and(|d| d >= day - 1) { run } else { 0 };
-    players.sort_by_key(|p| (p.status != Status::Won, p.tries));
+    players.sort_by_key(|p| (std::cmp::Reverse(p.done), std::cmp::Reverse(p.points)));
     let rank = |m: HashMap<Id, Standing>| {
         let mut v: Vec<Standing> = m.into_values().collect();
         v.sort_by_key(|s| (std::cmp::Reverse(s.points), std::cmp::Reverse(s.won), s.user_id));
@@ -352,31 +513,30 @@ async fn summarize(st: &St) -> R<()> {
         let members = db::space_members(&st.db, space).await?;
         let mut lines = vec![];
         for (code, _, flag) in word::LANGS {
-            let rows: Vec<(Id, String, bool, i64)> = sqlx::query_as(
-                "SELECT user_id, guesses, solved, finished_at FROM word_plays
-                 WHERE lang = ? AND day = ? AND finished_at IS NOT NULL AND user_id IN (SELECT value FROM json_each(?))",
-            )
+            let rows: Vec<Row> = sqlx::query_as(select_plays!("WHERE lang = ? AND day = ? AND user_id IN (SELECT value FROM json_each(?)) ORDER BY user_id, word"))
             .bind(code)
             .bind(yesterday)
             .bind(db::json_ids(&members))
             .fetch_all(&st.db)
             .await?;
-            if rows.is_empty() {
+            let rows: Vec<Play> = rows.into_iter().map(Play::from).collect();
+            // Per player: day points out of the most they could have had, and when they finished.
+            let mut ranked: Vec<(Id, i64, usize, i64)> = rows
+                .chunk_by(|a, b| a.user == b.user)
+                .filter_map(|group| {
+                    let (words, _) = day_words(group);
+                    let at = words.iter().filter_map(|p| p.finished_at).max()?;
+                    Some((group[0].user, words.iter().map(|p| p.points()).sum(), if words[0].word == 0 { 6 } else { word::WORDS * 6 }, at))
+                })
+                .collect();
+            if ranked.is_empty() {
                 continue;
             }
-            let mut ranked: Vec<(Id, usize, bool, i64)> = rows
-                .into_iter()
-                .map(|(u, g, solved, at)| (u, serde_json::from_str::<Vec<String>>(&g).map_or(0, |g| g.len()), solved, at))
-                .collect();
-            ranked.sort_by_key(|(_, tries, solved, at)| (!solved, *tries, *at));
+            ranked.sort_by_key(|(_, pts, _, at)| (std::cmp::Reverse(*pts), *at));
             let parts: Vec<String> = ranked
                 .iter()
                 .enumerate()
-                .map(|(i, (u, tries, solved, _))| {
-                    let crown = if i == 0 && *solved { "👑 " } else { "" };
-                    let score = if *solved { format!("{tries}/6") } else { "X/6".into() };
-                    format!("{crown}<@{u}> {score}")
-                })
+                .map(|(i, (u, pts, max, _))| format!("{}<@{u}> {pts}/{max}", if i == 0 && *pts > 0 { "👑 " } else { "" }))
                 .collect();
             lines.push(format!("{flag} {}", parts.join(" · ")));
         }
@@ -456,5 +616,37 @@ mod tests {
         assert_eq!(points(1, true), 6);
         assert_eq!(points(6, true), 1);
         assert_eq!(points(6, false), 0);
+    }
+
+    #[test]
+    fn clues_cost_a_point_each() {
+        let mut p = Play::new(1, "en", DAY_ONE, 1);
+        p.guesses = vec!["crane".into(), "react".into()];
+        assert_eq!(p.points(), 0, "nothing until it's finished");
+        p.solved = true;
+        p.finished_at = Some(1);
+        assert_eq!(p.points(), 5);
+        p.letter = Some(2);
+        p.hint = true;
+        assert_eq!(p.points(), 3);
+        p.guesses = vec!["crane".into(); 6];
+        assert_eq!(p.points(), 0, "never below zero");
+        // the three words of a day, and a day from before
+        let three = [1, 2, 3].map(|k| Play { finished_at: Some(1), ..Play::new(1, "en", DAY_ONE, k) });
+        assert!(day_words(&three).1 && !day_words(&three[..2]).1);
+        let old = [Play { finished_at: Some(1), ..Play::new(1, "en", DAY_ONE, 0) }];
+        assert!(day_words(&old).1);
+    }
+
+    #[test]
+    fn every_answer_has_a_hint() {
+        for (code, answers, _, _, hints) in WORD_LISTS {
+            let hints = hints_of(hints);
+            for w in lines(answers) {
+                let h = hints.get(&w).map(|h| word::normalize(code, h)).unwrap_or_default();
+                assert!(!h.is_empty(), "{code}: no hint for {w}");
+                assert!(!h.contains(&w), "{code}: the hint for {w} gives it away: {h}");
+            }
+        }
     }
 }

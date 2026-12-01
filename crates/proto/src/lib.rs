@@ -1644,6 +1644,8 @@ pub mod word {
 
     pub const LENGTH: usize = 5;
     pub const TRIES: usize = 6;
+    /// Words a day per language.
+    pub const WORDS: usize = 3;
     /// The languages with a daily puzzle: (code, name, flag).
     pub const LANGS: [(&str, &str, &str); 2] = [("en", "English", "🇬🇧"), ("tr", "Türkçe", "🇹🇷")];
 
@@ -1670,29 +1672,68 @@ pub mod word {
         Lost,
     }
 
-    /// Your game today in one language.
+    /// One of your words today: how it went and what it scored.
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct WordResult {
+        pub status: Status,
+        pub tries: u8,
+        /// Clues taken (each costs a point).
+        pub clues: u8,
+        pub points: i64,
+    }
+
+    /// A clue for the word you're on; each costs a point on that word.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+    #[serde(rename_all = "snake_case")]
+    pub enum Clue {
+        /// One letter you haven't found yet, in its place.
+        Letter,
+        /// A short description of the word (usually a synonym).
+        Hint,
+    }
+
+    /// One of your words today in one language.
     #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
     pub struct Today {
         pub lang: String,
         /// Puzzle number (#1 was the first day).
         pub number: i64,
+        /// Which of the day's words this is, 1..=WORDS.
+        pub word: u8,
         pub guesses: Vec<Guess>,
         pub hard: bool,
         pub status: Status,
-        /// Only once you've finished.
+        /// Only once you've finished this word.
         pub answer: Option<String>,
+        /// The letter clue: (position from 0, letter).
+        pub letter: Option<(u8, String)>,
+        /// The hint clue.
+        pub hint: Option<String>,
+        /// The day's words you've started, in order.
+        pub words: Vec<WordResult>,
+        /// The spoiler-free day result to share, once all the day's words are finished.
+        pub share: Option<String>,
         /// Until the next puzzle.
         pub next_in_ms: i64,
+    }
+
+    impl Today {
+        /// All the day's words are finished.
+        pub fn day_done(&self) -> bool {
+            self.words.len() == WORDS && self.words.iter().all(|w| w.status != Status::Playing)
+        }
     }
 
     /// Someone in the space who played today (their letters are never shown).
     #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
     pub struct Player {
         pub user_id: Id,
-        pub tries: u8,
+        /// Words finished today.
+        pub done: u8,
+        /// Points so far today.
+        pub points: i64,
+        /// Playing until all the day's words are finished; then won if they found them all.
         pub status: Status,
-        /// Their grid of marks, once you've finished too.
-        pub marks: Option<Vec<Vec<Mark>>>,
     }
 
     #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -1708,8 +1749,9 @@ pub mod word {
     #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
     pub struct Standing {
         pub user_id: Id,
-        /// 6 for a win in one try … 1 in six, 0 for a miss; both languages count.
+        /// Per word 6 for a win in one try … 1 in six, 0 for a miss, minus a point per clue; both languages count.
         pub points: i64,
+        /// Words played and found.
         pub played: u32,
         pub won: u32,
     }
@@ -1728,10 +1770,17 @@ pub mod word {
     pub struct GuessReq {
         pub lang: String,
         pub word: String,
-        /// Hard mode (only counts on the first guess of the day).
+        /// Hard mode (only counts on a word's first guess).
         #[serde(default)]
         pub hard: bool,
         /// The space you play from: its players, standings and results channel.
+        pub space_id: Option<Id>,
+    }
+
+    #[derive(Debug, Clone, Serialize, Deserialize)]
+    pub struct ClueReq {
+        pub lang: String,
+        pub clue: Clue,
         pub space_id: Option<Id>,
     }
 

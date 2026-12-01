@@ -6,6 +6,19 @@
      und Abschnittsreihenfolge bleiben wie in CHANGELOG.md. Beim Release `## Unreleased` in allen drei Dateien
      umbenennen. -->
 
+## Unreleased
+
+### Geändert
+
+- **Daily Word: drei Wörter am Tag und Hinweise.** Jede Sprache hat jetzt drei Wörter am Tag, eins nach dem anderen;
+  deine Tagespunkte (und das Ergebnis in deinem Space) gibt es, sobald alle drei geschafft sind. Du hängst fest? Lass
+  dir einen Buchstaben zeigen oder hol dir einen Hinweis, eine kurze Beschreibung des Worts, für je einen Punkt.
+
+### Behoben
+
+- **Daily Word: Buchstaben drehen sich an ihrem Platz.** Die Aufdeck-Animation wirft die Zeile nicht mehr aus dem
+  Fenster.
+
 ## [0.15.5] — 2026-11-30
 
 ### Geändert

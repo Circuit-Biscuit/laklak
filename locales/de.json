@@ -894,7 +894,7 @@
     },
     "close": "Schließen",
     "nobody": "Heute hat noch niemand gespielt — sei der Erste.",
-    "next_in": "Nächstes Rätsel in",
+    "next_in": "Neue Wörter in",
     "copy": "Ergebnis kopieren",
     "copied": "Ergebnis kopiert.",
     "posted": "In #{{ name }} gepostet",
@@ -916,9 +916,19 @@
       "month": "Dieser Monat",
       "all": "Gesamt"
     },
-    "points": "Punkte: 6 für ein Wort im ersten Versuch, bis runter zu 1 im sechsten; Englisch und Türkisch zählen beide.",
+    "points": "Punkte: drei Wörter am Tag, 6 für ein Wort im ersten Versuch bis runter zu 1 im sechsten, minus 1 pro Hinweis; Englisch und Türkisch zählen beide.",
     "empty": "Noch keine beendeten Spiele.",
-    "won": "{{ won }}/{{ played }} gewonnen"
+    "won": "{{ won }}/{{ played }} gewonnen",
+    "word_n": "Wort {{ n }}",
+    "next_word": "Nächstes Wort",
+    "player_points": "{{ points }} Pkt.",
+    "day_total": "Heute: {{ points }}/{{ max }} Punkte",
+    "clue": {
+      "letter": "Buchstaben zeigen",
+      "hint": "Hinweis",
+      "cost": "Jeder Hinweis kostet bei diesem Wort 1 Punkt",
+      "letter_is": "Buchstabe {{ pos }} ist {{ letter }}"
+    }
   },
   "emoji": {
     "group": {
@@ -1569,7 +1579,7 @@
     "post_manage_only": "Hier dürfen nur Mitglieder mit Nachrichten verwalten posten.",
     "preview_author_only": "Nur wer die Nachricht geschrieben hat, kann die Link-Vorschau entfernen.",
     "profile_self_only": "Nur die Person selbst kann ihr Space-Profil ändern.",
-    "puzzle_finished": "Du hast das heutige Rätsel gelöst. Morgen gibt's ein neues.",
+    "puzzle_finished": "Du hast die heutigen Wörter geschafft. Morgen gibt's neue.",
     "reactions_denied": "Du darfst hier keine Reaktionen hinzufügen.",
     "reactions_limit": "Eine Nachricht kann höchstens 20 verschiedene Reaktionen haben.",
     "reply_invalid": "Auf diese Nachricht kannst du nicht antworten.",
@@ -1702,7 +1712,7 @@
     "admin_role": "Admin"
   },
   "games": {
-    "share": "Daily Word {{ flag }} #{{ day }} · {{ tries }}/6{{ hard }}",
+    "share": "Daily Word {{ flag }} #{{ day }} · {{ points }}/{{ max }} Punkte{{ hard }}",
     "hard": " · schwer",
     "recap": "**Daily Word #{{ day }}** — die Ergebnisse von gestern\n{{ lines }}\nDie heutigen Rätsel sind online. Viel Glück!"
   },

@@ -5,6 +5,18 @@
      uygulama başlığı "Laklak'ı kuranlar" ile başlayan bölümleri gizler. Sürüm başlıkları ve bölüm sırası
      CHANGELOG.md ile aynı kalır. Yayın yaparken `## Unreleased` başlığını üç dosyada da değiştir. -->
 
+## Unreleased
+
+### Değişenler
+
+- **Daily Word: günde üç kelime ve ipuçları.** Her dilde artık günde üç kelime var, sırayla oynanıyor; günün puanı
+  (ve alanına gönderilen sonuç) üçü de bitince geliyor. Takıldın mı? Bir harf göster ya da kelimeyi kısaca anlatan
+  bir ipucu al; her biri bir puan götürür.
+
+### Düzeltilenler
+
+- **Daily Word: harfler yerinde dönüyor.** Açılma animasyonu artık satırı pencerenin dışına atmıyor.
+
 ## [0.15.5] — 2026-11-30
 
 ### Değişenler

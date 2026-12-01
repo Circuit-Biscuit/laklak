@@ -1,5 +1,6 @@
-//! Daily Word: our five-letter word game. Same puzzle for everyone each day, English or Turkish; the server keeps
-//! the answer and checks every guess, so this is the board, the keyboard and the scoreboards.
+//! Daily Word: our five-letter word game. Same three words for everyone each day, English or Turkish, played in
+//! order; the server keeps the answers, checks every guess and gives the clues, so this is the board, the keyboard
+//! and the scoreboards.
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
@@ -41,17 +42,10 @@ fn countdown(ms: i64) -> String {
     format!("{:02}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
 }
 
-/// The spoiler-free result, for the clipboard.
-fn share_text(o: &Overview) -> String {
-    let t = &o.today;
-    let flag = word::LANGS.iter().find(|(c, ..)| *c == t.lang).map_or("", |(_, _, f)| f);
-    let tries = if t.status == Status::Won { t.guesses.len().to_string() } else { "X".into() };
-    let grid: Vec<String> = t
-        .guesses
-        .iter()
-        .map(|g| g.marks.iter().map(|m| match m { Mark::Correct => "🟩", Mark::Present => "🟨", Mark::Absent => "⬛" }).collect())
-        .collect();
-    format!("Daily Word {flag} #{} · {tries}/6{}\n{}", t.number, if t.hard { format!(" · {}", tt("word.hard_tag", &[])) } else { String::new() }, grid.join("\n"))
+/// The word you're on: the first of the day's words not finished yet.
+fn current(o: &Overview) -> u8 {
+    let w = &o.today.words;
+    w.iter().position(|r| r.status == Status::Playing).unwrap_or(w.len()).min(word::WORDS - 1) as u8 + 1
 }
 
 #[component]
@@ -69,13 +63,15 @@ pub fn WordGame(space: Option<Id>) -> impl IntoView {
     let revealing = RwSignal::new(None::<usize>);
     let busy = RwSignal::new(false);
     let tab = RwSignal::new("play");
+    // Which of today's words is on the board (None: the one you're on).
+    let shown = RwSignal::new(None::<u8>);
     let period = RwSignal::new("week");
     let now = RwSignal::new(0i64);
 
     let load = move || {
         let l = lang.get_untracked();
         spawn_local(async move {
-            let q = space.map(|s| format!("&space_id={s}")).unwrap_or_default();
+            let q = space.map(|s| format!("&space_id={s}")).unwrap_or_default() + &shown.get_untracked().map(|k| format!("&word={k}")).unwrap_or_default();
             match api::get::<Overview>(&format!("/api/games/word?lang={l}{q}")).await {
                 Ok(o) => {
                     input.set(String::new());
@@ -91,6 +87,7 @@ pub fn WordGame(space: Option<Id>) -> impl IntoView {
         if prev.is_some_and(|p| p != l) {
             util::storage_set("laklak.word.lang", &l);
             data.set(None);
+            shown.set(None);
             load();
         }
         l
@@ -148,6 +145,24 @@ pub fn WordGame(space: Option<Id>) -> impl IntoView {
                     let mut c = m.chars();
                     say(c.next().map(|f| crate::i18n::upper(&f.to_string(), crate::i18n::current()) + c.as_str()).unwrap_or_default());
                 }
+            }
+            busy.set(false);
+        });
+    };
+    let show = move |k: u8| {
+        shown.set(Some(k));
+        load();
+    };
+    let take_clue = move |clue: word::Clue| {
+        if busy.get_untracked() || !playing() {
+            return;
+        }
+        busy.set(true);
+        let body = word::ClueReq { lang: lang.get_untracked(), clue, space_id: space };
+        spawn_local(async move {
+            match api::call::<_, Overview>("POST", "/api/games/word/clue", &body).await {
+                Ok(o) => data.set(Some(o)),
+                Err(e) => store().error(e),
             }
             busy.set(false);
         });
@@ -224,7 +239,10 @@ pub fn WordGame(space: Option<Id>) -> impl IntoView {
             {move || data.get().is_some().then(|| view! {
                 <div class="word-players">
                     {move || data.with(|d| d.as_ref().map(|o| o.players.clone()).unwrap_or_default()).into_iter().map(|p| {
-                        let label = match p.status { Status::Won => format!("{}/6", p.tries), Status::Lost => "X/6".into(), Status::Playing => "…".into() };
+                        let label = match p.status {
+                            Status::Playing => format!("{}/{} …", p.done, word::WORDS),
+                            _ => tt("word.player_points", &[("points", &p.points.to_string())]),
+                        };
                         let cls = match p.status { Status::Won => "won", Status::Lost => "lost", Status::Playing => "playing" };
                         view! {
                             <span class=format!("word-player {cls}") title=move || s.name(p.user_id, space)>
@@ -242,10 +260,47 @@ pub fn WordGame(space: Option<Id>) -> impl IntoView {
                 "stats" => view! { <WordStats data=data/> }.into_any(),
                 "board" => view! { <WordStandings data=data period=period space=space/> }.into_any(),
                 _ => view! {
+                    <div class="word-strip">
+                        {(1..=word::WORDS as u8).map(|k| view! {
+                            <button class=move || data.with(|d| {
+                                    let Some(o) = d.as_ref() else { return String::new() };
+                                    let state = match o.today.words.get(usize::from(k) - 1).map(|w| w.status) {
+                                        Some(Status::Won) => "won",
+                                        Some(Status::Lost) => "lost",
+                                        _ => "",
+                                    };
+                                    format!("word-pill {state}{}", if o.today.word == k { " active" } else { "" })
+                                })
+                                title=move || tt("word.word_n", &[("n", &k.to_string())])
+                                prop:disabled=move || data.with(|d| d.as_ref().is_none_or(|o| k > current(o)))
+                                on:click=move |_| show(k)>{k}</button>
+                        }).collect_view()}
+                        <span class="grow"></span>
+                        {move || playing().then(|| {
+                            let used = move |f: fn(&word::Today) -> bool| data.with(|d| d.as_ref().is_some_and(|o| f(&o.today)));
+                            view! {
+                                <button class="word-clue" title=move || tt("word.clue.cost", &[]) prop:disabled=move || used(|t| t.letter.is_some())
+                                    on:click=move |_| take_clue(word::Clue::Letter)>{move || tt("word.clue.letter", &[])}</button>
+                                <button class="word-clue" title=move || tt("word.clue.cost", &[]) prop:disabled=move || used(|t| t.hint.is_some())
+                                    on:click=move |_| take_clue(word::Clue::Hint)>{move || tt("word.clue.hint", &[])}</button>
+                            }
+                        })}
+                    </div>
+                    {move || data.with(|d| d.as_ref().and_then(|o| {
+                        let t = &o.today;
+                        let mut parts = vec![];
+                        if let Some((pos, letter)) = &t.letter {
+                            parts.push(tt("word.clue.letter_is", &[("pos", &(pos + 1).to_string()), ("letter", letter)]));
+                        }
+                        if let Some(h) = &t.hint {
+                            parts.push(format!("💡 {h}"));
+                        }
+                        (!parts.is_empty()).then(|| view! { <div class="word-clues">{parts.join(" · ")}</div> })
+                    }))}
                     <div class="word-board">
                         {(0..word::TRIES).map(|r| view! {
                             <div class="word-row" class:shake=move || shake.get() && data.with(|d| d.as_ref().map_or(0, |o| o.today.guesses.len())) == r
-                                class:reveal=move || revealing.get() == Some(r)
+                                class:flipping=move || revealing.get() == Some(r)
                                 class:win=move || revealing.get().is_none() && data.with(|d| d.as_ref().is_some_and(|o| o.today.status == Status::Won && o.today.guesses.len() == r + 1))>
                                 {(0..word::LENGTH).map(|i| {
                                     let tile = move || data.with(|d| {
@@ -270,12 +325,23 @@ pub fn WordGame(space: Option<Id>) -> impl IntoView {
                             </div>
                         }).collect_view()}
                     </div>
-                    {move || data.with(|d| d.as_ref().filter(|o| o.today.status != Status::Playing).map(|o| {
-                        let text = share_text(o);
+                    {move || data.with(|d| d.as_ref().filter(|o| o.today.status != Status::Playing && !o.today.day_done()).map(|o| {
+                        let next = o.today.word + 1;
+                        view! {
+                            <div class="word-done">
+                                <div class="muted small">{tt("word.word_n", &[("n", &o.today.word.to_string())])}</div>
+                                <button class="btn" on:click=move |_| show(next)>{move || tt("word.next_word", &[])}</button>
+                            </div>
+                        }
+                    }))}
+                    {move || data.with(|d| d.as_ref().filter(|o| o.today.day_done()).map(|o| {
+                        let text = o.today.share.clone().unwrap_or_default();
                         let next = o.today.next_in_ms;
+                        let total: i64 = o.today.words.iter().map(|w| w.points).sum();
                         view! {
                             <div class="word-done">
                                 <div>
+                                    <div class="word-total">{tt("word.day_total", &[("points", &total.to_string()), ("max", &(word::WORDS * 6).to_string())])}</div>
                                     <div class="muted small">{move || tt("word.next_in", &[])}</div>
                                     <div class="word-countdown">{move || countdown(next - now.get())}</div>
                                 </div>

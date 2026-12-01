@@ -514,6 +514,7 @@ pub async fn build(cfg: Config) -> anyhow::Result<(Router, St)> {
         )
         .route("/api/games/word", get(games::get))
         .route("/api/games/word/guess", post(games::guess))
+        .route("/api/games/word/clue", post(games::clue))
         .route("/api/spaces/{id}/bans", get(spaces::list_bans))
         .route(
             "/api/spaces/{id}/bans/{user_id}",

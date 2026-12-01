@@ -4,6 +4,18 @@
      that phrase). Text for server operators goes under "### For people who run or build Laklak"; the app hides
      sections whose heading starts with "For people who". -->
 
+## Unreleased
+
+### Changed
+
+- **Daily Word: three words a day, and clues.** Each language now has three words a day, played one after the
+  other; your day's points (and the result posted to your space) come once all three are done. Stuck? Show a letter
+  or get a hint, a short description of the word, for a point each.
+
+### Fixed
+
+- **Daily Word: letters flip in place.** The reveal animation no longer throws the row out of the window.
+
 ## [0.15.5] — 2026-11-30
 
 ### Changed
