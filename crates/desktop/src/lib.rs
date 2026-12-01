@@ -15,6 +15,9 @@ use tauri_plugin_opener::OpenerExt;
 
 #[cfg(desktop)]
 mod overlay;
+#[cfg_attr(windows, path = "share_audio.rs")]
+#[cfg_attr(not(windows), path = "share_audio_none.rs")]
+mod share_audio;
 
 /// Passed by the OS when Laklak starts with the computer.
 #[cfg(desktop)]
@@ -388,13 +391,14 @@ pub fn run() {
                         & !tauri_plugin_window_state::StateFlags::VISIBLE
                         & !tauri_plugin_window_state::StateFlags::DECORATIONS,
                 )
-                // The overlay always covers the monitor the main window is on.
+                // The overlay always covers the monitor the game is on.
                 .with_denylist(&["overlay"])
                 .build(),
         )
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(PendingUpdate::default())
         .manage(overlay::Overlay::default())
+        .manage(share_audio::ShareAudio::default())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec![AUTOSTART_ARG])));
     builder
@@ -423,7 +427,9 @@ pub fn run() {
             #[cfg(desktop)]
             overlay::overlay_unlock,
             #[cfg(desktop)]
-            overlay::overlay_action
+            overlay::overlay_action,
+            share_audio::share_audio_start,
+            share_audio::share_audio_stop
         ])
         .setup(|_app| {
             #[cfg(desktop)]

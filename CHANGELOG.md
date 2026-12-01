@@ -4,6 +4,15 @@
      that phrase). Text for server operators goes under "### For people who run or build Laklak"; the app hides
      sections whose heading starts with "For people who". -->
 
+## Unreleased
+
+### Fixed
+
+- **Screen share sound works on Windows.** The desktop app now captures the sound itself: share a window and
+  viewers hear only that program; share a whole screen and they hear your computer without the call, so nobody
+  hears themselves back. Needs Windows 10 (version 2004) or newer.
+- **The in-game overlay shows on the game's monitor.** It used to open on the monitor Laklak was on.
+
 ## [0.15.5] — 2026-11-30
 
 ### Changed

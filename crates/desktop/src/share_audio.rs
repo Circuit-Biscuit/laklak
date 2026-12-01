@@ -1,0 +1,263 @@
+//! Screen-share sound on Windows, captured natively (WebView2's own share sound often fails or carries the call).
+//!
+//! WASAPI process loopback (Windows 10 2004+): sharing a window captures only that program's sound (and its child
+//! processes'); sharing a screen captures everything but Laklak itself, so the call never echoes back into the
+//! stream. 48 kHz stereo 16-bit PCM goes to the page over a channel in ~10 ms chunks; the page turns it into the
+//! share's sound track. Any failure here only means the share goes out without sound (the page falls back).
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, mpsc};
+
+use tauri::ipc::{Channel, InvokeResponseBody};
+use tauri::{AppHandle, Manager};
+use windows::Win32::Foundation::{HWND, WAIT_OBJECT_0};
+use windows::Win32::Media::Audio::*;
+use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
+use windows::Win32::System::Com::{BLOB, COINIT_MULTITHREADED, CoInitializeEx, CoUninitialize};
+use windows::Win32::System::Threading::{CreateEventW, WaitForSingleObject};
+use windows::Win32::System::Variant::VT_BLOB;
+use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetWindowThreadProcessId};
+use windows::core::{HSTRING, Interface, PCWSTR, Ref, implement, w};
+
+const RATE: u32 = 48_000;
+const CHANNELS: u16 = 2;
+
+/// The running capture's stop flag.
+#[derive(Default)]
+pub struct ShareAudio(Mutex<Option<Arc<AtomicBool>>>);
+
+/// Start capturing for a share: `hwnd` is the shared window's handle (from the share's track) or, failing that,
+/// `title` its title; neither means a whole screen. Replaces a running capture. Errors are for the page's log.
+#[tauri::command]
+pub async fn share_audio_start(
+    app: AppHandle,
+    hwnd: Option<i64>,
+    title: Option<String>,
+    on_data: Channel<InvokeResponseBody>,
+) -> Result<(), String> {
+    share_audio_stop(app.clone()).await;
+    let target = match (hwnd, title) {
+        (Some(h), _) => Some(pid_of(HWND(h as isize as _))?),
+        (None, Some(t)) if !t.is_empty() => {
+            let h = unsafe { FindWindowW(PCWSTR::null(), &HSTRING::from(t)) }
+                .map_err(|e| format!("window not found: {e}"))?;
+            Some(pid_of(h)?)
+        }
+        _ => None,
+    };
+    let stop = Arc::new(AtomicBool::new(false));
+    let (ready_tx, ready_rx) = mpsc::channel();
+    let flag = stop.clone();
+    std::thread::spawn(move || {
+        unsafe {
+            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        }
+        // Report the start (ok or not) once; afterwards the loop runs until stopped or the source goes away.
+        let r = capture(target, &flag, |b| on_data.send(InvokeResponseBody::Raw(b)).is_ok(), &ready_tx);
+        if let Err(e) = r {
+            let _ = ready_tx.send(Err(e));
+        }
+        unsafe { CoUninitialize() };
+    });
+    match ready_rx.recv() {
+        Ok(Ok(())) => {
+            if let Ok(mut s) = app.state::<ShareAudio>().0.lock() {
+                *s = Some(stop);
+            }
+            Ok(())
+        }
+        Ok(Err(e)) => Err(e),
+        Err(_) => Err("capture thread ended".into()),
+    }
+}
+
+#[tauri::command]
+pub async fn share_audio_stop(app: AppHandle) {
+    if let Ok(mut s) = app.state::<ShareAudio>().0.lock()
+        && let Some(stop) = s.take()
+    {
+        stop.store(true, Ordering::Relaxed);
+    }
+}
+
+fn pid_of(h: HWND) -> Result<u32, String> {
+    let mut pid = 0u32;
+    unsafe { GetWindowThreadProcessId(h, Some(&mut pid)) };
+    if pid == 0 { Err("no process for the shared window".into()) } else { Ok(pid) }
+}
+
+/// Signals that the asynchronous activation finished (`implement` makes it agile, as the call requires).
+#[implement(IActivateAudioInterfaceCompletionHandler)]
+struct Activated(mpsc::SyncSender<()>);
+
+impl IActivateAudioInterfaceCompletionHandler_Impl for Activated_Impl {
+    fn ActivateCompleted(&self, _: Ref<IActivateAudioInterfaceAsyncOperation>) -> windows::core::Result<()> {
+        let _ = self.0.send(());
+        Ok(())
+    }
+}
+
+/// Runs until `stop`, handing ~10 ms chunks to `out` (false: nobody listens any more).
+fn capture(
+    target: Option<u32>,
+    stop: &AtomicBool,
+    mut out: impl FnMut(Vec<u8>) -> bool,
+    ready: &mpsc::Sender<Result<(), String>>,
+) -> Result<(), String> {
+    let e = |what: &str| {
+        let what = what.to_string();
+        move |err: windows::core::Error| format!("{what}: {err}")
+    };
+    let (pid, mode) = match target {
+        Some(pid) => (pid, PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE),
+        None => (std::process::id(), PROCESS_LOOPBACK_MODE_EXCLUDE_TARGET_PROCESS_TREE),
+    };
+    let mut params = AUDIOCLIENT_ACTIVATION_PARAMS {
+        ActivationType: AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK,
+        Anonymous: AUDIOCLIENT_ACTIVATION_PARAMS_0 {
+            ProcessLoopbackParams: AUDIOCLIENT_PROCESS_LOOPBACK_PARAMS {
+                TargetProcessId: pid,
+                ProcessLoopbackMode: mode,
+            },
+        },
+    };
+    // Never dropped: PROPVARIANT's Drop would free the blob, which points at `params` on the stack.
+    let mut prop = std::mem::ManuallyDrop::new(PROPVARIANT::default());
+    unsafe {
+        let v = &mut *prop.Anonymous.Anonymous;
+        v.vt = VT_BLOB;
+        v.Anonymous.blob = BLOB {
+            cbSize: size_of::<AUDIOCLIENT_ACTIVATION_PARAMS>() as u32,
+            pBlobData: &mut params as *mut _ as *mut u8,
+        };
+    }
+    let (done_tx, done_rx) = mpsc::sync_channel(1);
+    let handler: IActivateAudioInterfaceCompletionHandler = Activated(done_tx).into();
+    let client: IAudioClient = unsafe {
+        let op = ActivateAudioInterfaceAsync(w!("VAD\\Process_Loopback"), &IAudioClient::IID, Some(&*prop), &handler)
+            .map_err(e("activate"))?;
+        done_rx.recv_timeout(std::time::Duration::from_secs(5)).map_err(|_| "activation timed out".to_string())?;
+        let mut hr = windows::core::HRESULT(0);
+        let mut unk = None;
+        op.GetActivateResult(&mut hr, &mut unk).map_err(e("activate result"))?;
+        hr.ok().map_err(e("activate (needs Windows 10 2004 or newer)"))?;
+        unk.ok_or("no audio client")?.cast().map_err(e("audio client"))?
+    };
+    let block = CHANNELS * 2;
+    let format = WAVEFORMATEX {
+        wFormatTag: WAVE_FORMAT_PCM as u16,
+        nChannels: CHANNELS,
+        nSamplesPerSec: RATE,
+        nAvgBytesPerSec: RATE * block as u32,
+        nBlockAlign: block,
+        wBitsPerSample: 16,
+        cbSize: 0,
+    };
+    let event = unsafe { CreateEventW(None, false, false, None) }.map_err(e("event"))?;
+    let reader: IAudioCaptureClient = unsafe {
+        client
+            .Initialize(
+                AUDCLNT_SHAREMODE_SHARED,
+                AUDCLNT_STREAMFLAGS_LOOPBACK | AUDCLNT_STREAMFLAGS_EVENTCALLBACK | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM,
+                200_000, // 20 ms, in 100 ns units
+                0,
+                &format,
+                None,
+            )
+            .map_err(e("initialize"))?;
+        client.SetEventHandle(event).map_err(e("event handle"))?;
+        let r = client.GetService().map_err(e("capture client"))?;
+        client.Start().map_err(e("start"))?;
+        r
+    };
+    let _ = ready.send(Ok(()));
+    // ~10 ms per message: 480 frames.
+    let chunk = (RATE / 100) as usize * block as usize;
+    let mut buf: Vec<u8> = Vec::with_capacity(chunk * 2);
+    // Frames captured so far against the clock: process loopback sends no packets while the program is quiet, so
+    // those gaps are filled with silence and the stream keeps time.
+    let start = std::time::Instant::now();
+    let mut frames_total = 0u64;
+    while !stop.load(Ordering::Relaxed) {
+        if unsafe { WaitForSingleObject(event, 20) } != WAIT_OBJECT_0 {
+            let due = start.elapsed().as_micros() as u64 * RATE as u64 / 1_000_000;
+            // More than 40 ms behind: pad up to now.
+            if due > frames_total + RATE as u64 / 25 {
+                buf.resize(buf.len() + (due - frames_total) as usize * block as usize, 0);
+                frames_total = due;
+            }
+        }
+        loop {
+            let n = unsafe { reader.GetNextPacketSize() }.map_err(e("packet"))?;
+            if n == 0 {
+                break;
+            }
+            let mut data = std::ptr::null_mut();
+            let mut frames = 0u32;
+            let mut flags = 0u32;
+            unsafe { reader.GetBuffer(&mut data, &mut frames, &mut flags, None, None) }.map_err(e("buffer"))?;
+            let bytes = frames as usize * block as usize;
+            frames_total += frames as u64;
+            if flags & AUDCLNT_BUFFERFLAGS_SILENT.0 as u32 != 0 || data.is_null() {
+                buf.resize(buf.len() + bytes, 0);
+            } else {
+                buf.extend_from_slice(unsafe { std::slice::from_raw_parts(data, bytes) });
+            }
+            unsafe { reader.ReleaseBuffer(frames) }.map_err(e("release"))?;
+        }
+        while buf.len() >= chunk {
+            let rest = buf.split_off(chunk);
+            if !out(std::mem::replace(&mut buf, rest)) {
+                // The page went away.
+                stop.store(true, Ordering::Relaxed);
+                break;
+            }
+        }
+    }
+    unsafe {
+        let _ = client.Stop();
+        let _ = windows::Win32::Foundation::CloseHandle(event);
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Needs a Windows 10 2004+ audio device: `cargo test -p laklak-desktop -- --ignored share_audio`.
+    #[test]
+    #[ignore]
+    fn share_audio_captures_whole_screen() {
+        let stop = Arc::new(AtomicBool::new(false));
+        let (ready_tx, ready_rx) = mpsc::channel();
+        let (flag, got) = (stop.clone(), Arc::new(Mutex::new(Vec::new())));
+        let sink = got.clone();
+        let t = std::thread::spawn(move || {
+            unsafe {
+                let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+            }
+            let r = capture(
+                None,
+                &flag,
+                |b| {
+                    sink.lock().unwrap().push((b.len(), b.iter().any(|&x| x != 0)));
+                    true
+                },
+                &ready_tx,
+            );
+            unsafe { CoUninitialize() };
+            r
+        });
+        assert_eq!(ready_rx.recv().unwrap(), Ok(()));
+        std::thread::sleep(std::time::Duration::from_secs(1));
+        stop.store(true, Ordering::Relaxed);
+        t.join().unwrap().unwrap();
+        let sizes = got.lock().unwrap();
+        assert!(sizes.iter().all(|&(n, _)| n == 1920), "10 ms chunks");
+        // Play something meanwhile to see sound arrive.
+        eprintln!("{} of {} chunks had sound", sizes.iter().filter(|c| c.1).count(), sizes.len());
+        // A second of audio (or silence keeping time), give or take the 40 ms padding slack.
+        assert!((90..=101).contains(&sizes.len()), "{} chunks", sizes.len());
+    }
+}

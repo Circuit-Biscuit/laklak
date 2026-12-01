@@ -146,13 +146,21 @@ fn apply(app: &AppHandle, st: &mut State) -> Option<String> {
         unregister(app, st);
         return None;
     }
+    // Cover the game's monitor: the one the window in front is on. While Laklak itself is in front the overlay stays
+    // where it is (on first show: the main window's monitor).
+    let mut target = game_monitor();
+    if target.is_none() && !st.shown {
+        let main = crate::main_window(app).and_then(|m| m.current_monitor().ok().flatten());
+        target = main.or_else(|| w.primary_monitor().ok().flatten()).map(|m| (*m.position(), *m.size()));
+    }
+    if let Some((pos, size)) = target
+        && (w.outer_position().ok() != Some(pos) || w.outer_size().ok() != Some(size))
+    {
+        let _ = w.set_position(pos);
+        let _ = w.set_size(size);
+    }
     if !st.shown {
         // Spike decision S: show() leaves the game focused, so the window really hides and shows.
-        let main = crate::main_window(app).and_then(|m| m.current_monitor().ok().flatten());
-        if let Some(m) = main.or_else(|| w.primary_monitor().ok().flatten()) {
-            let _ = w.set_position(*m.position());
-            let _ = w.set_size(*m.size());
-        }
         let _ = w.show();
         st.shown = true;
     }
@@ -171,6 +179,33 @@ fn apply(app: &AppHandle, st: &mut State) -> Option<String> {
         }
     }
     st.failed.clone()
+}
+
+/// The position and size of the monitor the window in front is on, unless that window is Laklak's (Windows only).
+#[cfg(windows)]
+fn game_monitor() -> Option<(tauri::PhysicalPosition<i32>, tauri::PhysicalSize<u32>)> {
+    use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONULL, MONITORINFO, MonitorFromWindow};
+    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
+    unsafe {
+        let fg = GetForegroundWindow();
+        let mut pid = 0;
+        GetWindowThreadProcessId(fg, Some(&mut pid));
+        if fg.is_invalid() || pid == 0 || pid == std::process::id() {
+            return None;
+        }
+        let mut info = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+        if !GetMonitorInfoW(MonitorFromWindow(fg, MONITOR_DEFAULTTONULL), &mut info).as_bool() {
+            return None;
+        }
+        let r = info.rcMonitor;
+        let size = tauri::PhysicalSize::new((r.right - r.left) as u32, (r.bottom - r.top) as u32);
+        Some((tauri::PhysicalPosition::new(r.left, r.top), size))
+    }
+}
+
+#[cfg(not(windows))]
+fn game_monitor() -> Option<(tauri::PhysicalPosition<i32>, tauri::PhysicalSize<u32>)> {
+    None
 }
 
 fn unregister(app: &AppHandle, st: &mut State) {

@@ -329,6 +329,7 @@ export function voiceLeave() {
     if (local[k]) local[k].stop();
     local[k] = null;
   }
+  stopNativeSound();
   for (const key of [...audioEls.keys()]) dropAudio(key);
   if (voiceOut) voiceOut.srcObject = null;
   voiceOut?.remove();
@@ -590,7 +591,9 @@ export function cameraPreviewStop() {
 export async function voiceSetScreen(on, noSound) {
   if (!pc) return false;
   // Pick first: a cancelled picker throws here and leaves the current share running.
-  const audio = stream.audio && !noSound;
+  // Windows desktop app: the sound is captured natively (nativeSound below), so the picker asks for the picture only.
+  const native = stream.audio && !noSound && nativeSoundSupported();
+  const audio = stream.audio && !noSound && !native;
   let s = null;
   if (on) {
     try {
@@ -613,9 +616,11 @@ export async function voiceSetScreen(on, noSound) {
       local[k] = null;
     }
   }
+  stopNativeSound();
   if (s) {
     local.screen = s.getVideoTracks()[0];
-    local.screenAudio = s.getAudioTracks()[0] || null;
+    // Native sound failing only means a share without sound (the share panel says so).
+    local.screenAudio = native ? await nativeSound(local.screen) : s.getAudioTracks()[0] || null;
     local.screen.contentHint = stream.motion ? "motion" : "detail";
     // The browser's own "Stop sharing" button.
     local.screen.onended = () => emit({ type: "screen_ended" });
@@ -625,6 +630,49 @@ export async function voiceSetScreen(on, noSound) {
   await applyStream();
   emit({ type: "tracks" });
   return !!local.screen;
+}
+
+// Share sound on Windows, captured by the desktop app (crates/desktop/src/share_audio.rs): a shared window's own
+// sound, or for a whole screen everything but Laklak (no call echo). WebView2's share sound often fails and can't
+// leave Laklak out. 48 kHz stereo 16-bit PCM arrives in ~10 ms chunks and becomes the share's sound track.
+let nativeSoundOn = false;
+
+function stopNativeSound() {
+  if (!nativeSoundOn) return;
+  nativeSoundOn = false;
+  window.__TAURI__.core.invoke("share_audio_stop").catch(() => {});
+}
+
+function nativeSoundSupported() {
+  return isTauri() && /Windows/.test(navigator.userAgent) && typeof MediaStreamTrackGenerator === "function";
+}
+
+async function nativeSound(video) {
+  const set = video.getSettings();
+  // Chromium names a shared window "window:<handle>:0"; failing that, its title is the track's label.
+  const id = `${set.deviceId || ""} ${video.label}`.match(/window:(\d+)/);
+  const args = set.displaySurface === "window" ? (id ? { hwnd: Number(id[1]) } : { title: video.label }) : {};
+  const gen = new MediaStreamTrackGenerator({ kind: "audio" });
+  const writer = gen.writable.getWriter();
+  let t = 0;
+  const ch = new window.__TAURI__.core.Channel();
+  ch.onmessage = (m) => {
+    const buf = m instanceof ArrayBuffer ? m : new Uint8Array(m).buffer;
+    const frames = buf.byteLength / 4;
+    const data = new AudioData({ format: "s16", sampleRate: 48000, numberOfChannels: 2, numberOfFrames: frames, timestamp: t, data: buf });
+    t += (frames * 1e6) / 48000;
+    writer.write(data).catch(() => {});
+  };
+  try {
+    await window.__TAURI__.core.invoke("share_audio_start", { ...args, onData: ch });
+  } catch (e) {
+    console.warn("laklak share sound:", e, set.displaySurface, set.deviceId, video.label);
+    gen.stop();
+    return null;
+  }
+  console.info("laklak share sound: native", set.displaySurface, args);
+  nativeSoundOn = true;
+  return gen;
 }
 
 // Show a stream in a <video>: "local:cam", "local:screen" or "<user>:cam" / "<user>:screen".

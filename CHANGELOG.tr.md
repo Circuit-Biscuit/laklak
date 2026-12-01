@@ -5,6 +5,15 @@
      uygulama başlığı "Laklak'ı kuranlar" ile başlayan bölümleri gizler. Sürüm başlıkları ve bölüm sırası
      CHANGELOG.md ile aynı kalır. Yayın yaparken `## Unreleased` başlığını üç dosyada da değiştir. -->
 
+## Unreleased
+
+### Düzeltilenler
+
+- **Ekran paylaşımında ses Windows'ta çalışıyor.** Masaüstü uygulaması sesi artık kendisi yakalıyor: bir pencere
+  paylaşırsan izleyenler yalnızca o programı duyar; tüm ekranı paylaşırsan bilgisayarının sesini görüşme olmadan
+  duyarlar, kimse kendi sesini geri duymaz. Windows 10 (2004 sürümü) veya daha yenisi gerekir.
+- **Oyun içi katman oyunun ekranında açılıyor.** Önceden Laklak hangi ekrandaysa orada açılıyordu.
+
 ## [0.15.5] — 2026-11-30
 
 ### Değişenler

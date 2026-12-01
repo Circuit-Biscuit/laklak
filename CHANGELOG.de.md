@@ -6,6 +6,16 @@
      und Abschnittsreihenfolge bleiben wie in CHANGELOG.md. Beim Release `## Unreleased` in allen drei Dateien
      umbenennen. -->
 
+## Unreleased
+
+### Behoben
+
+- **Ton beim Bildschirmteilen funktioniert unter Windows.** Die Desktop-App nimmt den Ton jetzt selbst auf: Teilst
+  du ein Fenster, hören die Zuschauer nur dieses Programm; teilst du den ganzen Bildschirm, hören sie deinen Computer
+  ohne den Anruf, niemand hört sich selbst zurück. Braucht Windows 10 (Version 2004) oder neuer.
+- **Das Spiel-Overlay erscheint auf dem Monitor des Spiels.** Bisher öffnete es sich auf dem Monitor, auf dem Laklak
+  war.
+
 ## [0.15.5] — 2026-11-30
 
 ### Geändert
