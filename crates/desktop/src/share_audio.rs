@@ -43,14 +43,15 @@ pub async fn share_audio_start(
     on_data: Channel<InvokeResponseBody>,
 ) -> Result<(), String> {
     share_audio_stop(app.clone()).await;
-    let target = match (hwnd, title) {
-        (Some(h), _) => Some(pid_of(HWND(h as isize as _))?),
+    // A window: its program's sound. A whole screen: everything but Laklak's own.
+    let (pid, include) = match (hwnd, title) {
+        (Some(h), _) => (pid_of(HWND(h as isize as _))?, true),
         (None, Some(t)) if !t.is_empty() => {
             let h = unsafe { FindWindowW(PCWSTR::null(), &HSTRING::from(t)) }
                 .map_err(|e| format!("window not found: {e}"))?;
-            Some(pid_of(h)?)
+            (pid_of(h)?, true)
         }
-        _ => None,
+        _ => (laklak_sound_pid(), false),
     };
     let stop = Arc::new(AtomicBool::new(false));
     let (ready_tx, ready_rx) = mpsc::channel();
@@ -60,7 +61,7 @@ pub async fn share_audio_start(
             let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
         }
         // Report the start (ok or not) once; afterwards the loop runs until stopped or the source goes away.
-        let r = capture(target, &flag, |b| on_data.send(InvokeResponseBody::Raw(b)).is_ok(), &ready_tx);
+        let r = capture(pid, include, &flag, |b| on_data.send(InvokeResponseBody::Raw(b)).is_ok(), &ready_tx);
         if let Err(e) = r {
             let _ = ready_tx.send(Err(e));
         }
@@ -94,7 +95,7 @@ pub async fn share_audio_stop(app: AppHandle) {
 pub async fn hide_share_bar() {
     std::thread::spawn(|| {
         for _ in 0..30 {
-            let kids = child_pids(std::process::id());
+            let kids: Vec<u32> = children(std::process::id()).into_iter().map(|c| c.0).collect();
             unsafe {
                 let _ = EnumWindows(Some(hide_if_child), LPARAM(&kids as *const Vec<u32> as isize));
             }
@@ -114,7 +115,17 @@ unsafe extern "system" fn hide_if_child(h: HWND, kids: LPARAM) -> BOOL {
     TRUE
 }
 
-fn child_pids(parent: u32) -> Vec<u32> {
+/// What a whole-screen share leaves out. Windows' process loopback "tree" is a process and its direct children only,
+/// and Laklak's sound (the call's voices, its sounds) plays in WebView2's audio process: a child of WebView2's browser
+/// process, which is Laklak's child. So leave out the browser process (failing that, Laklak itself), or everyone
+/// watching a whole-screen share hears the call again, themselves included.
+fn laklak_sound_pid() -> u32 {
+    let own = std::process::id();
+    children(own).into_iter().find(|(_, name)| name.eq_ignore_ascii_case("msedgewebview2.exe")).map_or(own, |c| c.0)
+}
+
+/// A process's children: (pid, exe name).
+fn children(parent: u32) -> Vec<(u32, String)> {
     let mut out = vec![];
     unsafe {
         let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return out };
@@ -122,7 +133,8 @@ fn child_pids(parent: u32) -> Vec<u32> {
         let mut ok = Process32FirstW(snap, &mut e).is_ok();
         while ok {
             if e.th32ParentProcessID == parent {
-                out.push(e.th32ProcessID);
+                let len = e.szExeFile.iter().position(|&c| c == 0).unwrap_or(e.szExeFile.len());
+                out.push((e.th32ProcessID, String::from_utf16_lossy(&e.szExeFile[..len])));
             }
             ok = Process32NextW(snap, &mut e).is_ok();
         }
@@ -148,9 +160,11 @@ impl IActivateAudioInterfaceCompletionHandler_Impl for Activated_Impl {
     }
 }
 
-/// Runs until `stop`, handing ~10 ms chunks to `out` (false: nobody listens any more).
+/// Runs until `stop`, handing ~10 ms chunks to `out` (false: nobody listens any more). The sound of `pid` and its
+/// direct children (`include`), or of everything else.
 fn capture(
-    target: Option<u32>,
+    pid: u32,
+    include: bool,
     stop: &AtomicBool,
     mut out: impl FnMut(Vec<u8>) -> bool,
     ready: &mpsc::Sender<Result<(), String>>,
@@ -159,9 +173,10 @@ fn capture(
         let what = what.to_string();
         move |err: windows::core::Error| format!("{what}: {err}")
     };
-    let (pid, mode) = match target {
-        Some(pid) => (pid, PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE),
-        None => (std::process::id(), PROCESS_LOOPBACK_MODE_EXCLUDE_TARGET_PROCESS_TREE),
+    let mode = if include {
+        PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE
+    } else {
+        PROCESS_LOOPBACK_MODE_EXCLUDE_TARGET_PROCESS_TREE
     };
     let mut params = AUDIOCLIENT_ACTIVATION_PARAMS {
         ActivationType: AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK,
@@ -289,7 +304,8 @@ mod tests {
                 let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
             }
             let r = capture(
-                None,
+                std::process::id(),
+                false,
                 &flag,
                 |b| {
                     sink.lock().unwrap().push((b.len(), b.iter().any(|&x| x != 0)));
@@ -310,5 +326,110 @@ mod tests {
         eprintln!("{} of {} chunks had sound", sizes.iter().filter(|c| c.1).count(), sizes.len());
         // A second of audio (or silence keeping time), give or take the 40 ms padding slack.
         assert!((90..=101).contains(&sizes.len()), "{} chunks", sizes.len());
+    }
+
+    /// Two seconds of sound (see `capture`), left channel.
+    fn record(pid: u32, include: bool) -> Vec<f32> {
+        let stop = Arc::new(AtomicBool::new(false));
+        let (ready_tx, ready_rx) = mpsc::channel();
+        let (flag, got) = (stop.clone(), Arc::new(Mutex::new(Vec::new())));
+        let sink = got.clone();
+        let t = std::thread::spawn(move || {
+            unsafe {
+                let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+            }
+            let r = capture(
+                pid,
+                include,
+                &flag,
+                |b| {
+                    let mut g = sink.lock().unwrap();
+                    g.extend(b.chunks_exact(4).map(|f| f32::from(i16::from_le_bytes([f[0], f[1]])) / 32768.0));
+                    true
+                },
+                &ready_tx,
+            );
+            unsafe { CoUninitialize() };
+            r
+        });
+        assert_eq!(ready_rx.recv().unwrap(), Ok(()));
+        std::thread::sleep(std::time::Duration::from_secs(2));
+        stop.store(true, Ordering::Relaxed);
+        t.join().unwrap().unwrap();
+        std::mem::take(&mut *got.lock().unwrap())
+    }
+
+    /// Strength of one frequency in 48 kHz samples (Goertzel), as an amplitude.
+    fn tone_level(x: &[f32], hz: f32) -> f32 {
+        let w = 2.0 * std::f32::consts::PI * hz / 48_000.0;
+        let (mut s1, mut s2) = (0.0f32, 0.0f32);
+        for &v in x {
+            let s = v + 2.0 * w.cos() * s1 - s2;
+            s2 = s1;
+            s1 = s;
+        }
+        (s1 * s1 + s2 * s2 - 2.0 * w.cos() * s1 * s2).sqrt() * 2.0 / x.len().max(1) as f32
+    }
+
+    /// A quiet 1234 Hz tone, 3 s, as a WAV file.
+    fn tone_wav() -> std::path::PathBuf {
+        let n = 48_000 * 3;
+        let mut b = Vec::with_capacity(44 + n * 2);
+        for (k, v) in [(b"RIFF", 36 + n as u32 * 2), (b"WAVE", 0), (b"fmt ", 16)] {
+            b.extend_from_slice(k);
+            if k != b"WAVE" {
+                b.extend_from_slice(&v.to_le_bytes());
+            }
+        }
+        for v in [1u16, 1] {
+            b.extend_from_slice(&v.to_le_bytes());
+        }
+        b.extend_from_slice(&48_000u32.to_le_bytes());
+        b.extend_from_slice(&96_000u32.to_le_bytes());
+        b.extend_from_slice(&2u16.to_le_bytes());
+        b.extend_from_slice(&16u16.to_le_bytes());
+        b.extend_from_slice(b"data");
+        b.extend_from_slice(&(n as u32 * 2).to_le_bytes());
+        for i in 0..n {
+            let v = (0.05 * (2.0 * std::f32::consts::PI * 1234.0 * i as f32 / 48_000.0).sin() * 32767.0) as i16;
+            b.extend_from_slice(&v.to_le_bytes());
+        }
+        let p = std::env::temp_dir().join("laklak-share-audio-tone.wav");
+        std::fs::write(&p, b).unwrap();
+        p
+    }
+
+    /// Plays a quiet tone from outside our process tree (must be heard), then from a grandchild, the way WebView2's
+    /// audio process sits under its browser process, leaving out that middle process (must be silent).
+    /// `cargo test -p laklak-desktop -- --ignored share_audio_leaves_out --nocapture` (plays a quiet beep)
+    #[test]
+    #[ignore]
+    fn share_audio_leaves_out_laklak() {
+        let wav = tone_wav();
+        let play = format!("(New-Object Media.SoundPlayer '{}').PlaySync()", wav.display());
+        // Started by WMI: not in our process tree.
+        let outside = format!("powershell -NoProfile -Command \"{play}\"").replace('\'', "''");
+        std::process::Command::new("powershell")
+            .args([
+                "-NoProfile",
+                "-Command",
+                &format!(
+                    "Invoke-CimMethod -ClassName Win32_Process -MethodName Create \
+                     -Arguments @{{CommandLine='{outside}'}} | Out-Null"
+                ),
+            ])
+            .status()
+            .unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(900));
+        let other = tone_level(&record(std::process::id(), false), 1234.0);
+        std::thread::sleep(std::time::Duration::from_secs(1));
+        let mut middle = std::process::Command::new("cmd");
+        let mut middle = middle.args(["/c", "powershell", "-NoProfile", "-Command", &play]).spawn().unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(900));
+        let own = tone_level(&record(middle.id(), false), 1234.0);
+        let _ = middle.wait();
+        eprintln!("tone from another process: {other:.4}, from a grandchild: {own:.4}");
+        assert!(other > 0.01, "the tone from outside should be captured");
+        assert!(own < other / 10.0, "the grandchild's sound should be left out");
     }
 }
