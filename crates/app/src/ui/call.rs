@@ -22,9 +22,6 @@ struct Tile {
     user: Id,
     /// "cam", "screen" or "" (avatar only).
     kind: &'static str,
-    muted: bool,
-    /// A stream from someone without a camera: their only tile, so their talking ring goes on its name chip.
-    solo: bool,
 }
 
 /// One tile per person, plus one per stream: streams, then cameras, then avatars; in each, you first, then by who
@@ -32,14 +29,14 @@ struct Tile {
 fn tiles(people: &[VoiceState], me: Id) -> Vec<Tile> {
     let mut v = vec![];
     for p in people {
-        let (user, muted) = (p.user_id, p.muted || p.deafened);
+        let user = p.user_id;
         if p.screen {
-            v.push((0, p, Tile { key: format!("{user}:screen"), user, kind: "screen", muted: muted && !p.video, solo: !p.video }));
+            v.push((0, p, Tile { key: format!("{user}:screen"), user, kind: "screen" }));
         }
         if p.video {
-            v.push((1, p, Tile { key: format!("{user}:cam"), user, kind: "cam", muted, solo: false }));
+            v.push((1, p, Tile { key: format!("{user}:cam"), user, kind: "cam" }));
         } else if !p.screen {
-            v.push((2, p, Tile { key: format!("{user}:avatar"), user, kind: "", muted, solo: false }));
+            v.push((2, p, Tile { key: format!("{user}:avatar"), user, kind: "" }));
         }
     }
     v.sort_by_key(|(rank, p, _)| (*rank, p.user_id != me, p.joined_at, p.user_id));
@@ -113,6 +110,10 @@ pub fn CallView(channel: Id) -> impl IntoView {
     let set_video_only = move |on: bool| {
         s.prefs.update(|p| p.video_only = on);
         s.save_prefs();
+        // A focused avatar is hidden now: unfocus it rather than bring it back big when Video only goes off.
+        if on && s.call.with_untracked(|c| c.focus.as_deref().is_some_and(|k| k.ends_with(":avatar"))) {
+            s.call.update(|c| c.focus = None);
+        }
     };
     let shown = Memo::new(move |_| {
         let all = list.get();
@@ -123,6 +124,8 @@ pub fn CallView(channel: Id) -> impl IntoView {
         let f = s.call.with(|c| c.focus.clone());
         f.filter(|k| shown.with(|l| l.iter().any(|t| &t.key == k)))
     });
+    // The focused tile itself: a memo, so other people's changes don't remount it (full screen, an open menu).
+    let focused_tile = Memo::new(move |_| focus.get().and_then(|k| shown.with(|l| l.iter().find(|t| t.key == k).cloned())));
     // Android shows the focused watched stream in the system's small window when you leave the app.
     Effect::new(move |_| {
         let on = focus.get().and_then(|k| k.strip_suffix(":screen").and_then(|u| u.parse::<Id>().ok())).is_some_and(|u| s.call.with(|c| c.watched.contains(&u)));
@@ -207,7 +210,7 @@ pub fn CallView(channel: Id) -> impl IntoView {
                 </button>
             </div>
             <div class="call-stage" class:focused=move || focus.get().is_some()>
-                {move || focus.get().and_then(|k| shown.get().into_iter().find(|t| t.key == k)).map(|t| view! {
+                {move || focused_tile.get().map(|t| view! {
                     <div class="call-focus"><TileView t=t big=true/></div>
                 })}
                 <Show when=move || video_only.get() && shown.with(|l| l.is_empty())>
@@ -225,7 +228,7 @@ pub fn CallView(channel: Id) -> impl IntoView {
                     </Show>
                     <div class="call-grid" class:strip=move || focus.get().is_some() class:narrow=move || focus.get().is_none() && layout_now.with(|l| l.1)
                         style=move || if focus.get().is_some() { String::new() } else { layout_now.with(|l| l.0.clone()) } node_ref=grid>
-                        <For each=others key=|t| (t.key.clone(), t.muted, t.solo) let:t>
+                        <For each=others key=|t| t.key.clone() let:t>
                             <TileView t=t big=false/>
                         </For>
                     </div>
@@ -276,7 +279,7 @@ fn HiddenStrip(hidden: Memo<Vec<Id>>, set_video_only: impl Fn(bool) + Copy + Sen
     let s = store();
     let me = s.me_id();
     let talking = move || {
-        let who = hidden.with(|h| s.call.with(|c| h.iter().find(|u| c.speaking.contains(u)).copied()))?;
+        let who = hidden.with(|h| s.call.with(|c| h.iter().find(|&&u| c.speaking.contains(&u)).copied()))?;
         Some(tt("call.vo.talking", &[("name", &s.name(who, s.nav.get().space))]))
     };
     view! {
@@ -333,7 +336,17 @@ fn TileView(t: Tile, big: bool) -> impl IntoView {
     let key = t.key.clone();
     let src_key = if user == me && !kind.is_empty() { format!("local:{kind}") } else { format!("{user}:{kind}") };
     let has_video = !kind.is_empty();
-    let solo = t.solo;
+    // Muted, and whether they have a camera (a stream without one is their only tile: muted and the talking ring
+    // show on it). Read live, so a change doesn't remount the tile.
+    let state = Memo::new(move |_| {
+        if user == me {
+            s.call.with(|c| (c.muted || c.deafened, c.video))
+        } else {
+            s.voice.with(|v| v.get(&user).map_or((false, false), |p| (p.muted || p.deafened, p.video)))
+        }
+    });
+    let solo = move || kind == "screen" && !state.get().1;
+    let muted = move || state.get().0 && (kind != "screen" || solo());
     let live = RwSignal::new(false);
     let k2 = src_key.clone();
     Effect::new(move |_| {
@@ -370,13 +383,18 @@ fn TileView(t: Tile, big: bool) -> impl IntoView {
     }
     // The controls fade out after 2 s without the mouse moving (moving, or Tab into them, brings them back).
     let awake = RwSignal::new(false);
-    let nap = StoredValue::new(0u32);
+    let nap = StoredValue::new(None::<TimeoutHandle>);
+    let stop_nap = move || {
+        if let Some(h) = nap.try_update_value(Option::take).flatten() {
+            h.clear();
+        }
+    };
     let wake = move || {
         awake.set(true);
-        nap.update_value(|n| *n += 1);
-        let n = nap.get_value();
-        set_timeout(move || if nap.try_get_value() == Some(n) { awake.try_set(false); }, Duration::from_secs(2));
+        stop_nap();
+        nap.set_value(set_timeout_with_handle(move || { awake.try_set(false); }, Duration::from_secs(2)).ok());
     };
+    on_cleanup(stop_nap);
     let controls = user != me && has_video;
     let toggle_focus = move |_| {
         let k = key.clone();
@@ -389,7 +407,7 @@ fn TileView(t: Tile, big: bool) -> impl IntoView {
             node_ref=el on:click=toggle_focus title=move || tt("call.click_focus", &[])
             on:contextmenu=move |e| if user != me { super::volume::open_user_menu(&e, user, s.nav.get_untracked().space) }
             on:mouseenter=move |_| hovered.set(true) on:mousemove=move |_| wake()
-            on:mouseleave=move |_| { hovered.set(false); awake.set(false); }>
+            on:mouseleave=move |_| { hovered.set(false); awake.set(false); stop_nap(); }>
             {(user == me && has_video).then(|| view! {
                 <Show when=move || hovered.get() && info.with(|i| i.as_ref().is_some_and(|i| i.height > 0))>
                     <div class="tile-stats">{move || info.get().map(|st| stats_line(&st))}</div>
@@ -429,9 +447,9 @@ fn TileView(t: Tile, big: bool) -> impl IntoView {
                 <div class="tile-avatar"><Avatar user=user size=if big { 120 } else { 72 } space=s.nav.get_untracked().space/></div>
             </Show>
             // A stream's chip is top left with a small picture; everyone else's is bottom left.
-            <div class="tile-name" class:speaking=move || solo && speaking() class:hidden=move || kind == "screen" && carded()>
+            <div class="tile-name" class:speaking=move || solo() && speaking() class:hidden=move || kind == "screen" && carded()>
                 {(kind == "screen").then(|| view! { <Avatar user=user size=20 space=s.nav.get_untracked().space/> })}
-                {t.muted.then(|| view! { <Icon name="mic-off" size=14/> })}
+                {move || muted().then(|| view! { <Icon name="mic-off" size=14/> })}
                 <span class="ellipsis">{move || s.name(user, s.nav.get().space)}</span>
                 {(kind != "screen").then(|| view! { <super::soundboard::SoundChip user=user/> })}
                 {(user != me).then(|| view! { <super::quality::TileBadge user=user/> })}
@@ -780,6 +798,5 @@ mod tests {
         let people = [p(5, 50, false, false), p(4, 40, false, false), p(3, 30, true, false), p(2, 20, false, true), p(1, 60, false, false)];
         let keys: Vec<String> = tiles(&people, 1).into_iter().map(|t| t.key).collect();
         assert_eq!(keys, ["2:screen", "3:cam", "1:avatar", "4:avatar", "5:avatar"]);
-        assert!(tiles(&people, 1)[0].solo);
     }
 }

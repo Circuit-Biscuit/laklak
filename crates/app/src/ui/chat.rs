@@ -112,8 +112,14 @@ fn Home() -> impl IntoView {
 #[component]
 fn VoiceChannelView(channel: Id) -> impl IntoView {
     let s = store();
-    // In the store, so the channel row's Open chat can open it.
-    let show_chat = s.voice_chat;
+    let show_chat = RwSignal::new(false);
+    // The channel row's Open chat asks for it through the store.
+    Effect::new(move |_| {
+        if s.voice_chat.get() == Some(channel) {
+            show_chat.set(true);
+            s.voice_chat.set(None);
+        }
+    });
     let in_call = Memo::new(move |_| s.call.with(|c| c.channel == Some(channel)));
     view! {
         <ChannelHeader channel=channel show_chat=Some(show_chat)/>

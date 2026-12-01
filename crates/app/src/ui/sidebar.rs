@@ -356,7 +356,7 @@ fn ChannelRow(channel: Channel, dnd: Dnd, draggable: impl Fn() -> &'static str +
                             }><Icon name="user-plus" size=16/></button>
                         </Show>
                         <button class="ch-act" title=move || i18n::text("sidebar.open_chat", &[("channel", &s.channel(id).map(|c| c.name).unwrap_or_default())])
-                            on:click=move |e| { e.stop_propagation(); open_channel(id); s.voice_chat.set(true); }><Icon name="chat" size=16/></button>
+                            on:click=move |e| { e.stop_propagation(); open_channel(id); s.voice_chat.set(Some(id)); }><Icon name="chat" size=16/></button>
                     }
                 })}
                 <Show when=move || s.channel(id).is_some_and(|c| c.kind != ChannelKind::Thread) && s.can_in(id, perm::MANAGE_CHANNELS)>

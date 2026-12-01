@@ -508,8 +508,8 @@ pub struct Store {
     pub ready: RwSignal<bool>,
     pub nav: RwSignal<Nav>,
     pub modal: RwSignal<Option<Modal>>,
-    /// A voice channel's text chat is open beside the call.
-    pub voice_chat: RwSignal<bool>,
+    /// Open chat on a voice channel's row: open that channel's chat beside the call (taken by the channel's view).
+    pub voice_chat: RwSignal<Option<Id>>,
     pub menu: RwSignal<Option<Menu>>,
     pub popout: RwSignal<Option<Popout>>,
     pub toasts: RwSignal<Vec<Toast>>,
@@ -619,7 +619,7 @@ impl Store {
             ready: RwSignal::new(false),
             nav: RwSignal::new(Nav::default()),
             modal: RwSignal::new(None),
-            voice_chat: RwSignal::new(false),
+            voice_chat: RwSignal::new(None),
             menu: RwSignal::new(None),
             popout: RwSignal::new(None),
             toasts: RwSignal::new(vec![]),
