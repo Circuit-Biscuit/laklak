@@ -5,6 +5,7 @@
 //! See `docs/ARCHITECTURE.md` for the route table.
 
 pub mod i18n;
+pub mod profile;
 
 use std::collections::BTreeMap;
 

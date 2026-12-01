@@ -317,6 +317,10 @@ pub async fn delete_space(State(st): State<St>, auth: Auth, Path(id): Path<Id>) 
         .bind(id)
         .execute(&st.db)
         .await?;
+    sqlx::query("UPDATE uploads SET used = 0, created_at = 0 WHERE id IN (SELECT image_id FROM space_badges WHERE space_id = ?)")
+        .bind(id)
+        .execute(&st.db)
+        .await?;
     sqlx::query("DELETE FROM spaces WHERE id = ?")
         .bind(id)
         .execute(&st.db)

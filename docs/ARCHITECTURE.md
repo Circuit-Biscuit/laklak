@@ -272,6 +272,13 @@ Everything else needs `Authorization: Bearer <token>`:
 | PUT / DELETE | `/api/channels/{id}/permissions/{target_id}` | `SetOverwrite` (allow / deny for a role, `@everyone` = the space id, or a member) → 204 |
 | GET | `/api/games/word?lang=en\|tr&space_id=` | → `word::Overview` (today's board, players today in that space, your stats, standings) |
 | POST | `/api/games/word/guess` | `word::GuessReq` → `word::Overview`; 400 for a word not in the list or a hard-mode miss, 409 once finished |
+| GET | `/api/users/{id}/profile` | → `profile::Profile` as you see it (in common, rarity; progress on locked badges and hidden badges only on your own); 404 unless you share a space or a DM |
+| PUT | `/api/me/profile` | `profile::ProfileEdit` (look, facts, interests, text block, up to 6 games, hidden badges) → `profile::Profile`; LFG lasts 3 hours and ends when you join a call |
+| GET | `/api/games/search?q=` | → `[profile::StoreGame]` from Steam's store search (cached 10 min; 30 a minute per person, 60 calls to Steam a minute) |
+| GET / POST | `/api/spaces/{id}/badges` | → `[profile::SpaceBadge]` / Manage space: `profile::SpaceBadgeEdit` → `profile::SpaceBadge` |
+| PATCH / DELETE | `/api/spaces/{id}/badges/{badge}` | Manage space: `profile::SpaceBadgeEdit` (people left out of `recipients` lose it) → `profile::SpaceBadge` / → 204 |
+| GET | `/api/spaces/{id}/games` | → `profile::SpaceGames` (games on members' profiles, most played first; who's looking for a group) |
+| GET | `/api/spaces/{id}/players?appid=` or `?name=` | → `[profile::GamePlayer]` (who here plays it: LFG first, then by rank) |
 | GET | `/api/spaces/{id}/bans` | → `[Ban]` |
 | PUT / DELETE | `/api/spaces/{id}/bans/{user_id}` | `BanReq` → 204 / → 204 |
 | POST | `/api/spaces/{id}/channels` | `CreateChannel` → `Channel` |

@@ -109,6 +109,12 @@ impl Hub {
         Self::compute(&self.inner.lock().unwrap(), user)
     }
 
+    /// Everyone others see online (or idle, or busy) right now.
+    pub fn online(&self) -> Vec<Id> {
+        let g = self.inner.lock().unwrap();
+        g.conns.keys().copied().filter(|&u| Self::compute(&g, u) != Status::Offline).collect()
+    }
+
     fn compute(g: &Inner, user: Id) -> Status {
         let Some(conns) = g.conns.get(&user).filter(|c| !c.is_empty()) else {
             return Status::Offline;

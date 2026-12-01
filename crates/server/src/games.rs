@@ -110,7 +110,7 @@ fn lang(code: &str) -> R<&'static Lang> {
 }
 
 /// Today's day number in the game's time zone, and when tomorrow starts (ms).
-fn today(st: &St) -> (i64, i64) {
+pub(crate) fn today(st: &St) -> (i64, i64) {
     let offset = st.cfg.game_utc_offset_min * 60_000;
     let local = now_ms() + offset;
     let day = local.div_euclid(DAY_MS);
@@ -383,6 +383,32 @@ fn day_words(rows: &[Play]) -> (Vec<&Play>, bool) {
     let words: Vec<&Play> = rows.iter().filter(|p| (p.word > 0) == new).collect();
     let done = words.iter().filter(|p| p.finished_at.is_some()).count() == if new { word::WORDS } else { 1 };
     (words, done)
+}
+
+/// One player's Daily Word days, for profiles and badges: each day played (either language) and whether every word
+/// of it was found in one language; and all their points.
+#[derive(Default)]
+pub(crate) struct WordDays {
+    pub days: std::collections::BTreeMap<i64, bool>,
+    pub points: i64,
+}
+
+/// `WordDays` of one player, or of everyone.
+pub(crate) async fn word_days(st: &St, user: Option<Id>) -> R<HashMap<Id, WordDays>> {
+    let rows: Vec<Row> = match user {
+        Some(u) => sqlx::query_as(select_plays!("WHERE user_id = ? ORDER BY day, user_id, lang, word")).bind(u).fetch_all(&st.db).await?,
+        None => sqlx::query_as(select_plays!("ORDER BY day, user_id, lang, word")).fetch_all(&st.db).await?,
+    };
+    let rows: Vec<Play> = rows.into_iter().map(Play::from).collect();
+    let mut out: HashMap<Id, WordDays> = HashMap::new();
+    for group in rows.chunk_by(|a, b| (a.day, a.user, &a.lang) == (b.day, b.user, &b.lang)) {
+        let (words, done) = day_words(group);
+        let finished: Vec<&Play> = words.iter().copied().filter(|p| p.finished_at.is_some()).collect();
+        let e = out.entry(group[0].user).or_default();
+        *e.days.entry(group[0].day).or_default() |= done && finished.iter().all(|p| p.solved);
+        e.points += finished.iter().map(|p| p.points()).sum::<i64>();
+    }
+    Ok(out)
 }
 
 async fn overview(st: &St, user: Id, code: &str, space: Option<Id>, show: Option<u8>) -> R<Overview> {
