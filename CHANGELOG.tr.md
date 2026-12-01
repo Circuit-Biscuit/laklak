@@ -17,6 +17,8 @@
   yerine onu kullanıyor; 1440p paylaşmak artık oyununu ve yayını yavaşlatmıyor.
 - **Fotoğraf görüntüleyicinin kapatma düğmesine masaüstü uygulamasında ulaşılıyor.** Başlık çubuğunun altında
   kalıyordu.
+- **Küçük görüşme kutucuklarındaki konuşma çerçevesi tam görünüyor.** Üstü ve altı kesiliyordu.
+- **Windows uygulamasında fazladan "ekranınızı paylaşıyor" çubuğu yok.** Paylaşımı görüşme çubuğundan durdur.
 
 ## [0.15.5] — 2026-11-30
 

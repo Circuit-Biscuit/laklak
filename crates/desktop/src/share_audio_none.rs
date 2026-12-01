@@ -18,3 +18,6 @@ pub async fn share_audio_start(
 
 #[tauri::command]
 pub async fn share_audio_stop(_app: AppHandle) {}
+
+#[tauri::command]
+pub async fn hide_share_bar() {}

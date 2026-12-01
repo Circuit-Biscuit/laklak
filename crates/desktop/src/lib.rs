@@ -429,7 +429,8 @@ pub fn run() {
             #[cfg(desktop)]
             overlay::overlay_action,
             share_audio::share_audio_start,
-            share_audio::share_audio_stop
+            share_audio::share_audio_stop,
+            share_audio::hide_share_bar
         ])
         .setup(|_app| {
             #[cfg(desktop)]

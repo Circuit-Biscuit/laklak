@@ -15,6 +15,8 @@
 - **Smoother screen shares while gaming.** Where the graphics card can encode H.264, screen shares now use it
   instead of the processor, so sharing at 1440p no longer drags your game and the stream down.
 - **The photo viewer's close button is reachable in the desktop app.** It sat under the title bar.
+- **The talking ring around small call tiles shows in full.** Its top and bottom were cut off.
+- **No more extra "sharing your screen" bar in the Windows app.** Stop a share from the call bar.
 
 ## [0.15.5] — 2026-11-30
 

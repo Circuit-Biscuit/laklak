@@ -4,20 +4,27 @@
 //! processes'); sharing a screen captures everything but Laklak itself, so the call never echoes back into the
 //! stream. 48 kHz stereo 16-bit PCM goes to the page over a channel in ~10 ms chunks; the page turns it into the
 //! share's sound track. Any failure here only means the share goes out without sound (the page falls back).
+//!
+//! Also hides WebView2's own "sharing your screen" bar (`hide_share_bar`).
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 
 use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{AppHandle, Manager};
-use windows::Win32::Foundation::{HWND, WAIT_OBJECT_0};
+use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, TRUE, WAIT_OBJECT_0};
 use windows::Win32::Media::Audio::*;
 use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
 use windows::Win32::System::Com::{BLOB, COINIT_MULTITHREADED, CoInitializeEx, CoUninitialize};
+use windows::Win32::System::Diagnostics::ToolHelp::{
+    CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
+};
 use windows::Win32::System::Threading::{CreateEventW, WaitForSingleObject};
 use windows::Win32::System::Variant::VT_BLOB;
-use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetWindowThreadProcessId};
-use windows::core::{HSTRING, Interface, PCWSTR, Ref, implement, w};
+use windows::Win32::UI::WindowsAndMessaging::{
+    EnumWindows, FindWindowW, GetWindowThreadProcessId, IsWindowVisible, SW_HIDE, ShowWindow,
+};
+use windows::core::{BOOL, HSTRING, Interface, PCWSTR, Ref, implement, w};
 
 const RATE: u32 = 48_000;
 const CHANNELS: u16 = 2;
@@ -78,6 +85,50 @@ pub async fn share_audio_stop(app: AppHandle) {
     {
         stop.store(true, Ordering::Relaxed);
     }
+}
+
+/// WebView2 puts up its own "… is sharing your screen" bar, a window of its browser process (which Laklak starts),
+/// with a Stop button beside the call's own. Hide it: for 3 s after a share starts, any visible top-level window of a
+/// process Laklak started is that bar (Laklak's own windows belong to Laklak itself).
+#[tauri::command]
+pub async fn hide_share_bar() {
+    std::thread::spawn(|| {
+        for _ in 0..30 {
+            let kids = child_pids(std::process::id());
+            unsafe {
+                let _ = EnumWindows(Some(hide_if_child), LPARAM(&kids as *const Vec<u32> as isize));
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+    });
+}
+
+unsafe extern "system" fn hide_if_child(h: HWND, kids: LPARAM) -> BOOL {
+    let kids = unsafe { &*(kids.0 as *const Vec<u32>) };
+    let mut pid = 0u32;
+    unsafe {
+        if IsWindowVisible(h).as_bool() && GetWindowThreadProcessId(h, Some(&mut pid)) != 0 && kids.contains(&pid) {
+            let _ = ShowWindow(h, SW_HIDE);
+        }
+    }
+    TRUE
+}
+
+fn child_pids(parent: u32) -> Vec<u32> {
+    let mut out = vec![];
+    unsafe {
+        let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return out };
+        let mut e = PROCESSENTRY32W { dwSize: size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+        let mut ok = Process32FirstW(snap, &mut e).is_ok();
+        while ok {
+            if e.th32ParentProcessID == parent {
+                out.push(e.th32ProcessID);
+            }
+            ok = Process32NextW(snap, &mut e).is_ok();
+        }
+        let _ = CloseHandle(snap);
+    }
+    out
 }
 
 fn pid_of(h: HWND) -> Result<u32, String> {
@@ -216,7 +267,7 @@ fn capture(
     }
     unsafe {
         let _ = client.Stop();
-        let _ = windows::Win32::Foundation::CloseHandle(event);
+        let _ = CloseHandle(event);
     }
     Ok(())
 }

@@ -609,7 +609,8 @@ a:hover { text-decoration: underline; }
 .call-idle-icon { width: 96px; height: 96px; border-radius: 50%; background: rgba(255, 255, 255, .08); display: grid; place-items: center; }
 .call { flex: 1; display: flex; flex-direction: column; position: relative; background: #000; min-width: 0; min-height: 0; color: #fff; }
 .call-stage { flex: 1; display: flex; flex-direction: column; padding: 16px; gap: 12px; min-height: 0; }
-.call-grid { flex: 1; display: flex; flex-wrap: wrap; gap: 12px; align-content: center; justify-content: center; min-height: 0; overflow: auto; }
+/* The 3px padding keeps the talking ring (drawn outside each tile) inside the scroll box, which clips it otherwise. */
+.call-grid { flex: 1; display: flex; flex-wrap: wrap; gap: 12px; align-content: center; justify-content: center; min-height: 0; overflow: auto; padding: 3px; }
 .tile {
   position: relative; flex: 1 1 300px; max-width: 640px; aspect-ratio: 16 / 9; background: #232428; border-radius: 8px;
   overflow: hidden; display: grid; place-items: center; cursor: pointer; box-shadow: 0 0 0 2px transparent; transition: box-shadow .1s;

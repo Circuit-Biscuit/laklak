@@ -18,6 +18,9 @@
 - **Flüssigeres Bildschirmteilen beim Spielen.** Wo die Grafikkarte H.264 kodieren kann, nutzt das Bildschirmteilen
   jetzt sie statt des Prozessors; Teilen in 1440p bremst dein Spiel und den Stream nicht mehr aus.
 - **Der Schließen-Knopf des Fotobetrachters ist in der Desktop-App erreichbar.** Er lag unter der Titelleiste.
+- **Der Sprechrahmen um kleine Anruf-Kacheln ist vollständig sichtbar.** Oben und unten war er abgeschnitten.
+- **Keine zusätzliche Leiste „teilt Ihren Bildschirm" mehr in der Windows-App.** Beende das Teilen über die
+  Anrufleiste.
 
 ## [0.15.5] — 2026-11-30
 

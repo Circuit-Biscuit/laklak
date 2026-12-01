@@ -637,6 +637,8 @@ export async function voiceSetScreen(on, noSound) {
   }
   stopNativeSound();
   if (s) {
+    // Windows desktop app: hide WebView2's own "… is sharing your screen" bar; the call bar has the stop button.
+    if (isTauri()) window.__TAURI__.core.invoke("hide_share_bar").catch(() => {});
     local.screen = s.getVideoTracks()[0];
     // Native sound failing only means a share without sound (the share panel says so).
     local.screenAudio = native ? await nativeSound(local.screen) : s.getAudioTracks()[0] || null;
