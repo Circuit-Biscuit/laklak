@@ -1492,6 +1492,8 @@ html.pip .call-focus .tile > :not(video) { display: none; }
 .photo-thumb, .photo-row .gif-still { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; flex: none; cursor: zoom-in; }
 .photo-row .gif-still canvas { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
 .modal.image:has(> .photo-viewer) { animation: none; }
+/* The desktop title bar (30px) stays above the viewer: start under it, or its close button hides behind the bar. */
+.app.framed .photo-viewer { top: 30px; }
 .photo-viewer { position: fixed; inset: 0; background: rgba(6,6,18,.96); color: #f0f1fa; display: grid; place-items: center; padding: 72px 72px 84px; }
 .pv-who { position: absolute; left: 16px; top: 14px; display: flex; align-items: center; gap: 10px; text-align: left; line-height: 1.2; }
 .pv-of { font-size: 12px; opacity: .7; }

@@ -12,6 +12,9 @@
   viewers hear only that program; share a whole screen and they hear your computer without the call, so nobody
   hears themselves back. Needs Windows 10 (version 2004) or newer.
 - **The in-game overlay shows on the game's monitor.** It used to open on the monitor Laklak was on.
+- **Smoother screen shares while gaming.** Where the graphics card can encode H.264, screen shares now use it
+  instead of the processor, so sharing at 1440p no longer drags your game and the stream down.
+- **The photo viewer's close button is reachable in the desktop app.** It sat under the title bar.
 
 ## [0.15.5] — 2026-11-30
 

@@ -13,6 +13,10 @@
   paylaşırsan izleyenler yalnızca o programı duyar; tüm ekranı paylaşırsan bilgisayarının sesini görüşme olmadan
   duyarlar, kimse kendi sesini geri duymaz. Windows 10 (2004 sürümü) veya daha yenisi gerekir.
 - **Oyun içi katman oyunun ekranında açılıyor.** Önceden Laklak hangi ekrandaysa orada açılıyordu.
+- **Oyun oynarken daha akıcı ekran paylaşımı.** Ekran kartı H.264 kodlayabiliyorsa ekran paylaşımı artık işlemci
+  yerine onu kullanıyor; 1440p paylaşmak artık oyununu ve yayını yavaşlatmıyor.
+- **Fotoğraf görüntüleyicinin kapatma düğmesine masaüstü uygulamasında ulaşılıyor.** Başlık çubuğunun altında
+  kalıyordu.
 
 ## [0.15.5] — 2026-11-30
 

@@ -290,6 +290,7 @@ export async function voiceJoin(base, token, channel, myId, optsJson) {
     if (kind === "video") init.sendEncodings = LAYERS.map(([rid]) => ({ rid }));
     senders[name] = pc.addTransceiver(track || kind, init);
   }
+  await preferHardwareH264(senders.screen);
   dc = pc.createDataChannel("signal");
   dc.onmessage = (ev) => onSignal(ev).catch((e) => emit({ type: "warn", code: "reneg", detail: String(e) }));
   dc.onopen = () => Object.keys(layerWants).forEach(sendLayer);
@@ -414,6 +415,24 @@ async function setLayers(sender, srcH, h, fps, kbps, degradation) {
     delete p.degradationPreference;
     try { await sender.setParameters(p); } catch (_) {}
   }
+}
+
+// Screen shares go out as H.264 when this computer encodes it in hardware: software VP8 at 1440p60 (three layers)
+// takes so much CPU that the game drops frames along with the stream. Without a hardware encoder (or an engine that
+// can't tell) nothing changes. The call server forwards H.264 as is.
+async function preferHardwareH264(transceiver) {
+  try {
+    const info = await navigator.mediaCapabilities.encodingInfo({
+      type: "webrtc",
+      video: { contentType: "video/H264;profile-level-id=42e01f;packetization-mode=1", width: 1920, height: 1080, bitrate: 6e6, framerate: 60 },
+    });
+    if (!info.supported || !info.powerEfficient) return;
+    const codecs = RTCRtpSender.getCapabilities("video").codecs;
+    const h264 = codecs.filter((c) => c.mimeType === "video/H264" && /packetization-mode=1/.test(c.sdpFmtpLine || ""));
+    if (!h264.length) return;
+    // Only H.264 (plus resend / error correction), so the server's answer can't pick another codec first.
+    transceiver.setCodecPreferences([...h264, ...codecs.filter((c) => /\/(rtx|red|ulpfec)$/i.test(c.mimeType))]);
+  } catch (_) {}
 }
 
 // What "auto" means for a screen share: 0.1 bit per pixel per frame, 1–15 Mbit/s (1080p30 ≈ 6 Mbit/s). Less and

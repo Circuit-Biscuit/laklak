@@ -15,6 +15,9 @@
   ohne den Anruf, niemand hört sich selbst zurück. Braucht Windows 10 (Version 2004) oder neuer.
 - **Das Spiel-Overlay erscheint auf dem Monitor des Spiels.** Bisher öffnete es sich auf dem Monitor, auf dem Laklak
   war.
+- **Flüssigeres Bildschirmteilen beim Spielen.** Wo die Grafikkarte H.264 kodieren kann, nutzt das Bildschirmteilen
+  jetzt sie statt des Prozessors; Teilen in 1440p bremst dein Spiel und den Stream nicht mehr aus.
+- **Der Schließen-Knopf des Fotobetrachters ist in der Desktop-App erreichbar.** Er lag unter der Titelleiste.
 
 ## [0.15.5] — 2026-11-30
 
