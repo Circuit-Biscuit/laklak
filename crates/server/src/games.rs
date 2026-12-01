@@ -393,6 +393,20 @@ pub(crate) struct WordDays {
     pub points: i64,
 }
 
+/// Everyone's days (user, day) with every word of the day found in one language, for badge rarity: one aggregate
+/// query that reads no guesses (rows from before three words: that day's single word found).
+pub(crate) async fn won_days(st: &St) -> R<Vec<(Id, i64)>> {
+    Ok(sqlx::query_as(
+        "SELECT DISTINCT user_id, day FROM (SELECT user_id, day FROM word_plays GROUP BY user_id, lang, day
+           HAVING CASE WHEN MAX(word) > 0 THEN SUM(word > 0 AND solved = 1 AND finished_at IS NOT NULL) = ?
+                  ELSE SUM(solved = 1 AND finished_at IS NOT NULL) > 0 END)
+         ORDER BY user_id, day",
+    )
+    .bind(word::WORDS as i64)
+    .fetch_all(&st.db)
+    .await?)
+}
+
 /// `WordDays` of one player, or of everyone.
 pub(crate) async fn word_days(st: &St, user: Option<Id>) -> R<HashMap<Id, WordDays>> {
     let rows: Vec<Row> = match user {

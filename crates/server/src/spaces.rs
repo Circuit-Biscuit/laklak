@@ -679,6 +679,12 @@ pub(crate) async fn remove_from_space(st: &St, space: Id, user: Id) -> R<()> {
         .bind(user)
         .execute(&st.db)
         .await?;
+    // The space's badges stay with the space.
+    sqlx::query("DELETE FROM space_badge_grants WHERE user_id = ? AND badge_id IN (SELECT id FROM space_badges WHERE space_id = ?)")
+        .bind(user)
+        .bind(space)
+        .execute(&st.db)
+        .await?;
     sqlx::query("DELETE FROM channel_overwrites WHERE target_id = ? AND channel_id IN (SELECT id FROM channels WHERE space_id = ?)")
         .bind(user)
         .bind(space)

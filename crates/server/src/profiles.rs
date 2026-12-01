@@ -42,7 +42,8 @@ pub struct Cache {
     search: Mutex<HashMap<String, (Instant, Vec<StoreGame>)>>,
     /// Calls to Steam lately, and searches per person lately.
     calls: Mutex<Calls>,
-    rarity: Mutex<Option<(Instant, HashMap<String, f32>)>>,
+    /// Held while it's worked out, so only one request does it at a time.
+    rarity: tokio::sync::Mutex<Option<(Instant, HashMap<String, f32>)>>,
 }
 
 /// What `profiles.data` holds.
@@ -143,32 +144,50 @@ async fn activities(st: &St, user: Option<Id>) -> R<HashMap<Id, Activity>> {
         }
     }
     let (today, _) = games::today(st);
-    for (id, w) in games::word_days(st, user).await? {
-        let Some(a) = out.get_mut(&id) else { continue };
-        a.points = w.points;
-        a.week = (today - 6..=today).map(|d| w.days.contains_key(&d)).collect();
-        let (mut run, mut last) = (0u32, None::<i64>);
-        for (&d, &won) in &w.days {
-            if !won {
-                continue;
-            }
-            run = if last == Some(d - 1) { run + 1 } else { 1 };
-            last = Some(d);
-            a.wins += 1;
-            a.best_streak = a.best_streak.max(run);
-            for (kind, n) in [("word_streak", run), ("word_wins", a.wins)] {
-                a.reached.entry(format!("{kind}_{n}")).or_insert(d * DAY_MS);
+    match user {
+        // One person: everything the profile shows.
+        Some(_) => {
+            for (id, w) in games::word_days(st, user).await? {
+                let Some(a) = out.get_mut(&id) else { continue };
+                a.points = w.points;
+                a.week = (today - 6..=today).map(|d| w.days.contains_key(&d)).collect();
+                tally(a, w.days.iter().filter(|d| *d.1).map(|d| *d.0), today);
             }
         }
-        a.streak = if last.is_some_and(|d| d >= today - 1) { run } else { 0 };
+        // Everyone (rarity): only the days won, from one aggregate query.
+        None => {
+            let won = games::won_days(st).await?;
+            for chunk in won.chunk_by(|x, y| x.0 == y.0) {
+                if let Some(a) = out.get_mut(&chunk[0].0) {
+                    tally(a, chunk.iter().map(|d| d.1), today);
+                }
+            }
+        }
     }
     Ok(out)
 }
 
-/// The share of members (percent) who have each automatic badge, kept `RARITY_TTL`.
-// ponytail: reads every Daily Word play on the server once per TTL; a running tally if servers get big.
+/// Wins and streaks from the days (in order) with every word found.
+fn tally(a: &mut Activity, won_days: impl Iterator<Item = i64>, today: i64) {
+    let (mut run, mut last) = (0u32, None::<i64>);
+    for d in won_days {
+        run = if last == Some(d - 1) { run + 1 } else { 1 };
+        last = Some(d);
+        a.wins += 1;
+        a.best_streak = a.best_streak.max(run);
+        for (kind, n) in [("word_streak", run), ("word_wins", a.wins)] {
+            a.reached.entry(format!("{kind}_{n}")).or_insert(d * DAY_MS);
+        }
+    }
+    a.streak = if last.is_some_and(|d| d >= today - 1) { run } else { 0 };
+}
+
+/// The share of members (percent) who have each automatic badge, kept `RARITY_TTL`; one request works it out while
+/// the others wait for it.
+// ponytail: one aggregate query over all Daily Word plays per TTL; a running tally if servers get big.
 async fn rarity(st: &St) -> R<HashMap<String, f32>> {
-    if let Some((at, map)) = &*st.profiles.rarity.lock().unwrap()
+    let mut cache = st.profiles.rarity.lock().await;
+    if let Some((at, map)) = &*cache
         && at.elapsed() < RARITY_TTL
     {
         return Ok(map.clone());
@@ -182,19 +201,23 @@ async fn rarity(st: &St) -> R<HashMap<String, f32>> {
     }
     let total = all.len().max(1) as f32;
     let map: HashMap<String, f32> = counts.into_iter().map(|(k, n)| (k, n as f32 * 100.0 / total)).collect();
-    *st.profiles.rarity.lock().unwrap() = Some((Instant::now(), map.clone()));
+    *cache = Some((Instant::now(), map.clone()));
     Ok(map)
 }
 
-/// Someone's space badges: (badge, given at).
-async fn space_badges_of(st: &St, user: Id) -> R<Vec<(SpaceBadgeInfo, Millis)>> {
+/// Someone's space badges as `viewer` sees them (only from spaces the viewer is in, unless they're their own):
+/// (badge, given at).
+async fn space_badges_of(st: &St, user: Id, viewer: Id) -> R<Vec<(SpaceBadgeInfo, Millis)>> {
     type Row = (Id, Id, String, String, String, String, String, Option<String>, Option<String>, Option<String>, Millis);
     let rows: Vec<Row> = sqlx::query_as(
         "SELECT b.id, b.space_id, s.name, b.name, b.description, b.color, b.icon, up.token, up.filename, up.url, g.given_at
          FROM space_badge_grants g JOIN space_badges b ON b.id = g.badge_id JOIN spaces s ON s.id = b.space_id
-         LEFT JOIN uploads up ON up.id = b.image_id WHERE g.user_id = ? ORDER BY g.given_at",
+         LEFT JOIN uploads up ON up.id = b.image_id
+         WHERE g.user_id = ?1 AND (?1 = ?2 OR b.space_id IN (SELECT space_id FROM members WHERE user_id = ?2))
+         ORDER BY g.given_at",
     )
     .bind(user)
+    .bind(viewer)
     .fetch_all(&st.db)
     .await?;
     Ok(rows
@@ -234,7 +257,8 @@ async fn badges(st: &St, user: Id, viewer: Id, a: &Activity, hidden: &[String]) 
     for (kind, goal, frame) in RULES.iter().copied().chain([since]) {
         let key = format!("{kind}_{goal}");
         let got = earned.contains(&key);
-        if got && let Some(f) = frame {
+        // A hidden badge's frame isn't unlocked as far as others know (it would give the badge away).
+        if got && (own || !hidden.contains(&key)) && let Some(f) = frame {
             frames.push(f.into());
         }
         out.push(Badge {
@@ -249,7 +273,7 @@ async fn badges(st: &St, user: Id, viewer: Id, a: &Activity, hidden: &[String]) 
             key,
         });
     }
-    for (b, at) in space_badges_of(st, user).await? {
+    for (b, at) in space_badges_of(st, user, viewer).await? {
         let key = format!("space_{}", b.id);
         out.push(Badge {
             hidden: hidden.contains(&key),
@@ -343,17 +367,27 @@ async fn profile(st: &St, user: Id, viewer: Id) -> R<Profile> {
     }
     let (data, _, background_url) = stored(st, user).await?;
     let activity = activities(st, Some(user)).await?.remove(&user).unwrap_or_default();
-    let (badges, frames) = badges(st, user, viewer, &activity, &data.hidden_badges).await?;
+    let own = user == viewer;
+    let (mut badges, mut frames) = badges(st, user, viewer, &activity, &data.hidden_badges).await?;
     let mut look = data.look;
     look.blocks = normalize_blocks(&look.blocks);
     if !frames.contains(&look.frame) {
         look.frame = "none".into();
     }
+    if !own {
+        frames.clear();
+    }
     if look.featured.as_ref().is_some_and(|k| !badges.iter().any(|b| &b.key == k && b.earned_at.is_some() && !b.hidden))
     {
         look.featured = None;
     }
-    let games = games_of(st, user).await?;
+    // Others don't get what's behind a block the owner switched off.
+    let on: Vec<String> = look.blocks.iter().filter(|b| b.on).map(|b| b.id.clone()).collect();
+    let shown = |id: &str| own || on.iter().any(|b| b == id);
+    let games = if shown("games") { games_of(st, user).await? } else { vec![] };
+    if !shown("badges") {
+        badges.retain(|b| look.featured.as_ref() == Some(&b.key));
+    }
     let cutoff = now_ms() / HOUR_MS - ONLINE_DAYS * 24;
     let hours: Vec<i64> = sqlx::query_scalar("SELECT hour FROM online_hours WHERE user_id = ? AND hour >= ?")
         .bind(user)
@@ -364,7 +398,7 @@ async fn profile(st: &St, user: Id, viewer: Id) -> R<Profile> {
     for h in hours {
         online_hours[h.rem_euclid(24) as usize] += 1;
     }
-    let in_common = if user == viewer {
+    let in_common = if own || !shown("common") {
         None
     } else {
         let spaces: Vec<Id> = sqlx::query_scalar(
@@ -389,7 +423,7 @@ async fn profile(st: &St, user: Id, viewer: Id) -> R<Profile> {
         .bind(viewer)
         .fetch_one(&st.db)
         .await?;
-    let photos = if blocked {
+    let photos = if blocked || !shown("photos") {
         vec![]
     } else {
         let rows: Vec<(Id, String, String, Option<String>)> = sqlx::query_as(
@@ -406,20 +440,24 @@ async fn profile(st: &St, user: Id, viewer: Id) -> R<Profile> {
         look,
         background_url,
         facts: data.facts,
-        interests: data.interests,
-        text_title: data.text_title,
-        text: data.text,
+        interests: if shown("about") { data.interests } else { vec![] },
+        text_title: if shown("text") { data.text_title } else { String::new() },
+        text: if shown("text") { data.text } else { String::new() },
         games,
         badges,
         frames,
-        word: WordSummary {
-            streak: activity.streak,
-            best: activity.best_streak,
-            wins: activity.wins,
-            points: activity.points,
-            week: if activity.week.is_empty() { vec![false; 7] } else { activity.week },
+        word: if shown("word") {
+            WordSummary {
+                streak: activity.streak,
+                best: activity.best_streak,
+                wins: activity.wins,
+                points: activity.points,
+                week: if activity.week.is_empty() { vec![false; 7] } else { activity.week },
+            }
+        } else {
+            WordSummary { week: vec![false; 7], ..Default::default() }
         },
-        voice_hours: activity.voice_hours,
+        voice_hours: if shown("badges") { activity.voice_hours } else { 0 },
         online_hours,
         in_common,
         photos,
@@ -438,17 +476,19 @@ fn optional(s: &str, max: usize, what: &'static str) -> R<String> {
     if s.trim().is_empty() { Ok(String::new()) } else { clean(s, max, what) }
 }
 
-/// A list of short texts: each `clean`, repeats (ignoring case) dropped, at most `max_items`.
+/// A list of short texts: at most `max_items` (counted before anything else), each `clean`, repeats (ignoring case)
+/// dropped.
 fn tags(list: &[String], max_items: usize, max_len: usize, what: &'static str, code: &'static str) -> R<Vec<String>> {
+    if list.len() > max_items {
+        return Err(bad(code, format!("at most {max_items}")).arg("max", max_items));
+    }
+    let mut seen = HashSet::new();
     let mut out: Vec<String> = vec![];
     for t in list {
         let t = clean(t, max_len, what)?;
-        if !out.iter().any(|o| o.to_lowercase() == t.to_lowercase()) {
+        if seen.insert(t.to_lowercase()) {
             out.push(t);
         }
-    }
-    if out.len() > max_items {
-        return Err(bad(code, format!("at most {max_items}")).arg("max", max_items));
     }
     Ok(out)
 }
@@ -752,15 +792,11 @@ async fn check_badge(st: &St, space: Id, me: Id, req: &SpaceBadgeEdit, current_i
     if let Some(img) = req.image.filter(|&i| Some(i) != current_image) {
         image_upload(st, me, img, &[]).await?;
     }
-    let mut recipients: Vec<Id> = vec![];
-    for &r in &req.recipients {
-        if !recipients.contains(&r) {
-            recipients.push(r);
-        }
-    }
-    if recipients.len() > MAX_BADGE_RECIPIENTS {
+    if req.recipients.len() > MAX_BADGE_RECIPIENTS {
         return Err(bad("badge_recipients_too_many", "too many people").arg("max", MAX_BADGE_RECIPIENTS));
     }
+    let mut seen = HashSet::new();
+    let recipients: Vec<Id> = req.recipients.iter().copied().filter(|r| seen.insert(*r)).collect();
     let members: HashSet<Id> = db::space_members(&st.db, space).await?.into_iter().collect();
     if recipients.iter().any(|r| !members.contains(r)) {
         return Err(bad("badge_recipient_not_member", "badges go to members of the space"));
@@ -889,13 +925,17 @@ pub async fn delete_badge(State(st): State<St>, auth: Auth, Path((space, badge))
 
 // ---------------------------------------------------------------- who plays…?
 
-/// Every member's games in `space`: (user, game).
+/// Every member's games in `space` (of those who show them): (user, game).
 async fn space_games(st: &St, space: Id) -> R<Vec<(Id, Game)>> {
     let users = db::space_members(&st.db, space).await?;
     let mut out = vec![];
     // ponytail: one query per member; one joined query if spaces get thousands of members.
     for u in users {
-        out.extend(games_of(st, u).await?.into_iter().map(|g| (u, g)));
+        // Not someone who switched their games block off.
+        let (data, ..) = stored(st, u).await?;
+        if normalize_blocks(&data.look.blocks).iter().any(|b| b.id == "games" && b.on) {
+            out.extend(games_of(st, u).await?.into_iter().map(|g| (u, g)));
+        }
     }
     Ok(out)
 }

@@ -2498,3 +2498,116 @@ async fn steam_search_proxy() {
     assert!(r.1["retry_after_ms"].as_u64().unwrap() > 0);
     std::fs::remove_dir_all(data).ok();
 }
+
+/// What a profile gives away to others: space badges only from shared spaces, no hidden badge through its frame,
+/// nothing behind a switched-off block, and no badges of a space someone left.
+#[tokio::test]
+async fn profile_privacy() {
+    let (app, st, data) = open_server().await;
+    let (ta, _alice) = signup(&app, "alice", "Alice").await;
+    let (tb, bob) = signup(&app, "bob", "Bob").await;
+    let (tc, _carol) = signup(&app, "carol", "Carol").await;
+    let space_with_bob = |owner: String, name: &'static str| {
+        let (app, tb) = (app.clone(), tb.clone());
+        async move {
+            let (_, sp) = call(&app, "POST", "/api/spaces", Some(&owner), Some(json!({"name": name}))).await;
+            let sid = sp["id"].as_i64().unwrap();
+            let (_, inv) = call(&app, "POST", &format!("/api/spaces/{sid}/invites"), Some(&owner), Some(json!({}))).await;
+            let (s, _) = call(&app, "POST", &format!("/api/invites/{}", inv["code"].as_str().unwrap()), Some(&tb), None).await;
+            assert_eq!(s, StatusCode::OK);
+            sid
+        }
+    };
+    let home = space_with_bob(ta.clone(), "Home").await;
+    let _second = space_with_bob(ta.clone(), "Second").await;
+    let secret = space_with_bob(tc.clone(), "Secret club").await;
+    let give = |token: String, sid: Id, name: &'static str| {
+        let app = app.clone();
+        async move {
+            let body = json!({"name": name, "color": "#c04d7e", "icon": "star", "recipients": [bob]});
+            let (s, b) = call(&app, "POST", &format!("/api/spaces/{sid}/badges"), Some(&token), Some(body)).await;
+            assert_eq!(s, StatusCode::OK, "{b}");
+        }
+    };
+    let get = |token: String| {
+        let app = app.clone();
+        async move { call(&app, "GET", &format!("/api/users/{bob}/profile"), Some(&token), None).await.1 }
+    };
+    let space_badges = |p: &Value| -> Vec<String> {
+        p["badges"].as_array().unwrap().iter().filter(|b| b["kind"] == "space").map(|b| b["space"]["name"].as_str().unwrap().to_string()).collect()
+    };
+
+    // 1. Space badges only from spaces the viewer is in.
+    give(tc.clone(), secret, "Inner circle").await;
+    give(ta.clone(), home, "Regular").await;
+    assert_eq!(space_badges(&get(ta.clone()).await), ["Regular"], "alice isn't in the secret club");
+    assert_eq!(space_badges(&get(tc.clone()).await), ["Inner circle"]);
+    assert_eq!(space_badges(&get(tb.clone()).await), ["Inner circle", "Regular"], "your own: all of them");
+
+    // 3. A hidden badge's frame: others see no frame and no list of frames.
+    sqlx::query("INSERT INTO user_stats (user_id, voice_ms) VALUES (?, ?)").bind(bob).bind(1000 * 3_600_000i64).execute(&st.db).await.unwrap();
+    let put = |body: Value| {
+        let (app, tb) = (app.clone(), tb.clone());
+        async move {
+            let (s, p) = call(&app, "PUT", "/api/me/profile", Some(&tb), Some(body)).await;
+            assert_eq!(s, StatusCode::OK, "{p}");
+        }
+    };
+    put(json!({"look": {"frame": "neon"}, "facts": {}, "interests": [], "games": []})).await;
+    let p = get(ta.clone()).await;
+    assert_eq!((p["look"]["frame"].clone(), p["frames"].clone()), (json!("neon"), json!([])), "frames are for the owner");
+    put(json!({"look": {"frame": "neon"}, "facts": {}, "interests": [], "games": [], "hidden_badges": ["voice_1000"]})).await;
+    assert_eq!(get(ta.clone()).await["look"]["frame"], "none", "the frame would give the hidden badge away");
+    let own = get(tb.clone()).await;
+    assert_eq!(own["look"]["frame"], "neon");
+    assert!(own["frames"].as_array().unwrap().contains(&json!("neon")));
+
+    // 4. Blocks switched off: others get nothing behind them.
+    let today = (laklak_server::now_ms() + 60 * 60_000).div_euclid(86_400_000);
+    sqlx::query("INSERT INTO word_plays (user_id, lang, day, word, guesses, solved, finished_at) VALUES (?, 'en', ?, 0, '[\"crane\"]', 1, 1)")
+        .bind(bob).bind(today - 1).execute(&st.db).await.unwrap();
+    let photo = upload_png(&app, &tb).await;
+    assert_eq!(call(&app, "PATCH", "/api/me", Some(&tb), Some(json!({"photos": [photo]}))).await.0, StatusCode::OK);
+    let off: Vec<Value> = ["about", "common", "games", "badges", "word", "photos", "text"].iter().map(|b| json!({"id": b, "on": false})).collect();
+    let full = |blocks: Value| {
+        json!({"look": {"blocks": blocks}, "facts": {"country": "Turkey"}, "interests": ["FPS"], "text_title": "Hi", "text": "Duo?",
+               "games": [{"appid": 730, "name": "CS2", "rank": "Gold", "lfg": true}]})
+    };
+    put(full(json!(off))).await;
+    let p = get(ta.clone()).await;
+    assert_eq!((p["games"].clone(), p["interests"].clone(), p["text"].clone(), p["text_title"].clone()), (json!([]), json!([]), json!(""), json!("")));
+    assert_eq!((p["badges"].clone(), p["photos"].clone(), p["in_common"].clone(), p["voice_hours"].clone()), (json!([]), json!([]), Value::Null, json!(0)));
+    assert_eq!((p["word"]["wins"].clone(), p["word"]["week"][6].clone(), p["word"]["week"][5].clone()), (json!(0), json!(false), json!(false)));
+    assert_eq!(p["facts"]["country"], "Turkey", "the header's facts aren't a block");
+    let (_, g) = call(&app, "GET", &format!("/api/spaces/{home}/games"), Some(&ta), None).await;
+    assert_eq!((g["games"].clone(), g["lfg"].clone()), (json!([]), json!([])), "nor in Who plays…?");
+    let own = get(tb.clone()).await;
+    assert_eq!((own["games"].as_array().unwrap().len(), own["word"]["wins"].clone(), own["text"].clone()), (1, json!(1), json!("Duo?")));
+    put(full(json!([]))).await;
+    let p = get(ta.clone()).await;
+    assert_eq!((p["games"].as_array().unwrap().len(), p["word"]["wins"].clone(), p["photos"].as_array().unwrap().len()), (1, json!(1), 1));
+
+    // 8. Leaving a space leaves its badges behind.
+    assert_eq!(call(&app, "DELETE", &format!("/api/spaces/{home}/members/{bob}"), Some(&tb), None).await.0, StatusCode::NO_CONTENT);
+    assert!(space_badges(&get(ta.clone()).await).is_empty(), "alice still shares a space with bob, but not that one");
+    let left: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM space_badge_grants WHERE user_id = ? AND badge_id IN (SELECT id FROM space_badges WHERE space_id = ?)")
+        .bind(bob).bind(home).fetch_one(&st.db).await.unwrap();
+    assert_eq!(left, 0);
+    std::fs::remove_dir_all(data).ok();
+}
+
+#[tokio::test]
+async fn profile_lists_are_capped_before_work() {
+    let (app, _st, data) = open_server().await;
+    let (ta, _) = signup(&app, "alice", "Alice").await;
+    let many: Vec<String> = (0..10_000).map(|i| format!("t{i}")).collect();
+    let body = json!({"look": {}, "facts": {"languages": many}, "interests": [], "games": []});
+    let (s, e) = call(&app, "PUT", "/api/me/profile", Some(&ta), Some(body)).await;
+    assert_eq!((s, e["code"].as_str()), (StatusCode::BAD_REQUEST, Some("languages_too_many")));
+    let (_, sp) = call(&app, "POST", "/api/spaces", Some(&ta), Some(json!({"name": "Home"}))).await;
+    let ids: Vec<i64> = (0..10_000).collect();
+    let body = json!({"name": "X", "color": "#c04d7e", "recipients": ids});
+    let (s, e) = call(&app, "POST", &format!("/api/spaces/{}/badges", sp["id"]), Some(&ta), Some(body)).await;
+    assert_eq!((s, e["code"].as_str()), (StatusCode::BAD_REQUEST, Some("badge_recipients_too_many")));
+    std::fs::remove_dir_all(data).ok();
+}

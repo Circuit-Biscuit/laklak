@@ -650,6 +650,10 @@ pub async fn serve(cfg: Config) -> anyhow::Result<()> {
     )
     .with_graceful_shutdown(shutdown())
     .await?;
+    // Count the time of everyone still in a call, or it's lost with the restart.
+    for state in st.voice.all_states() {
+        profiles::left_call(&st, &state).await;
+    }
     st.db.close().await;
     Ok(())
 }

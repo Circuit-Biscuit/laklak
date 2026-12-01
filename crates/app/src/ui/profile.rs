@@ -289,12 +289,16 @@ pub fn ProfilePage(user: Id) -> impl IntoView {
     let mode = RwSignal::new(Mode::View);
     let reload = move || {
         spawn_local(async move {
+            // The page may be gone by the time the reply comes.
             match load(user).await {
-                Ok(p) => data.set(Some(p)),
-                Err(e) => {
+                Ok(p) => {
+                    data.try_set(Some(p));
+                }
+                Err(e) if data.try_get_untracked().is_some() => {
                     store().error(e);
                     store().profile.set(None);
                 }
+                Err(_) => {}
             }
         })
     };
@@ -852,7 +856,10 @@ fn ProfileEditor(user: Id, saved: Profile, on_close: Callback<()>, on_saved: Cal
                 save(&p).await
             }
             .await;
-            saving.set(false);
+            // Closed while saving: the save happened, there's just nothing left to update.
+            if saving.try_set(false).is_some() {
+                return;
+            }
             match res {
                 Ok(p) => {
                     base.set(p.clone());
@@ -997,7 +1004,7 @@ fn LookTab(draft: RwSignal<Profile>, user: Id) -> impl IntoView {
                     <label class="gb flat">
                         <Icon name="upload" size=15/>{tx("profile.look.upload_btn")}
                         <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden on:change=move |e| pick_image(e, move |id, url| {
-                            draft.update(|d| { d.look.background = Background::Upload(id); d.background_url = Some(url); })
+                            draft.try_update(|d| { d.look.background = Background::Upload(id); d.background_url = Some(url); });
                         })/>
                     </label>
                     <span class="small muted">{tx("profile.look.upload_hint")}</span>
@@ -1253,17 +1260,20 @@ fn GamePicker(games: Vec<Game>, on_done: Callback<Option<Vec<Game>>>) -> impl In
         }
         set_timeout(
             move || {
-                if seq.get_value() != n {
+                if seq.try_get_value() != Some(n) {
                     return;
                 }
                 searching.set(true);
                 spawn_local(async move {
                     let r =
                         api::get::<Vec<StoreGame>>(&format!("/api/games/search?q={}", api::enc(text_now.trim()))).await;
-                    if seq.get_value() == n {
-                        searching.set(false);
+                    // The picker may be closed, or a newer search under way.
+                    if seq.try_get_value() == Some(n) {
+                        searching.try_set(false);
                         match r {
-                            Ok(v) => results.set(v),
+                            Ok(v) => {
+                                results.try_set(v);
+                            }
                             Err(e) => store().error(e),
                         }
                     }
@@ -1393,7 +1403,7 @@ fn CustomGame(game: Game, on_done: Callback<Option<Game>>) -> impl IntoView {
                 <div class="row gap8">
                     <label class="gb flat"><Icon name="upload" size=15/>{tx("profile.look.upload_btn")}
                         <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden on:change=move |e| pick_image(e, move |id, url| {
-                            g.update(|g| { g.cover = Some(id); g.cover_url = Some(url); })
+                            g.try_update(|g| { g.cover = Some(id); g.cover_url = Some(url); });
                         })/>
                     </label>
                     <span class="spacer"></span>
@@ -1429,12 +1439,12 @@ pub fn BadgeForm(space: Id, badge: Option<Id>, to: Option<Id>, on_done: Callback
             match api::get::<Vec<SpaceBadge>>(&format!("/api/spaces/{space}/badges")).await {
                 Ok(list) => {
                     if let Some(b) = list.into_iter().find(|b| b.id == id) {
-                        name.set(b.name);
-                        what.set(b.description);
-                        color.set(b.color);
-                        icon.set(b.icon);
-                        image.set(b.image_id.zip(b.image));
-                        people.update(|p| {
+                        name.try_set(b.name);
+                        what.try_set(b.description);
+                        color.try_set(b.color);
+                        icon.try_set(b.icon);
+                        image.try_set(b.image_id.zip(b.image));
+                        people.try_update(|p| {
                             for (u, _) in b.recipients {
                                 if !p.contains(&u) {
                                     p.push(u);
@@ -1496,7 +1506,9 @@ pub fn BadgeForm(space: Id, badge: Option<Id>, to: Option<Id>, on_done: Callback
                 }
                 None => api::call::<_, SpaceBadge>("POST", &format!("/api/spaces/{space}/badges"), &body).await,
             };
-            busy.set(false);
+            if busy.try_set(false).is_some() {
+                return;
+            }
             match res {
                 Ok(_) => {
                     store()
@@ -1536,7 +1548,7 @@ pub fn BadgeForm(space: Id, badge: Option<Id>, to: Option<Id>, on_done: Callback
                 }).collect_view()}
                 <label class="give-icon" class:on=move || image.with(Option::is_some) title=tx("profile.look.upload_btn")>
                     <Icon name="upload" size=18/>
-                    <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden on:change=move |e| pick_image(e, move |id, url| image.set(Some((id, url))))/>
+                    <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden on:change=move |e| pick_image(e, move |id, url| { image.try_set(Some((id, url))); })/>
                 </label>
             </div>
             <div class="pe-sec">{tx("badges.colour")}</div>
@@ -1592,7 +1604,9 @@ pub fn SpaceBadges(space: Id) -> impl IntoView {
     let reload = move || {
         spawn_local(async move {
             match api::get(&format!("/api/spaces/{space}/badges")).await {
-                Ok(v) => list.set(v),
+                Ok(v) => {
+                    list.try_set(v);
+                }
                 Err(e) => store().error(e),
             }
         })
@@ -1768,7 +1782,7 @@ pub fn PopoutExtra(user: Id) -> impl IntoView {
     let data = RwSignal::new(None::<Profile>);
     spawn_local(async move {
         if let Ok(p) = load(user).await {
-            data.set(Some(p));
+            data.try_set(Some(p));
         }
     });
     let game = filtered_game(space, user);

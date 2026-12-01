@@ -143,6 +143,11 @@ impl Voice {
         out
     }
 
+    /// Everyone in a call now.
+    pub fn all_states(&self) -> Vec<VoiceState> {
+        self.states.lock().unwrap().values().map(|e| e.state.clone()).collect()
+    }
+
     pub fn users_in(&self, channels: &HashSet<Id>) -> Vec<Id> {
         self.states_in(channels)
             .into_iter()
