@@ -1431,7 +1431,7 @@ fn SpaceInvites(space: Id) -> impl IntoView {
     load();
     view! {
         <h2>{move || tx("settings.space.invites")}</h2>
-        <button class="btn primary" on:click=move |_| s.modal.set(Some(Modal::Invite(space)))>{move || tx("settings.space.create_invite")}</button>
+        <button class="btn primary" on:click=move |_| s.modal.set(Some(Modal::Invite(space, None)))>{move || tx("settings.space.create_invite")}</button>
         {move || list.get().map(|v| if v.is_empty() {
             view! { <p class="muted">{move || tx("settings.space.no_invites")}</p> }.into_any()
         } else {

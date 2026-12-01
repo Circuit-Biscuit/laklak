@@ -101,7 +101,9 @@
       "max_uses": "En fazla kullanım sayısı",
       "no_limit": "Sınır yok",
       "uses_one": "{{ count }} kullanım",
-      "uses_other": "{{ count }} kullanım"
+      "uses_other": "{{ count }} kullanım",
+      "title_voice": "İnsanları {{ channel }} kanalına davet et",
+      "note_voice": "Bu bağlantıyı gönder. Yeni gelenler bununla hesap oluşturabilir ve doğrudan bu ses kanalına gelir."
     },
     "cc": {
       "title_channel": "Kanal oluştur",
@@ -518,8 +520,6 @@
     "copy_username": "Kullanıcı adını kopyala",
     "connection": "Bağlantı",
     "go_to_call": "Aramaya git",
-    "deafened": "sağırlaştırıldı",
-    "muted": "susturuldu",
     "mute_tip": "Sustur (Ctrl+Shift+M)",
     "unmute_tip": "Susturmayı kaldır (Ctrl+Shift+M)",
     "deafen_tip": "Sağırlaştır (Ctrl+Shift+D)",
@@ -527,7 +527,11 @@
     "user_settings": "Kullanıcı ayarları (Ctrl+,)",
     "cam_off": "Kamerayı kapat",
     "cam_on": "Kamerayı aç",
-    "leave_call": "Aramadan ayrıl"
+    "leave_call": "Aramadan ayrıl",
+    "invite_voice": "Sesli kanala davet et",
+    "open_chat": "{{ channel }} sohbetini aç",
+    "ping_tip": "Ping {{ ms }} ms · ayrıntılar için tıkla",
+    "connection_label": "Bağlantı: {{ state }}, {{ ms }} ms. Ayrıntılar"
   },
   "members": {
     "back": "Geri",
@@ -820,7 +824,13 @@
     "quality_title": "Aldığın kalite",
     "quality": {
       "auto": "Otomatik",
-      "source": "Kaynak"
+      "source": "Kaynak",
+      "auto_sub": "Bağlantının taşıyabildiği",
+      "auto_now": "Bağlantının taşıyabildiği · şu an {{ now }}",
+      "source_sub": "{{ name }} nasıl gönderiyorsa",
+      "m_sub": "Daha az veri, hâlâ net",
+      "l_sub": "Zayıf bağlantı için",
+      "receiving": "Alınan: {{ stats }}"
     },
     "pop_out_tip": "Küçük pencerede izlemeye devam et",
     "pop_out": "Ayrı pencere",
@@ -875,6 +885,26 @@
       "done": "Bitti",
       "cancel": "İptal",
       "go_live": "Yayına geç"
+    },
+    "people_one": "{{ count }} kişi",
+    "people_other": "{{ count }} kişi",
+    "row_hide": "Kişi satırını gizle",
+    "row_show": "Kişi satırını göster",
+    "stream_volume": "Yayın sesi",
+    "stream_mute": "Yayının sesini kapat",
+    "stream_unmute": "Yayının sesini aç",
+    "full_video": "Tam ekran (bu görüntü)",
+    "vo": {
+      "label": "Yalnızca görüntü",
+      "tip": "Görüntüsü olmayanları gizle",
+      "hidden_one": "Görüntüsüz {{ count }} kişi",
+      "hidden_other": "Görüntüsüz {{ count }} kişi",
+      "talking": "{{ name }} konuşuyor",
+      "show_all": "Hepsini göster",
+      "show_everyone": "Herkesi göster",
+      "empty_title": "Kimsenin görüntüsü açık değil",
+      "empty_text_one": "Aramada {{ count }} kişi var. Biri kamerasını açınca ya da yayına geçince ızgara dolar.",
+      "empty_text_other": "Aramada {{ count }} kişi var. Biri kamerasını açınca ya da yayına geçince ızgara dolar."
     }
   },
   "word": {

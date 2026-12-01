@@ -21,7 +21,7 @@ pub fn ModalHost() -> impl IntoView {
             let game = matches!(m, Modal::WordGame(_));
             let body = match m {
                 Modal::CreateSpace => view! { <CreateSpace/> }.into_any(),
-                Modal::Invite(sp) => view! { <InviteDialog space=sp/> }.into_any(),
+                Modal::Invite(sp, ch) => view! { <InviteDialog space=sp channel=ch/> }.into_any(),
                 Modal::CreateChannel { space, kind, parent } => view! { <CreateChannel space=space kind=kind parent=parent/> }.into_any(),
                 Modal::EditChannel(id) => view! { <EditChannel id=id/> }.into_any(),
                 Modal::SpaceSettings(id) => view! { <settings::SpaceSettings space=id/> }.into_any(),
@@ -358,9 +358,9 @@ fn ReportDialog(path: String, title: &'static str, note: &'static str) -> impl I
     }
 }
 
-/// "https://chat.example.com/invite/AbC123" or "AbC123" → "AbC123".
+/// "https://chat.example.com/invite/AbC123?channel=22" or "AbC123" → "AbC123".
 fn invite_code(s: &str) -> String {
-    s.trim().trim_end_matches('/').rsplit('/').next().unwrap_or("").to_string()
+    s.trim().split('?').next().unwrap_or("").trim_end_matches('/').rsplit('/').next().unwrap_or("").to_string()
 }
 
 #[component]
@@ -419,6 +419,10 @@ fn CreateSpace() -> impl IntoView {
                     close();
                     util::storage_set("laklak.space", &id.to_string());
                     crate::store::open_space(Some(id));
+                    // An Invite to voice link: straight to that channel.
+                    if let Some(ch) = util::invite_channel(&invite.get_untracked()).filter(|&ch| store().channel(ch).is_some()) {
+                        open_channel(ch);
+                    }
                 }
                 Err(e) => error.set(Some(e.message)),
             }
@@ -455,7 +459,7 @@ fn CreateSpace() -> impl IntoView {
 }
 
 #[component]
-fn InviteDialog(space: Id) -> impl IntoView {
+fn InviteDialog(space: Id, channel: Option<Id>) -> impl IntoView {
     let i18n = use_i18n();
     let s = store();
     let expiry = RwSignal::new(7 * 86_400u64);
@@ -476,11 +480,20 @@ fn InviteDialog(space: Id) -> impl IntoView {
     };
     make();
     let link = move || {
-        invite.get().map(|i| format!("{}/invite/{}", util::link_base(), i.code))
+        invite.get().map(|i| {
+            let link = format!("{}/invite/{}", util::link_base(), i.code);
+            match channel {
+                Some(ch) => format!("{link}?channel={ch}"),
+                None => link,
+            }
+        })
     };
     view! {
-        <h2>{move || text("modals.inv.title", &[("space", &s.space(space).map(|s| s.name).unwrap_or_default())])}</h2>
-        <p class="modal-text">{t!(i18n, modals.inv.note)}</p>
+        <h2>{move || match channel.and_then(|ch| s.channel(ch)) {
+            Some(c) => text("modals.inv.title_voice", &[("channel", &c.name)]),
+            None => text("modals.inv.title", &[("space", &s.space(space).map(|s| s.name).unwrap_or_default())]),
+        }}</h2>
+        <p class="modal-text">{move || text(if channel.is_some() { "modals.inv.note_voice" } else { "modals.inv.note" }, &[])}</p>
         <div class="copy-row">
             <input readonly=true prop:value=move || link().unwrap_or_else(|| text("modals.inv.creating", &[]))/>
             <button class="btn primary" on:click=move |_| {

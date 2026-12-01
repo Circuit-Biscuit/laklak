@@ -101,7 +101,9 @@
       "max_uses": "Max number of uses",
       "no_limit": "No limit",
       "uses_one": "{{ count }} use",
-      "uses_other": "{{ count }} uses"
+      "uses_other": "{{ count }} uses",
+      "title_voice": "Invite people to {{ channel }}",
+      "note_voice": "Send this link. New people can create an account with it and land right in this voice channel."
     },
     "cc": {
       "title_channel": "Create channel",
@@ -518,8 +520,6 @@
     "copy_username": "Copy username",
     "connection": "Connection",
     "go_to_call": "Go to the call",
-    "deafened": "deafened",
-    "muted": "muted",
     "mute_tip": "Mute (Ctrl+Shift+M)",
     "unmute_tip": "Unmute (Ctrl+Shift+M)",
     "deafen_tip": "Deafen (Ctrl+Shift+D)",
@@ -527,7 +527,11 @@
     "user_settings": "User settings (Ctrl+,)",
     "cam_off": "Turn camera off",
     "cam_on": "Turn camera on",
-    "leave_call": "Leave the call"
+    "leave_call": "Leave the call",
+    "invite_voice": "Invite to voice",
+    "open_chat": "Open {{ channel }}'s chat",
+    "ping_tip": "Ping {{ ms }} ms · click for details",
+    "connection_label": "Connection: {{ state }}, {{ ms }} ms. Details"
   },
   "members": {
     "back": "Back",
@@ -820,7 +824,13 @@
     "quality_title": "Quality you receive",
     "quality": {
       "auto": "Auto",
-      "source": "Source"
+      "source": "Source",
+      "auto_sub": "What your connection carries",
+      "auto_now": "What your connection carries · now {{ now }}",
+      "source_sub": "As {{ name }} sends it",
+      "m_sub": "Less data, still sharp",
+      "l_sub": "For a weak connection",
+      "receiving": "Receiving {{ stats }}"
     },
     "pop_out_tip": "Keep watching in a small window",
     "pop_out": "Pop out",
@@ -875,6 +885,26 @@
       "done": "Done",
       "cancel": "Cancel",
       "go_live": "Go Live"
+    },
+    "people_one": "{{ count }} person",
+    "people_other": "{{ count }} people",
+    "row_hide": "Hide the people row",
+    "row_show": "Show the people row",
+    "stream_volume": "Stream volume",
+    "stream_mute": "Mute stream",
+    "stream_unmute": "Unmute stream",
+    "full_video": "Full screen (this video)",
+    "vo": {
+      "label": "Video only",
+      "tip": "Hide people without video",
+      "hidden_one": "{{ count }} without video",
+      "hidden_other": "{{ count }} without video",
+      "talking": "{{ name }} is talking",
+      "show_all": "Show all",
+      "show_everyone": "Show everyone",
+      "empty_title": "No one has video on",
+      "empty_text_one": "{{ count }} person in the call. The grid fills in as soon as someone turns on a camera or goes live.",
+      "empty_text_other": "{{ count }} people in the call. The grid fills in as soon as someone turns on a camera or goes live."
     }
   },
   "word": {

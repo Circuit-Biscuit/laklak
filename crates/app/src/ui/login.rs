@@ -50,11 +50,16 @@ fn finish(auth: AuthResp, on_done: Callback<()>, invite: String) {
     desktop::request_notification_permission();
     spawn_local(async move {
         if !invite.is_empty() {
+            // An Invite to voice link (`?channel=`): the address becomes that channel's, which opens once ready.
+            let channel = util::window().location().search().ok().and_then(|q| util::invite_channel(&q));
+            let mut to = format!("{}/", api::default_server());
             if let Ok(sp) = api::call::<_, Space>("POST", &format!("/api/invites/{}", api::enc(&invite)), &serde_json::json!({})).await {
                 util::storage_set("laklak.space", &sp.id.to_string());
+                if let Some(ch) = channel {
+                    to = format!("{to}channels/{}/{ch}", sp.id);
+                }
             }
-            let base = format!("{}/", api::default_server());
-            let _ = util::window().history().map(|h| h.replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&base)));
+            let _ = util::window().history().map(|h| h.replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&to)));
         }
         gateway::connect();
         on_done.run(());
@@ -63,7 +68,7 @@ fn finish(auth: AuthResp, on_done: Callback<()>, invite: String) {
 
 /// "https://chat.example.com/invite/AbC123" or just "AbC123".
 fn invite_code(s: &str) -> String {
-    s.trim().trim_end_matches('/').rsplit('/').next().unwrap_or("").to_string()
+    s.trim().split('?').next().unwrap_or("").trim_end_matches('/').rsplit('/').next().unwrap_or("").to_string()
 }
 
 /// What people put in "Server address": the address with or without `https://`, or a link they got from that server.
@@ -608,6 +613,7 @@ mod tests {
         assert_eq!(server_address(" circuit-biscuit.com/natter/ "), s("https://circuit-biscuit.com/natter", None));
         assert_eq!(server_address("https://chat.example.com/natter/invite/PyRNxbSW"), s("https://chat.example.com/natter", Some("PyRNxbSW")));
         assert_eq!(server_address("chat.example.com/invite/abc/"), s("https://chat.example.com", Some("abc")));
+        assert_eq!(server_address("chat.example.com/invite/abc?channel=22"), s("https://chat.example.com", Some("abc")));
         assert_eq!(server_address("http://localhost:8080/channels/1/2"), s("http://localhost:8080", None));
     }
 }

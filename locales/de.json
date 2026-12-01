@@ -101,7 +101,9 @@
       "max_uses": "Maximale Anzahl Nutzungen",
       "no_limit": "Kein Limit",
       "uses_one": "{{ count }} Nutzung",
-      "uses_other": "{{ count }} Nutzungen"
+      "uses_other": "{{ count }} Nutzungen",
+      "title_voice": "Leute zu {{ channel }} einladen",
+      "note_voice": "Schick diesen Link. Neue Leute können damit ein Konto erstellen und landen direkt in diesem Sprachkanal."
     },
     "cc": {
       "title_channel": "Kanal erstellen",
@@ -518,8 +520,6 @@
     "copy_username": "Benutzernamen kopieren",
     "connection": "Verbindung",
     "go_to_call": "Zum Anruf",
-    "deafened": "taub geschaltet",
-    "muted": "stummgeschaltet",
     "mute_tip": "Stummschalten (Strg+Umschalt+M)",
     "unmute_tip": "Stummschaltung aufheben (Strg+Umschalt+M)",
     "deafen_tip": "Taub schalten (Strg+Umschalt+D)",
@@ -527,7 +527,11 @@
     "user_settings": "Benutzereinstellungen (Strg+,)",
     "cam_off": "Kamera ausschalten",
     "cam_on": "Kamera einschalten",
-    "leave_call": "Anruf verlassen"
+    "leave_call": "Anruf verlassen",
+    "invite_voice": "In den Sprachkanal einladen",
+    "open_chat": "Chat von {{ channel }} öffnen",
+    "ping_tip": "Ping {{ ms }} ms · für Details klicken",
+    "connection_label": "Verbindung: {{ state }}, {{ ms }} ms. Details"
   },
   "members": {
     "back": "Zurück",
@@ -820,7 +824,13 @@
     "quality_title": "Qualität, die du empfängst",
     "quality": {
       "auto": "Auto",
-      "source": "Original"
+      "source": "Original",
+      "auto_sub": "Was deine Verbindung schafft",
+      "auto_now": "Was deine Verbindung schafft · gerade {{ now }}",
+      "source_sub": "So, wie {{ name }} es sendet",
+      "m_sub": "Weniger Daten, immer noch scharf",
+      "l_sub": "Für eine schwache Verbindung",
+      "receiving": "Empfange {{ stats }}"
     },
     "pop_out_tip": "In einem kleinen Fenster weiterschauen",
     "pop_out": "Abkoppeln",
@@ -875,6 +885,26 @@
       "done": "Fertig",
       "cancel": "Abbrechen",
       "go_live": "Live gehen"
+    },
+    "people_one": "{{ count }} Person",
+    "people_other": "{{ count }} Personen",
+    "row_hide": "Personenleiste ausblenden",
+    "row_show": "Personenleiste einblenden",
+    "stream_volume": "Stream-Lautstärke",
+    "stream_mute": "Stream stummschalten",
+    "stream_unmute": "Stream-Ton an",
+    "full_video": "Vollbild (dieses Video)",
+    "vo": {
+      "label": "Nur Video",
+      "tip": "Personen ohne Video ausblenden",
+      "hidden_one": "{{ count }} ohne Video",
+      "hidden_other": "{{ count }} ohne Video",
+      "talking": "{{ name }} spricht",
+      "show_all": "Alle zeigen",
+      "show_everyone": "Alle zeigen",
+      "empty_title": "Niemand hat Video an",
+      "empty_text_one": "{{ count }} Person im Anruf. Das Raster füllt sich, sobald jemand die Kamera einschaltet oder live geht.",
+      "empty_text_other": "{{ count }} Personen im Anruf. Das Raster füllt sich, sobald jemand die Kamera einschaltet oder live geht."
     }
   },
   "word": {
