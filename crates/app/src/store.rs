@@ -1031,6 +1031,10 @@ thread_local! {
 
 fn set_nav(nav: Nav) {
     let s = store();
+    // Desktop: a profile fills the main area until you go somewhere else (phones close it with Back).
+    if !s.mobile.get_untracked() && s.profile.get_untracked().is_some() {
+        s.profile.set(None);
+    }
     if !REPLAYING.get() {
         HISTORY.with(|h| h.borrow_mut().visit(s.nav.get_untracked(), nav));
     }
