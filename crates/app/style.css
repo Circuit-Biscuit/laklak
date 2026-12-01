@@ -569,7 +569,7 @@ a:hover { text-decoration: underline; }
 .drop-title { font-size: 20px; font-weight: 700; }
 .drop-sub { font-size: 14px; opacity: .9; }
 
-.members { width: 240px; flex: none; background: var(--side); padding: 0 8px 20px; }
+.members { width: var(--members-w, 240px); flex: none; background: var(--side); padding: 0 8px 20px; }
 .members-label { padding: 24px 8px 4px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; }
 .member { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 8px; border-radius: 4px; cursor: pointer; }
 .member:hover { background: var(--hover); }

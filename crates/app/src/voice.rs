@@ -41,7 +41,7 @@ extern "C" {
     #[wasm_bindgen(js_name = voiceDevices)]
     async fn js_devices() -> JsValue;
     #[wasm_bindgen(js_name = voiceSetDevices)]
-    async fn js_set_devices(input: &str, output: &str, noise: &str);
+    async fn js_set_devices(input: &str, output: &str, noise: &str, echo: bool, agc: bool);
     #[wasm_bindgen(js_name = voiceSetCameraDevice, catch)]
     async fn js_set_camera_device(id: &str) -> Result<JsValue, JsValue>;
     #[wasm_bindgen(js_name = cameraPreview, catch)]
@@ -293,7 +293,7 @@ fn opts_json() -> String {
     let c = s.call.get_untracked();
     serde_json::json!({
         "muted": c.muted, "deafened": c.deafened, "input": p.input, "output": p.output, "camera": p.camera,
-        "ptt": p.push_to_talk, "noise": noise_mode(&p), "stream": p.stream, "cam": p.cam, "layers": c.layers, "watching": c.watched, "volumes": volumes(),
+        "ptt": p.push_to_talk, "noise": noise_mode(&p), "echo": p.echo_cancellation, "agc": p.auto_gain, "stream": p.stream, "cam": p.cam, "layers": c.layers, "watching": c.watched, "volumes": volumes(),
         "v": env!("CARGO_PKG_VERSION"),
     })
     .to_string()
@@ -640,7 +640,7 @@ pub fn apply_devices() {
     let s = store();
     let p = s.prefs.get_untracked();
     spawn_local(async move {
-        js_set_devices(&p.input, &p.output, noise_mode(&p)).await;
+        js_set_devices(&p.input, &p.output, noise_mode(&p), p.echo_cancellation, p.auto_gain).await;
         if js_set_camera_device(&p.camera).await.is_err() {
             s.toast(crate::i18n::text("voice.camera_switch_failed", &[]), true);
         }

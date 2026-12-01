@@ -8,7 +8,8 @@ let dc = null;
 let handler = null;
 let me = 0;
 // noise: "off" | "standard" (the browser's own filter) | "strong" (RNNoise, see `denoised`); v: the app version.
-let opts = { muted: false, deafened: false, input: "", output: "", camera: "", ptt: false, noise: "strong", v: "" };
+// echo, agc: the browser's echo cancellation and automatic gain control on the mic.
+let opts = { muted: false, deafened: false, input: "", output: "", camera: "", ptt: false, noise: "strong", echo: true, agc: true, v: "" };
 // Screen share: height 0 = the screen's own; kbps 0 = auto (from size and frame rate); motion = keep it smooth
 // (drop resolution first) rather than sharp (drop frames first).
 let stream = { height: 1080, fps: 30, kbps: 0, motion: false, audio: true };
@@ -44,11 +45,25 @@ export function voiceSetHandler(cb) {
 function micConstraints() {
   return {
     deviceId: opts.input ? { exact: opts.input } : undefined,
-    echoCancellation: true,
+    echoCancellation: opts.echo !== false,
     // "strong" leaves the raw sound to RNNoise: it works best on audio no other filter has touched.
     noiseSuppression: opts.noise === "standard",
-    autoGainControl: true,
+    autoGainControl: opts.agc !== false,
   };
+}
+
+// Every filter off (echo cancellation, gain control, noise suppression): someone playing music. Then the mic goes
+// out at 128 kbit/s instead of the browser's ~32 kbit/s for speech.
+function micMusic() {
+  return opts.echo === false && opts.agc === false && opts.noise === "off";
+}
+
+async function applyMicBitrate() {
+  const p = senders.mic?.sender.getParameters();
+  if (!p?.encodings?.length) return;
+  if (micMusic()) p.encodings[0].maxBitrate = 128000;
+  else delete p.encodings[0].maxBitrate;
+  try { await senders.mic.sender.setParameters(p); } catch (_) {}
 }
 
 async function getMic() {
@@ -291,6 +306,7 @@ export async function voiceJoin(base, token, channel, myId, optsJson) {
     senders[name] = pc.addTransceiver(track || kind, init);
   }
   await preferHardwareH264(senders.screen);
+  await applyMicBitrate();
   dc = pc.createDataChannel("signal");
   dc.onmessage = (ev) => onSignal(ev).catch((e) => emit({ type: "warn", code: "reneg", detail: String(e) }));
   dc.onopen = () => Object.keys(layerWants).forEach(sendLayer);
@@ -722,11 +738,13 @@ export async function voiceDevices() {
   }
 }
 
-export async function voiceSetDevices(input, output, noise) {
-  const changed = input !== opts.input || noise !== opts.noise;
+export async function voiceSetDevices(input, output, noise, echo, agc) {
+  const changed = input !== opts.input || noise !== opts.noise || echo !== opts.echo || agc !== opts.agc;
   opts.input = input;
   opts.output = output;
   opts.noise = noise;
+  opts.echo = echo;
+  opts.agc = agc;
   // UI sounds play through `actx` (calls through voiceOut); "" is the system default. WebKit has no AudioContext.setSinkId: they stay on the default.
   if (actx && actx.setSinkId) actx.setSinkId(output).catch(() => {});
   setOutSink();
@@ -740,6 +758,7 @@ export async function voiceSetDevices(input, output, noise) {
     meters.delete("local");
     if (local.mic) addMeter("local", local.mic);
     applyMicEnabled();
+    await applyMicBitrate();
   }
 }
 

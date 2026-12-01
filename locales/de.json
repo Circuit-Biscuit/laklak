@@ -531,6 +531,7 @@
   },
   "members": {
     "back": "Zurück",
+    "resize_label": "Mitgliederliste in der Größe ändern",
     "title": "Mitglieder",
     "group": "{{ label }} — {{ count }}",
     "owner": "Space-Besitzer",
@@ -1303,7 +1304,11 @@
       "noise_strong_hint": "Ein KI-Modell (RNNoise) filtert Tastaturklicks, Lüfter, Verkehr und Hintergrundgespräche heraus, bevor dich jemand hört. Es läuft auf diesem Gerät; nichts verlässt es.",
       "noise_standard_hint": "Der Filter des Systems: nimmt gleichmäßigem Brummen und Lüftergeräusch die Schärfe, mehr nicht.",
       "noise_off_hint": "Dein Mikrofon, so wie es ist.",
-      "always_on": "Echo-Unterdrückung und automatische Verstärkungsregelung sind immer an. Änderungen gelten sofort für einen laufenden Anruf.",
+      "echo": "Echo-Unterdrückung",
+      "echo_hint": "Verhindert, dass der Ton deiner Lautsprecher über dein Mikrofon zurückkommt. Schalte sie mit Kopfhörern oder für Musik aus.",
+      "agc": "Automatische Verstärkungsregelung",
+      "agc_hint": "Gleicht deine Lautstärke aus. Schalte sie aus, um die echte Dynamik eines Songs oder Instruments zu behalten.",
+      "music_hint": "Sind Echo-Unterdrückung, Verstärkungsregelung und Rauschunterdrückung alle aus, wird dein Mikrofon in Musikqualität (128 kbit/s) gesendet. Änderungen gelten sofort für einen laufenden Anruf.",
       "soundboard": "Soundboard",
       "hear_sounds": "Soundboard-Sounds hören"
     },

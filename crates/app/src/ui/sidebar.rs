@@ -172,18 +172,43 @@ pub fn Sidebar() -> impl IntoView {
     let i18n = use_i18n();
     let space = Memo::new(move |_| s.nav.get().space);
     // Width: dragged at the right edge (or arrow keys on the handle), saved per device; double-click resets.
-    let (default_w, min_w, max_w) = SIDEBAR_WIDTH;
-    let width = RwSignal::new(s.prefs.with_untracked(|p| p.sidebar_width).clamp(min_w, max_w));
-    let save = move || {
-        s.prefs.update(|p| p.sidebar_width = width.get_untracked());
+    let width = RwSignal::new(s.prefs.with_untracked(|p| p.sidebar_width).clamp(SIDEBAR_WIDTH.1, SIDEBAR_WIDTH.2));
+    let save = Callback::new(move |w| {
+        s.prefs.update(|p| p.sidebar_width = w);
         s.save_prefs();
-    };
+    });
+    view! {
+        <aside class="sidebar" style:--sidebar-w=move || format!("{}px", width.get())>
+            {move || match space.get() {
+                Some(sp) => view! { <SpaceChannels space=sp/> }.into_any(),
+                None => view! { <DmList/> }.into_any(),
+            }}
+        </aside>
+        <ResizeHandle width=width limits=SIDEBAR_WIDTH left=false on_save=save
+            label=Signal::derive(move || t_string!(i18n, sidebar.resize_label).to_string())/>
+    }
+}
+
+/// The drag handle on a side panel's inner edge (`left`: the panel is to its right, so dragging left widens it).
+/// Arrow keys step it, double-click resets; `on_save` gets the width when a change ends. `limits`: (default, min, max).
+#[component]
+pub(super) fn ResizeHandle(
+    width: RwSignal<u16>,
+    limits: (u16, u16, u16),
+    left: bool,
+    on_save: Callback<u16>,
+    label: Signal<String>,
+) -> impl IntoView {
+    let i18n = use_i18n();
+    let (default_w, min_w, max_w) = limits;
+    let dir = if left { -1 } else { 1 };
     let set = move |w: i32| width.set(w.clamp(i32::from(min_w), i32::from(max_w)) as u16);
+    let save = move || on_save.run(width.get_untracked());
     // (pointer x, width) when the drag started
     let drag = RwSignal::new(None::<(i32, i32)>);
     let mv = window_event_listener(leptos::ev::mousemove, move |e| {
         if let Some((x0, w0)) = drag.get_untracked() {
-            set(w0 + e.client_x() - x0);
+            set(w0 + dir * (e.client_x() - x0));
         }
     });
     let up = window_event_listener(leptos::ev::mouseup, move |_| {
@@ -197,14 +222,8 @@ pub fn Sidebar() -> impl IntoView {
         up.remove();
     });
     view! {
-        <aside class="sidebar" style:--sidebar-w=move || format!("{}px", width.get())>
-            {move || match space.get() {
-                Some(sp) => view! { <SpaceChannels space=sp/> }.into_any(),
-                None => view! { <DmList/> }.into_any(),
-            }}
-        </aside>
         <div class="sidebar-resize" class:active=move || drag.get().is_some() tabindex="0" role="separator"
-            aria-orientation="vertical" aria-label=move || t_string!(i18n, sidebar.resize_label) title=move || t_string!(i18n, sidebar.resize_tip)
+            aria-orientation="vertical" aria-label=move || label.get() title=move || t_string!(i18n, sidebar.resize_tip)
             aria-valuenow=move || width.get().to_string() aria-valuemin=min_w.to_string() aria-valuemax=max_w.to_string()
             on:mousedown=move |e| {
                 e.prevent_default();
@@ -214,7 +233,7 @@ pub fn Sidebar() -> impl IntoView {
             on:keydown=move |e| {
                 let step = match e.key().as_str() { "ArrowLeft" => -16, "ArrowRight" => 16, _ => return };
                 e.prevent_default();
-                set(i32::from(width.get_untracked()) + step);
+                set(i32::from(width.get_untracked()) + dir * step);
                 save();
             }></div>
         // Over everything while dragging: keeps the cursor and stops videos and text from taking the mouse.

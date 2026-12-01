@@ -7,7 +7,7 @@ use laklak_proto::*;
 use super::icons::Icon;
 use super::{Avatar, status_label};
 use crate::i18n::{self, t, t_string, use_i18n};
-use crate::store::{Modal, open_dm, store};
+use crate::store::{MEMBERS_WIDTH, Modal, open_dm, store};
 use crate::{api, util};
 
 #[component]
@@ -50,8 +50,16 @@ pub fn MemberList() -> impl IntoView {
         }
         out
     };
+    // Width: dragged at the left edge, like the channel list's right edge.
+    let width = RwSignal::new(s.prefs.with_untracked(|p| p.members_width).clamp(MEMBERS_WIDTH.1, MEMBERS_WIDTH.2));
+    let save = Callback::new(move |w| {
+        s.prefs.update(|p| p.members_width = w);
+        s.save_prefs();
+    });
     view! {
-        <aside class="members scroll">
+        <super::sidebar::ResizeHandle width=width limits=MEMBERS_WIDTH left=true on_save=save
+            label=Signal::derive(move || t_string!(i18n, members.resize_label).to_string())/>
+        <aside class="members scroll" style:--members-w=move || format!("{}px", width.get())>
             <Show when=move || s.mobile.get()>
                 <header class="chat-head">
                     <button class="icon-btn back" title=move || t_string!(i18n, members.back) on:click=|_| crate::store::go_back()><Icon name="arrow-left"/></button>

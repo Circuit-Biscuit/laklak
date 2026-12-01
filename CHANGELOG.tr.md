@@ -7,16 +7,23 @@
 
 ## Unreleased
 
+### Yeni
+
+- **Yankı engellemeyi ve otomatik ses seviyesi kontrolünü kapatabilirsin.** Ayarlar › Ses ve görüntü'de her biri için
+  bir anahtar var. İkisi ve gürültü engelleme kapalıyken mikrofonun müzik kalitesinde gönderilir; arkadaşlarına canlı
+  müzik çalmak için.
+- **Üye listesini yeniden boyutlandır.** Kanal listesinin sağ kenarı gibi, sol kenarından sürükle; çift tıklama
+  sıfırlar.
+
 ### Düzeltilenler
 
 - **Ekran paylaşımında ses Windows'ta çalışıyor.** Masaüstü uygulaması sesi artık kendisi yakalıyor: bir pencere
   paylaşırsan izleyenler yalnızca o programı duyar; tüm ekranı paylaşırsan bilgisayarının sesini görüşme olmadan
   duyarlar, kimse kendi sesini geri duymaz. Windows 10 (2004 sürümü) veya daha yenisi gerekir.
 - **Oyun içi katman oyunun ekranında açılıyor.** Önceden Laklak hangi ekrandaysa orada açılıyordu.
-- **Oyun oynarken daha akıcı ekran paylaşımı.** Ekran kartı H.264 kodlayabiliyorsa ekran paylaşımı artık işlemci
-  yerine onu kullanıyor; 1440p paylaşmak artık oyununu ve yayını yavaşlatmıyor.
-- **Fotoğraf görüntüleyicinin kapatma düğmesine masaüstü uygulamasında ulaşılıyor.** Başlık çubuğunun altında
-  kalıyordu.
+- **Oyun oynarken daha akıcı ekran paylaşımı.** Ekran kartı H.264 kodlayabiliyorsa ekran paylaşımı artık işlemci yerine
+  onu kullanıyor; 1440p paylaşmak artık oyununu ve yayını yavaşlatmıyor.
+- **Fotoğraf görüntüleyicinin kapatma düğmesine masaüstü uygulamasında ulaşılıyor.** Başlık çubuğunun altında kalıyordu.
 - **Küçük görüşme kutucuklarındaki konuşma çerçevesi tam görünüyor.** Üstü ve altı kesiliyordu.
 - **Windows uygulamasında fazladan "ekranınızı paylaşıyor" çubuğu yok.** Paylaşımı görüşme çubuğundan durdur.
 

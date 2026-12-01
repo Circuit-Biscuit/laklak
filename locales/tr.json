@@ -531,6 +531,7 @@
   },
   "members": {
     "back": "Geri",
+    "resize_label": "Üye listesini yeniden boyutlandır",
     "title": "Üyeler",
     "group": "{{ label }} — {{ count }}",
     "owner": "Alan sahibi",
@@ -1303,7 +1304,11 @@
       "noise_strong_hint": "Bir yapay zekâ modeli (RNNoise), kimse seni duymadan önce klavye tıklamalarını, fan seslerini, trafiği ve arka plandaki sohbeti ayıklar. Bu cihazda çalışır; hiçbir şey cihazdan çıkmaz.",
       "noise_standard_hint": "Sistemin kendi filtresi: sürekli uğultuyu ve fan sesini hafifletir, fazlasını yapmaz.",
       "noise_off_hint": "Mikrofonun olduğu gibi.",
-      "always_on": "Yankı engelleme ve otomatik ses seviyesi kontrolü her zaman açıktır. Bir değişiklik, içinde olduğun aramaya hemen uygulanır.",
+      "echo": "Yankı engelleme",
+      "echo_hint": "Hoparlörlerinin sesinin mikrofonundan geri gelmesini önler. Kulaklıkla ya da müzik çalarken kapat.",
+      "agc": "Otomatik ses seviyesi kontrolü",
+      "agc_hint": "Sesinin yüksekliğini dengeler. Bir şarkının ya da enstrümanın gerçek dinamiklerini korumak için kapat.",
+      "music_hint": "Yankı engelleme, ses seviyesi kontrolü ve gürültü engelleme kapalıyken mikrofonun müzik kalitesinde (128 kbit/s) gönderilir. Değişiklikler, içinde olduğun aramaya hemen uygulanır.",
       "soundboard": "Ses tahtası",
       "hear_sounds": "Ses tahtası seslerini duy"
     },

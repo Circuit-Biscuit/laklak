@@ -531,6 +531,7 @@
   },
   "members": {
     "back": "Back",
+    "resize_label": "Resize the member list",
     "title": "Members",
     "group": "{{ label }} — {{ count }}",
     "owner": "Space owner",
@@ -1303,7 +1304,11 @@
       "noise_strong_hint": "An AI model (RNNoise) takes out keyboard clicks, fans, traffic and background chatter before anyone hears you. It runs on this device; nothing leaves it.",
       "noise_standard_hint": "The system's own filter: takes the edge off steady hum and fan noise, little else.",
       "noise_off_hint": "Your microphone as it is.",
-      "always_on": "Echo cancellation and automatic gain control are always on. A change applies to a call you're in right away.",
+      "echo": "Echo cancellation",
+      "echo_hint": "Stops your speakers' sound from coming back through your mic. Turn it off with headphones or to play music.",
+      "agc": "Automatic gain control",
+      "agc_hint": "Evens out how loud you are. Turn it off to keep a song's or an instrument's real dynamics.",
+      "music_hint": "With echo cancellation, gain control and noise suppression all off, your mic is sent at music quality (128 kbit/s). Changes apply to a call you're in right away.",
       "soundboard": "Soundboard",
       "hear_sounds": "Hear soundboard sounds"
     },

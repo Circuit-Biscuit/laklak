@@ -1237,7 +1237,11 @@ fn VoiceTab() -> impl IntoView {
             "standard" => tx("settings.voice.noise_standard_hint"),
             _ => tx("settings.voice.noise_off_hint"),
         }}</p>
-        <p class="muted small">{move || tx("settings.voice.always_on")}</p>
+        {switch(move || tx("settings.voice.echo"), move || tx("settings.voice.echo_hint"),
+            move || prefs.with(|p| p.echo_cancellation), move |on| set(Box::new(move |p| p.echo_cancellation = on)))}
+        {switch(move || tx("settings.voice.agc"), move || tx("settings.voice.agc_hint"),
+            move || prefs.with(|p| p.auto_gain), move |on| set(Box::new(move |p| p.auto_gain = on)))}
+        <p class="muted small">{move || tx("settings.voice.music_hint")}</p>
     }
 }
 

@@ -8,19 +8,26 @@
 
 ## Unreleased
 
+### Neu
+
+- **Echo-Unterdrückung und automatische Verstärkungsregelung lassen sich ausschalten.** Unter Einstellungen › Sprachchat
+  & Video gibt es je einen Schalter. Sind beide und die Rauschunterdrückung aus, wird dein Mikrofon in Musikqualität
+  gesendet, um Freunden live Musik vorzuspielen.
+- **Mitgliederliste in der Größe ändern.** Ziehe ihren linken Rand, wie den rechten Rand der Kanalliste; Doppelklick
+  setzt sie zurück.
+
 ### Behoben
 
-- **Ton beim Bildschirmteilen funktioniert unter Windows.** Die Desktop-App nimmt den Ton jetzt selbst auf: Teilst
-  du ein Fenster, hören die Zuschauer nur dieses Programm; teilst du den ganzen Bildschirm, hören sie deinen Computer
-  ohne den Anruf, niemand hört sich selbst zurück. Braucht Windows 10 (Version 2004) oder neuer.
+- **Ton beim Bildschirmteilen funktioniert unter Windows.** Die Desktop-App nimmt den Ton jetzt selbst auf: Teilst du
+  ein Fenster, hören die Zuschauer nur dieses Programm; teilst du den ganzen Bildschirm, hören sie deinen Computer ohne
+  den Anruf, niemand hört sich selbst zurück. Braucht Windows 10 (Version 2004) oder neuer.
 - **Das Spiel-Overlay erscheint auf dem Monitor des Spiels.** Bisher öffnete es sich auf dem Monitor, auf dem Laklak
   war.
 - **Flüssigeres Bildschirmteilen beim Spielen.** Wo die Grafikkarte H.264 kodieren kann, nutzt das Bildschirmteilen
   jetzt sie statt des Prozessors; Teilen in 1440p bremst dein Spiel und den Stream nicht mehr aus.
 - **Der Schließen-Knopf des Fotobetrachters ist in der Desktop-App erreichbar.** Er lag unter der Titelleiste.
 - **Der Sprechrahmen um kleine Anruf-Kacheln ist vollständig sichtbar.** Oben und unten war er abgeschnitten.
-- **Keine zusätzliche Leiste „teilt Ihren Bildschirm" mehr in der Windows-App.** Beende das Teilen über die
-  Anrufleiste.
+- **Keine zusätzliche Leiste „teilt Ihren Bildschirm" mehr in der Windows-App.** Beende das Teilen über die Anrufleiste.
 
 ## [0.15.5] — 2026-11-30
 

@@ -218,6 +218,8 @@ impl Default for Settings {
 
 /// Channel sidebar width: (default, narrowest, widest) in px.
 pub const SIDEBAR_WIDTH: (u16, u16, u16) = (240, 200, 480);
+/// Member list width: (default, narrowest, widest) in px.
+pub const MEMBERS_WIDTH: (u16, u16, u16) = (240, 200, 420);
 
 /// Per-device preferences (never synced: devices, keys and windows differ per machine).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -234,6 +236,10 @@ pub struct VoicePrefs {
     pub noise_suppression: bool,
     /// With `noise_suppression`: RNNoise ("Strong") instead of the browser's filter.
     pub noise_ai: bool,
+    /// The browser's echo cancellation and automatic gain control on the mic. With both off and no noise
+    /// suppression the mic is sent at music quality (glue.js `micMusic`).
+    pub echo_cancellation: bool,
+    pub auto_gain: bool,
     /// Custom keybinds (global in the desktop app).
     pub keybinds: Vec<Keybind>,
     /// Desktop: the close button hides Laklak to the tray instead of quitting.
@@ -248,6 +254,8 @@ pub struct VoicePrefs {
     pub cam: CameraQuality,
     /// Channel sidebar width in px (dragged at its right edge).
     pub sidebar_width: u16,
+    /// Member list width in px (dragged at its left edge).
+    pub members_width: u16,
     /// Device presets (`crate::presets`), in the user's order.
     pub presets: Vec<crate::presets::DevicePreset>,
     /// The preset in use.
@@ -311,6 +319,8 @@ impl Default for VoicePrefs {
             ptt_key: "Backquote".into(),
             noise_suppression: true,
             noise_ai: true,
+            echo_cancellation: true,
+            auto_gain: true,
             keybinds: vec![],
             close_to_tray: true,
             start_minimized: false,
@@ -318,6 +328,7 @@ impl Default for VoicePrefs {
             stream: StreamPrefs::default(),
             cam: CameraQuality::default(),
             sidebar_width: SIDEBAR_WIDTH.0,
+            members_width: MEMBERS_WIDTH.0,
             presets: vec![],
             preset: None,
             preset_chip: true,
