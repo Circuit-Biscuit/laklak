@@ -344,6 +344,11 @@ pub fn channel_links(text: &str) -> Vec<Id> {
     v
 }
 
+/// The channel an Invite to voice link opens: "…/invite/AbC123?channel=22" (or just "?channel=22") → 22.
+pub fn invite_channel(link: &str) -> Option<Id> {
+    link.split_once("channel=")?.1.split(['&', '#']).next()?.parse().ok()
+}
+
 /// Opened from a channel or message link (web: `/channels/<space>/<channel>[/<message>]`): that channel (and
 /// message), and the address bar goes back to the app's own address.
 pub fn take_channel_path() -> Option<(Id, Option<Id>)> {
@@ -413,6 +418,13 @@ mod tests {
         assert_eq!(split_channel_link("https://a.b/channels/@me/22/333"), Some(("https://a.b", 22, Some(333))));
         assert_eq!(split_channel_link("https://a.b/channels/x/22"), None);
         assert_eq!(split_channel_link("https://a.b/channels/1/22/x"), None);
+    }
+
+    #[test]
+    fn invite_channels() {
+        assert_eq!(invite_channel("https://a.b/invite/AbC?channel=22"), Some(22));
+        assert_eq!(invite_channel("?channel=22&x=1"), Some(22));
+        assert_eq!(invite_channel("https://a.b/invite/AbC"), None);
     }
 
     #[test]

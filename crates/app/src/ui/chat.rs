@@ -113,6 +113,13 @@ fn Home() -> impl IntoView {
 fn VoiceChannelView(channel: Id) -> impl IntoView {
     let s = store();
     let show_chat = RwSignal::new(false);
+    // The channel row's Open chat asks for it through the store.
+    Effect::new(move |_| {
+        if s.voice_chat.get() == Some(channel) {
+            show_chat.set(true);
+            s.voice_chat.set(None);
+        }
+    });
     let in_call = Memo::new(move |_| s.call.with(|c| c.channel == Some(channel)));
     view! {
         <ChannelHeader channel=channel show_chat=Some(show_chat)/>
@@ -261,7 +268,7 @@ fn ChannelHeader(channel: Id, show_chat: Option<RwSignal<bool>>) -> impl IntoVie
                 }
             })}
             {show_chat.map(|sc| view! {
-                <button class="icon-btn" class:on=move || sc.get() title=move || tt("chat.show_chat", &[]) on:click=move |_| sc.update(|v| *v = !*v)><Icon name="send"/></button>
+                <button class="icon-btn" class:on=move || sc.get() title=move || tt("chat.show_chat", &[]) on:click=move |_| sc.update(|v| *v = !*v)><Icon name="chat"/></button>
             })}
             <Show when=move || c().is_some_and(|c| c.kind == ChannelKind::Text && c.space_id.is_some())>
                 <button class="icon-btn" title=move || tt("chat.threads", &[]) on:click=move |_| s.modal.set(Some(Modal::Threads(channel)))><Icon name="thread"/></button>

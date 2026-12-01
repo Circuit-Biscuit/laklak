@@ -161,8 +161,11 @@ a:hover { text-decoration: underline; }
 .channel.dragging, .category.dragging { opacity: .4; }
 .channel.drop-before, .category.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
 .channel.drop-after, .category.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
-.channel .hover-only { display: none; width: 20px; height: 20px; }
-.channel:hover .hover-only, .channel.active .hover-only { display: inline-grid; }
+/* Invite to voice, Open chat and the gear: on hover, on the open channel and the one you're in, and on focus. */
+.ch-acts { display: flex; gap: 2px; flex: none; width: 0; overflow: hidden; }
+.channel:hover .ch-acts, .channel.active .ch-acts, .channel.in-call .ch-acts, .ch-acts:focus-within { width: auto; overflow: visible; }
+.ch-act { width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; flex: none; color: var(--muted); }
+.ch-act:hover, .ch-act:focus-visible { background: color-mix(in srgb, var(--muted) 18%, transparent); color: var(--strong); }
 .dm-text { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.2; }
 .dm .sub { font-size: 12px; color: var(--muted); font-weight: 400; }
 .group-icon { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; flex: none; }
@@ -198,10 +201,21 @@ a:hover { text-decoration: underline; }
 .mc-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .mc-text .name { font-size: 14px; font-weight: 600; color: var(--strong); }
 .mc-text .sub { font-size: 12px; color: var(--muted); white-space: nowrap; }
-.mc-call { display: inline-flex; align-items: center; gap: 4px; color: var(--ok); text-decoration: none; }
-.mc-call:hover { text-decoration: underline; }
-.mc-call.connecting { color: var(--warn); }
-.mc-sig { display: inline-flex; align-items: center; color: var(--ok); margin-right: 4px; vertical-align: middle; }
+/* "Space / Channel · 1:31:57" under your name in a call: the space name shortens first. */
+.mc-loc { display: flex; align-items: baseline; gap: 4px; margin-top: 6px; padding: 0 2px; min-width: 0; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--ok); text-decoration: none; }
+.mc-loc:hover .cn { text-decoration: underline; }
+.mc-loc.connecting { color: var(--warn); }
+.mc-loc .sp { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.mc-loc .sl { flex: none; color: var(--faint); }
+.mc-loc .cn { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.mc-loc .tm { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* The connection button left of the gear, in a call: tinted good / fair / poor (and bars fade, below). */
+.mc-sigw { display: inline-flex; width: 0; margin-left: -8px; overflow: hidden; opacity: 0; flex: none; transition: width .2s, margin .2s, opacity .15s; }
+.me-card.calling .mc-sigw { width: 30px; margin-left: 0; opacity: 1; }
+.mc-btn.mc-sig, .mc-btn.mc-sig:hover { color: var(--ok); background: color-mix(in srgb, var(--ok) 16%, transparent); }
+.mc-btn.mc-sig.q-fair, .mc-btn.mc-sig.q-fair:hover { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
+.mc-btn.mc-sig.q-poor, .mc-btn.mc-sig.q-poor:hover { color: var(--danger-text); background: color-mix(in srgb, var(--danger-text) 16%, transparent); }
+.mc-btn.mc-sig:hover { box-shadow: inset 0 0 0 1.5px currentColor; }
 .q-fair { color: var(--warn); }
 .q-poor { color: var(--danger-text); }
 .q-fair path:nth-child(5), .q-poor path:nth-child(4), .q-poor path:nth-child(5) { opacity: .3; }
@@ -226,7 +240,7 @@ a:hover { text-decoration: underline; }
   transition: width .2s cubic-bezier(.34, 1.56, .64, 1) .2s, margin .2s cubic-bezier(.34, 1.56, .64, 1) .2s, opacity .15s .2s, transform .2s cubic-bezier(.34, 1.56, .64, 1) .2s; }
 .me-card.calling .mc-r1 { width: 0; margin-left: -8px; opacity: 0; transform: scale(.5); transition-duration: .15s; transition-delay: 0s; transition-timing-function: ease; }
 .mc-row2 { height: 0; overflow: hidden; transition: height .2s cubic-bezier(.4, 0, .2, 1) .1s; }
-.me-card.calling .mc-row2 { height: 38px; transition: height .25s cubic-bezier(.2, .9, .3, 1.15) .05s; }
+.me-card.calling .mc-row2 { height: 60px; transition: height .25s cubic-bezier(.2, .9, .3, 1.15) .05s; }
 .mc-row2 > div { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding-top: 8px; }
 .mc-row2 > div > span { display: grid; }
 .mc-row2 .mc-btn { width: 100%; opacity: 0; transform: translateY(6px) scale(.4); transition: opacity .15s, transform .15s ease-in, background-color .15s, color .15s; }
@@ -608,25 +622,125 @@ a:hover { text-decoration: underline; }
 .call-idle p { margin: 0 0 12px; color: #b5bac1; }
 .call-idle-icon { width: 96px; height: 96px; border-radius: 50%; background: rgba(255, 255, 255, .08); display: grid; place-items: center; }
 .call { flex: 1; display: flex; flex-direction: column; position: relative; background: #000; min-width: 0; min-height: 0; color: #fff; }
-.call-stage { flex: 1; display: flex; flex-direction: column; padding: 16px; gap: 12px; min-height: 0; }
-/* The 3px padding keeps the talking ring (drawn outside each tile) inside the scroll box, which clips it otherwise. */
-.call-grid { flex: 1; display: flex; flex-wrap: wrap; gap: 12px; align-content: center; justify-content: center; min-height: 0; overflow: auto; padding: 3px; }
-.tile {
-  position: relative; flex: 1 1 300px; max-width: 640px; aspect-ratio: 16 / 9; background: #232428; border-radius: 8px;
-  overflow: hidden; display: grid; place-items: center; cursor: pointer; box-shadow: 0 0 0 2px transparent; transition: box-shadow .1s;
+/* Dark colour themes: the call sits on the theme's own ground (Splash by default), not black. */
+.app.grad.dark .voice-view, .app.grad.dark .call { background: transparent; }
+.app.grad.dark .call.theater, .app.grad.dark .call:fullscreen { background: var(--grad); }
+.app.grad.dark .tile { background: var(--solid); }
+.call-head { display: flex; align-items: center; gap: 8px; height: 30px; padding: 12px 16px 0; flex: none; min-width: 0; font-size: 15px; font-weight: 600; }
+.call-head > .icon { flex: none; color: #acafc8; }
+.call-count { flex: none; color: #acafc8; font-size: 13px; font-weight: 400; white-space: nowrap; }
+/* Video only: a chip with a little switch, mint when on. */
+.vo-chip {
+  margin-left: auto; height: 30px; border-radius: 8px; padding: 0 6px 0 10px; display: inline-flex; align-items: center; gap: 8px; flex: none;
+  background: rgba(172, 175, 200, .08); color: #acafc8; font-size: 13px; font-weight: 500; white-space: nowrap; transition: background-color .15s, color .15s;
 }
-.tile.sounding { box-shadow: 0 0 0 3px var(--lk-2); }
-.tile.speaking { box-shadow: 0 0 0 3px var(--ok); }
-.tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.tile.screen video { object-fit: contain; background: #000; }
+.vo-chip:hover { background: rgba(172, 175, 200, .16); color: #fff; }
+.vo-chip.on { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+.vo-switch { position: relative; width: 30px; height: 18px; border-radius: 9px; background: #3a3c5e; flex: none; }
+.vo-switch i { position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #acafc8; transition: transform .15s; }
+.vo-chip.on .vo-switch { background: var(--ok); }
+.vo-chip.on .vo-switch i { transform: translateX(12px); background: #0c0c22; }
+.call-stage { flex: 1; display: flex; flex-direction: column; padding: 10px 16px 12px; gap: 12px; min-height: 0; }
+.call-row { flex: 1; min-height: 0; display: flex; position: relative; }
+/* Cells: a stream or camera is 2×2, an avatar 1 (columns and rows set by call.rs from the area's size). The 3px
+   padding keeps any outer ring inside the scroll box; the talking ring itself is drawn inside each tile. */
+.call-grid { flex: 1; min-width: 0; min-height: 0; display: grid; gap: 8px; grid-auto-flow: row dense; overflow: auto; padding: 3px; --cell: 160px; }
+.tile { position: relative; background: #232428; border-radius: 10px; overflow: hidden; display: grid; place-items: center; cursor: pointer; min-width: 0; min-height: 0; }
+.call-grid:not(.strip):not(.narrow) .tile.vid { grid-column: span 2; grid-row: span 2; }
+.call-grid.narrow .tile.vid { grid-column: 1 / -1; aspect-ratio: 16 / 9; align-self: start; }
+/* The talking ring, inset: a scroll box can't clip it and videos don't cover it. */
+.tile::after { content: ""; position: absolute; inset: 0; z-index: 4; border-radius: inherit; pointer-events: none; transition: box-shadow .1s; }
+.tile.sounding::after { box-shadow: inset 0 0 0 3px var(--lk-2); }
+.tile.speaking::after { box-shadow: inset 0 0 0 3px var(--ok); }
+.tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.tile.screen video { background: #000; }
 .tile.mirror video { transform: scaleX(-1); }
+.tile:fullscreen { border-radius: 0; }
 .tile-avatar { display: grid; place-items: center; }
-.tile-name { position: absolute; left: 8px; bottom: 8px; background: rgba(0, 0, 0, .6); color: #fff; border-radius: 4px; padding: 2px 8px; font-size: 13px; display: flex; gap: 6px; align-items: center; max-width: calc(100% - 16px); }
-.call-stage.focused .call-grid { flex: none; height: 116px; flex-wrap: nowrap; overflow-x: auto; justify-content: center; align-content: stretch; }
-.call-grid.strip .tile { flex: 0 0 200px; aspect-ratio: auto; }
+.call-grid .tile-avatar .avatar {
+  width: clamp(36px, calc(var(--cell) * .45), 128px) !important; height: clamp(36px, calc(var(--cell) * .45), 128px) !important;
+  font-size: clamp(14px, calc(var(--cell) * .18), 51px) !important;
+}
+.tile-name {
+  position: absolute; left: 8px; bottom: 8px; z-index: 5; background: rgba(0, 0, 0, .55); color: #fff; border-radius: 6px; padding: 2px 8px;
+  font-size: 13px; font-weight: 600; line-height: 18px; display: flex; gap: 6px; align-items: center; max-width: calc(100% - 16px); transition: box-shadow .1s;
+}
+.tile-name > * { flex: none; }
+.tile-name > .ellipsis { flex: 0 1 auto; min-width: 0; }
+.tile.screen .tile-name { top: 8px; bottom: auto; padding: 3px 8px 3px 3px; border-radius: 8px; }
+.tile.big.screen .tile-name { top: 12px; left: 12px; }
+/* A stream from someone without a camera: the ring goes on the name. */
+.tile-name.speaking { box-shadow: 0 0 0 2px var(--ok); }
+.tile-watchers { display: inline-flex; align-items: center; gap: 4px; color: #acafc8; font-weight: 500; white-space: nowrap; }
 .call-focus { flex: 1; min-height: 0; display: flex; }
-.call-focus .tile { max-width: none; flex: 1; aspect-ratio: auto; }
-.call-controls { display: flex; justify-content: center; gap: 16px; padding: 8px 0 20px; flex: none; }
+.call-focus .tile { flex: 1; }
+/* Focus: the rest in one row of small tiles, folded away with the handle on its top edge. */
+.call-stage.focused .call-row { flex: none; height: 78px; transition: height .2s; }
+.call-stage.focused .call-row.folded { height: 0; }
+.call-row.folded .call-grid { visibility: hidden; }
+.call-grid.strip { display: flex; overflow-x: auto; overflow-y: hidden; justify-content: safe center; }
+.call-grid.strip .tile { flex: 1 0 140px; max-width: 280px; height: 72px; }
+.call-grid.strip .tile:not(.vid) { display: flex; justify-content: flex-start; gap: 10px; padding: 0 12px; }
+.call-grid.strip .tile:not(.vid) .tile-name { position: static; background: none; padding: 0; min-width: 0; }
+.call-grid.strip .tile-avatar .avatar { width: 36px !important; height: 36px !important; font-size: 14px !important; }
+.call-grid.strip .tile video { object-fit: cover; }
+.call-grid.strip .tile-ctl { display: none; }
+.row-handle {
+  position: absolute; left: 50%; top: -14px; z-index: 5; transform: translateX(-50%); width: 52px; height: 18px; border-radius: 9px;
+  background: #292a48; color: #f0f1fa; display: grid; place-items: center; box-shadow: 0 0 0 3px var(--solid, #000);
+}
+.row-handle:hover { filter: brightness(1.25); }
+/* Controls on someone's video: shown while the mouse moves over it, gone 2 s after it stops (call.rs). */
+.tile-ctl { position: absolute; inset: 0; z-index: 3; opacity: 0; pointer-events: none; transition: opacity .3s; }
+/* Keyboard focus keeps them up; a mouse click's focus doesn't (they still fade). */
+.tile.awake .tile-ctl, .tile-ctl:has(:focus-visible), .mobile .tile.big .tile-ctl { opacity: 1; }
+.tile.awake .tile-ctl :is(.tile-popout, .tile-dock), .tile-ctl:has(:focus-visible) :is(.tile-popout, .tile-dock),
+.mobile .tile.big .tile-ctl :is(.tile-popout, .tile-dock) { pointer-events: auto; }
+.tile-scrim { position: absolute; left: 0; right: 0; bottom: 0; height: 110px; background: linear-gradient(0deg, rgba(6, 6, 18, .82), rgba(6, 6, 18, 0)); }
+.tile-scrim.top { top: 0; bottom: auto; height: 70px; background: linear-gradient(180deg, rgba(6, 6, 18, .6), rgba(6, 6, 18, 0)); }
+/* Buttons on a video: 36 px, dark glass with a thin edge; on = mint. */
+.glass {
+  height: 36px; min-width: 36px; border-radius: 10px; padding: 0 9px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  background: rgba(12, 12, 34, .62); color: #f0f1fa; font-size: 14px; font-weight: 500; white-space: nowrap;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); backdrop-filter: blur(10px); transition: background-color .15s;
+}
+button.glass:hover, .tile-vol button:hover { background: #292a48; }
+.glass.on { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ok) 35%, transparent); }
+.tile-popout { position: absolute; right: 12px; top: 12px; }
+.tile-dock { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.tile-dock .grow { flex: 1; }
+.tile-vol { padding: 0 10px 0 0; gap: 6px; }
+.tile-vol button { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: inherit; }
+.tile-vol input { width: 96px; margin: 0; accent-color: var(--ok); }
+.q-tag { font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #0c0c22; background: var(--ok); border-radius: 4px; padding: 0 5px; line-height: 15px; }
+.q-menu .pm-item { width: 100%; text-align: left; }
+.q-check { width: 18px; flex: none; }
+.q-receiving { padding: 2px 8px 4px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* Video only: the people without video in one strip, or an empty state when nobody has video. */
+.vo-strip {
+  height: 44px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 6px 0 10px; border-radius: 10px;
+  background: rgba(19, 20, 43, .9); font-size: 13px; white-space: nowrap; min-width: 0;
+}
+.vo-stack { display: flex; flex: none; padding: 3px; }
+.vo-stack > * { margin-left: -6px; border-radius: 50%; box-shadow: 0 0 0 2px #13142b; }
+.vo-stack > :first-child { margin-left: 0; }
+.vo-av { display: flex; }
+.vo-count { flex: 1; min-width: 0; }
+.vo-count b { font-weight: 600; }
+.vo-count .muted { color: #acafc8; }
+.vo-show { margin-left: auto; height: 30px; border-radius: 8px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; flex: none; background: #292a48; color: #f0f1fa; font-size: 13px; font-weight: 500; }
+.vo-show:hover { filter: brightness(1.2); }
+.vo-empty { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; border-radius: 10px; background: rgba(19, 20, 43, .6); text-align: center; }
+.vo-empty > .muted { max-width: 400px; color: #acafc8; }
+.vo-empty-icon { width: 56px; height: 56px; border-radius: 50%; background: #292a48; color: #acafc8; display: grid; place-items: center; }
+.vo-empty-title { font-family: "Fredoka", "Segoe UI", system-ui, sans-serif; font-size: 20px; font-weight: 600; }
+.vo-more { width: 30px; height: 30px; border-radius: 50%; background: #292a48; color: #f0f1fa; font-size: 11px; font-weight: 600; display: grid; place-items: center; }
+.vo-empty .btn { display: inline-flex; align-items: center; gap: 8px; }
+.call-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 12px; padding: 4px 8px 16px; flex: none; }
+.call-controls .round { width: 44px; height: 44px; }
+/* Stop watching: first in the bar, grey like Camera (never red like Leave), set off by a thin line. */
+.call-controls .round.stop-pill { width: auto; padding: 0 18px 0 14px; border-radius: 22px; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; white-space: nowrap; }
+.bar-sep { width: 1px; height: 26px; align-self: center; flex: none; background: rgba(255, 255, 255, .16); }
 .round { width: 52px; height: 52px; border-radius: 50%; background: #2b2d31; color: #fff; display: grid; place-items: center; transition: filter .15s, background-color .15s; }
 .round:hover { filter: brightness(1.25); }
 .round.off { background: #fff; color: var(--danger); }
@@ -637,9 +751,9 @@ a:hover { text-decoration: underline; }
 /* Fill window: the call over the whole window, sidebars included (below menus and dialogs). */
 .call.theater { position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); z-index: 40; }
 .app.framed .call.theater { top: 30px; }
-.call-connecting { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); background: rgba(0, 0, 0, .75); padding: 6px 14px; border-radius: 16px; display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.call-connecting { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); background: rgba(0, 0, 0, .75); padding: 6px 14px; border-radius: 16px; display: flex; gap: 8px; align-items: center; font-size: 14px; }
 .call-connecting .spinner { width: 16px; height: 16px; border-width: 2px; }
-.ptt-hint { position: absolute; top: 14px; right: 14px; background: rgba(0, 0, 0, .6); padding: 4px 10px; border-radius: 12px; font-size: 12px; }
+.ptt-hint { position: absolute; top: 56px; right: 16px; background: rgba(0, 0, 0, .6); padding: 4px 10px; border-radius: 12px; font-size: 12px; }
 .ptt-hint.live { background: var(--ok); color: var(--on-ok); }
 
 .ringing {
@@ -1005,8 +1119,10 @@ kbd { background: var(--side); border-radius: 4px; padding: 2px 8px; font-family
 .mobile .row.gap { flex-wrap: wrap; }
 .mobile .call-controls { gap: 10px; }
 .mobile .round { width: 48px; height: 48px; }
-.mobile .tile { flex-basis: 100%; }
 .mobile .call-stage { padding: 8px; }
+.mobile .call-head { padding: 8px 8px 0; }
+.mobile .vo-label, .mobile .round.stop-pill span { display: none; }
+.mobile .call-controls .round.stop-pill { width: 48px; padding: 0; justify-content: center; }
 .mobile .toasts { width: calc(100vw - 32px); }
 .mobile .login { padding: 12px; }
 .mobile .login-card { padding: 24px 20px; }
@@ -1141,11 +1257,7 @@ input.switch:focus-visible { outline: 2px solid var(--link); outline-offset: 2px
 .golive-stats b { color: var(--ok); font-size: 12px; text-transform: uppercase; letter-spacing: .02em; }
 .golive-stats .warn { color: var(--warn, #f0b232); }
 .mobile .golive-grid { grid-template-columns: 1fr; }
-.tile-stats { position: absolute; left: 8px; top: 8px; z-index: 2; padding: 3px 8px; border-radius: 4px; background: rgba(0, 0, 0, .65); color: #fff; font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none; }
-/* Quality you receive of a camera or screen: shown on hover (always on phones, which have none). */
-.tile-quality { position: absolute; right: 8px; top: 8px; z-index: 2; padding: 2px 6px; border: 0; border-radius: 4px; background: rgba(0, 0, 0, .65); color: #fff; font-size: 12px; cursor: pointer; opacity: 0; transition: opacity .15s; }
-.tile-quality option { background: #232428; }
-.tile:hover .tile-quality, .tile-quality:focus, .mobile .tile-quality { opacity: 1; }
+.tile-stats { position: absolute; right: 8px; top: 8px; z-index: 2; padding: 3px 8px; border-radius: 4px; background: rgba(0, 0, 0, .65); color: #fff; font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none; }
 .btn.sound-pick { background: var(--side); color: var(--text); gap: 6px; }
 .btn.sound-pick.active { background: var(--accent); color: #fff; }
 .test-row { margin-top: 20px; }
@@ -1376,7 +1488,6 @@ label.switch-row.off-limits { opacity: .55; cursor: not-allowed; }
 .dm-level { display: block; height: 4px; border-radius: 2px; background: var(--hover); margin-top: 4px; overflow: hidden; }
 .dm-level i { display: block; height: 100%; background: var(--ok); transition: width .08s linear; }
 .dm-seg { margin: 2px 8px 6px; }
-.tile-unwatch { position: absolute; right: 8px; top: 8px; z-index: 2; display: flex; gap: 6px; }
 .watch-card.popped { z-index: 3; }
 
 /* Android picture-in-picture: only the watched video, full window (class set by MainActivity). */

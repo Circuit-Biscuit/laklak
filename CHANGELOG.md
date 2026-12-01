@@ -11,12 +11,23 @@
 - **Turn echo cancellation and automatic gain control off.** Settings › Voice & video has a switch for each. With both
   off and noise suppression off too, your mic is sent at music quality, for playing live music to your friends.
 - **Resize the member list.** Drag its left edge, like the channel list's right edge; double-click resets it.
+- **Video only in calls.** A switch at the top of a call hides everyone without a camera or stream; they fold into one
+  strip that still shows who's talking. Remembered on this device.
+- **Invite to voice and Open chat on voice channels.** Two small buttons beside the gear: one opens the invite sheet
+  for that channel (the link brings new people straight into it), the other opens the channel's chat.
 
 ### Changed
 
 - **Daily Word: three words a day, and clues.** Each language now has three words a day, played one after the
   other; your day's points (and the result posted to your space) come once all three are done. Stuck? Show a letter
   or get a hint, a short description of the word, for a point each.
+- **Calls fill the screen.** Tiles share the whole call area as a grid instead of one row: streams and cameras take
+  four cells, everyone else one. Talking doesn't move anyone; the mint ring shows it.
+- **New stream controls.** Move the mouse over a stream: pop out sits top right; volume, quality and full screen run
+  along the bottom, and the quality menu shows what you receive. Stop watching moves to the call bar, and the row of
+  people under a stream folds away with its handle.
+- **The voice card says where you are.** "Space / Channel · time" gets its own line, and the connection signal is a
+  real button next to the gear, tinted by how good your connection is.
 
 ### Fixed
 

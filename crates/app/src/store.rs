@@ -264,6 +264,8 @@ pub struct VoicePrefs {
     pub preset_chip: bool,
     /// Overall volume of the call in %, 0-100.
     pub output_volume: u16,
+    /// Calls show only cameras and streams; everyone else folds into one strip.
+    pub video_only: bool,
 }
 
 /// Screen share quality. `height` 0 = the screen's own size; `kbps` 0 = auto (from size and frame rate).
@@ -333,6 +335,7 @@ impl Default for VoicePrefs {
             preset: None,
             preset_chip: true,
             output_volume: 100,
+            video_only: false,
         }
     }
 }
@@ -366,7 +369,8 @@ pub struct Nav {
 #[derive(Clone)]
 pub enum Modal {
     CreateSpace,
-    Invite(Id),
+    /// Space, and the channel the link opens (Invite to voice).
+    Invite(Id, Option<Id>),
     CreateChannel { space: Id, kind: ChannelKind, parent: Option<Id> },
     EditChannel(Id),
     SpaceSettings(Id),
@@ -504,6 +508,8 @@ pub struct Store {
     pub ready: RwSignal<bool>,
     pub nav: RwSignal<Nav>,
     pub modal: RwSignal<Option<Modal>>,
+    /// Open chat on a voice channel's row: open that channel's chat beside the call (taken by the channel's view).
+    pub voice_chat: RwSignal<Option<Id>>,
     pub menu: RwSignal<Option<Menu>>,
     pub popout: RwSignal<Option<Popout>>,
     pub toasts: RwSignal<Vec<Toast>>,
@@ -613,6 +619,7 @@ impl Store {
             ready: RwSignal::new(false),
             nav: RwSignal::new(Nav::default()),
             modal: RwSignal::new(None),
+            voice_chat: RwSignal::new(None),
             menu: RwSignal::new(None),
             popout: RwSignal::new(None),
             toasts: RwSignal::new(vec![]),

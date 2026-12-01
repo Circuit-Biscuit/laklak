@@ -328,7 +328,7 @@ fn ChannelRow(channel: Channel, dnd: Dnd, draggable: impl Fn() -> &'static str +
     let in_call = move || s.call.with(|c| c.channel == Some(id));
     let name = channel.name.clone();
     view! {
-        <div class="channel" class:active=active class:unread=unread class:muted=muted class:voice=kind == ChannelKind::Voice
+        <div class="channel" class:active=active class:unread=unread class:muted=muted class:voice=kind == ChannelKind::Voice class:in-call=in_call
             draggable=draggable class:dragging=move || dnd.dragging.get() == Some(id)
             class:drop-before=dnd.line(id, false) class:drop-after=dnd.line(id, true)
             on:dragstart=dnd.start(id) on:dragend=move |_| dnd.end() on:dragover=dnd.over(id) on:drop=dnd.drop(id)
@@ -344,12 +344,28 @@ fn ChannelRow(channel: Channel, dnd: Dnd, draggable: impl Fn() -> &'static str +
             <span class="ellipsis name">{name}</span>
             {move || s.is_private(id).then(|| view! { <span class="private-lock" title=move || t_string!(i18n, sidebar.private_channel)><Icon name="lock" size=12/></span> })}
             {move || (mentions() > 0).then(|| view! { <span class="badge">{mentions()}</span> })}
-            <Show when=move || s.channel(id).is_some_and(|c| c.kind != ChannelKind::Thread) && s.can_in(id, perm::MANAGE_CHANNELS)>
-                <button class="icon-btn hover-only" title=move || t_string!(i18n, sidebar.edit_channel) on:click=move |e| {
-                    e.stop_propagation();
-                    s.modal.set(Some(Modal::EditChannel(id)));
-                }><Icon name="gear" size=16/></button>
-            </Show>
+            // Shown on hover, on the open channel and on the one you're in (CSS), and while one has focus.
+            <span class="ch-acts">
+                {(kind == ChannelKind::Voice).then(|| {
+                    let space = channel.space_id;
+                    view! {
+                        <Show when=move || space.is_some_and(|sp| s.can(Some(sp), perm::CREATE_INVITES))>
+                            <button class="ch-act" title=move || t_string!(i18n, sidebar.invite_voice) on:click=move |e| {
+                                e.stop_propagation();
+                                if let Some(sp) = space { s.modal.set(Some(Modal::Invite(sp, Some(id)))); }
+                            }><Icon name="user-plus" size=16/></button>
+                        </Show>
+                        <button class="ch-act" title=move || i18n::text("sidebar.open_chat", &[("channel", &s.channel(id).map(|c| c.name).unwrap_or_default())])
+                            on:click=move |e| { e.stop_propagation(); open_channel(id); s.voice_chat.set(Some(id)); }><Icon name="chat" size=16/></button>
+                    }
+                })}
+                <Show when=move || s.channel(id).is_some_and(|c| c.kind != ChannelKind::Thread) && s.can_in(id, perm::MANAGE_CHANNELS)>
+                    <button class="ch-act" title=move || t_string!(i18n, sidebar.edit_channel) on:click=move |e| {
+                        e.stop_propagation();
+                        s.modal.set(Some(Modal::EditChannel(id)));
+                    }><Icon name="gear" size=16/></button>
+                </Show>
+            </span>
         </div>
         {(kind == ChannelKind::Voice).then(|| view! { <VoiceMembers channel=id/> })}
         {(kind == ChannelKind::Text).then(|| view! { <ThreadRows parent=id/> })}
@@ -527,6 +543,7 @@ fn MeCard() -> impl IntoView {
         call_time(tick.get() - started)
     };
     let room = move || call.get().and_then(|ch| s.channel(ch)).map(|c| if c.kind.is_dm() { s.channel_title(&c) } else { c.name }).unwrap_or_default();
+    let room_space = move || call.get().and_then(|ch| s.channel(ch)).and_then(|c| c.space_id).and_then(|sp| s.space(sp)).map(|sp| sp.name);
     let sig = NodeRef::<leptos::html::Button>::new();
     let sig_pop = RwSignal::new(None::<String>);
     let sig_click = move |e: leptos::ev::MouseEvent| {
@@ -537,19 +554,36 @@ fn MeCard() -> impl IntoView {
         let Some(b) = sig.get_untracked() else { return };
         sig_pop.set(Some(crate::util::pop_at(&b, 272.0)));
     };
-    let status_line = move || match call.get() {
-        Some(ch) => view! {
-            <button class=move || format!("mc-sig {}", super::quality::class(super::quality::own())) title=move || t_string!(i18n, sidebar.connection)
-                node_ref=sig on:click=sig_click><Icon name="signal" size=12/></button>
-            <a class=move || format!("mc-call {}", super::quality::class(super::quality::own())) class:connecting=connecting href="#" title=move || t_string!(i18n, sidebar.go_to_call)
-                on:click=move |e| { e.prevent_default(); e.stop_propagation(); open_channel(ch); }>
-                {move || if connecting() { t_string!(i18n, shell.connecting).to_string() } else { room() }}
-            </a>
-            {move || (!connecting()).then(|| format!(" · {}", if deaf() { t_string!(i18n, sidebar.deafened).to_string() } else if muted() { t_string!(i18n, sidebar.muted).to_string() } else { elapsed() }))}
-        }
-        .into_any(),
-        None => view! { {move || s.status_text(me(), s.nav.get().space).unwrap_or_else(|| super::status_label(s.my_status.get()))} }.into_any(),
+    // The signal button: tinted good / fair / poor; hover says the ping.
+    let ping = move || voice::conn().get().map(|c| format!("{:.0}", c.rtt_ms));
+    let sig_tip = move || match ping() {
+        Some(ms) => i18n::text("sidebar.ping_tip", &[("ms", &ms)]),
+        None => t_string!(i18n, sidebar.connection).to_string(),
     };
+    let sig_label = move || {
+        let state = i18n::text(match super::quality::own() {
+            Some(voice::Quality::Poor) => "quality.poor",
+            Some(voice::Quality::Fair) => "quality.fair",
+            _ => "quality.good",
+        }, &[]);
+        i18n::text("sidebar.connection_label", &[("state", &state), ("ms", &ping().unwrap_or_default())])
+    };
+    // "Space / Channel · 1:31:57" on its own line under your name; the space name shortens first.
+    let where_line = move || call.get().map(|ch| view! {
+        <a class="mc-loc" class:connecting=connecting href="#" title=move || t_string!(i18n, sidebar.go_to_call)
+            on:click=move |e| { e.prevent_default(); e.stop_propagation(); open_channel(ch); }>
+            {move || if connecting() {
+                view! { <span class="cn">{t_string!(i18n, shell.connecting)}</span> }.into_any()
+            } else {
+                view! {
+                    {room_space().map(|sp| view! { <span class="sp">{sp}</span><span class="sl">"/"</span> })}
+                    <span class="cn">{room}</span>
+                    <span class="tm">{move || format!("· {}", elapsed())}</span>
+                }.into_any()
+            }}
+        </a>
+    });
+    let status_line = move || s.status_text(me(), s.nav.get().space).unwrap_or_else(|| super::status_label(s.my_status.get()));
     let menu = RwSignal::new(None::<(&'static str, String)>);
     let ctx = move |kind: &'static str| move |e: leptos::ev::MouseEvent| {
         use wasm_bindgen::JsCast;
@@ -579,14 +613,19 @@ fn MeCard() -> impl IntoView {
                     {move || view! { <Avatar user=me() size=32 status=true ring=true/> }}
                     <div class="mc-text">
                         <span class="ellipsis name">{move || s.name(me(), s.nav.get().space)}</span>
-                        <span class="ellipsis sub">{status_line}</span>
+                        <Show when=move || !in_call()><span class="ellipsis sub">{status_line}</span></Show>
                     </div>
                 </div>
                 <span class="mc-r1" inert=in_call>{mic()}</span>
                 <span class="mc-r1" inert=in_call>{head()}</span>
+                <span class="mc-sigw" inert=move || !in_call()>
+                    <button class=move || format!("mc-btn mc-sig {}", super::quality::class(super::quality::own())) title=sig_tip aria-label=sig_label
+                        node_ref=sig on:click=sig_click><Icon name="signal" size=18/></button>
+                </span>
                 <button class="mc-btn" title=move || t_string!(i18n, sidebar.user_settings) on:click=move |_| s.modal.set(Some(Modal::UserSettings))><Icon name="gear" size=18/></button>
             </div>
             <div class="mc-row2" inert=move || !in_call()>
+                {where_line}
                 <div>
                     <span style="--i:0">{mic()}</span>
                     <span style="--i:1">{head()}</span>

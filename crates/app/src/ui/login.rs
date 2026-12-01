@@ -42,19 +42,33 @@ fn device_name() -> String {
     format!("{app} on {os}")
 }
 
-/// Signed in: remember it, accept a pending invite (Nextcloud sign-ins skip the sign-up form), go online.
-fn finish(auth: AuthResp, on_done: Callback<()>, invite: String) {
+/// Signed in: remember it, accept a pending invite (`accept`: sign-up already used it; Nextcloud sign-ins skip the
+/// sign-up form), go online. `invite` is the link or code as given: an Invite to voice link's `?channel=` (or the
+/// address bar's) opens that channel.
+fn finish(auth: AuthResp, on_done: Callback<()>, invite: String, accept: bool) {
     util::storage_set("laklak.token", &auth.token);
     util::storage_set("laklak.server", &api::server());
     api::set_token(Some(auth.token));
     desktop::request_notification_permission();
     spawn_local(async move {
-        if !invite.is_empty() {
-            if let Ok(sp) = api::call::<_, Space>("POST", &format!("/api/invites/{}", api::enc(&invite)), &serde_json::json!({})).await {
+        let code = invite_code(&invite);
+        if !code.is_empty() {
+            // An Invite to voice link: the address becomes that channel's, which opens once ready.
+            let channel = util::invite_channel(&invite)
+                .or_else(|| util::window().location().search().ok().and_then(|q| util::invite_channel(&q)));
+            let mut space = None;
+            if accept
+                && let Ok(sp) = api::call::<_, Space>("POST", &format!("/api/invites/{}", api::enc(&code)), &serde_json::json!({})).await
+            {
                 util::storage_set("laklak.space", &sp.id.to_string());
+                space = Some(sp.id);
             }
-            let base = format!("{}/", api::default_server());
-            let _ = util::window().history().map(|h| h.replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&base)));
+            let mut to = format!("{}/", api::default_server());
+            if let Some(ch) = channel {
+                // Only the channel counts when it opens (`util::take_channel_path`).
+                to = format!("{to}channels/{}/{ch}", space.map_or("@me".to_string(), |s| s.to_string()));
+            }
+            let _ = util::window().history().map(|h| h.replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&to)));
         }
         gateway::connect();
         on_done.run(());
@@ -63,17 +77,22 @@ fn finish(auth: AuthResp, on_done: Callback<()>, invite: String) {
 
 /// "https://chat.example.com/invite/AbC123" or just "AbC123".
 fn invite_code(s: &str) -> String {
-    s.trim().trim_end_matches('/').rsplit('/').next().unwrap_or("").to_string()
+    s.trim().split('?').next().unwrap_or("").trim_end_matches('/').rsplit('/').next().unwrap_or("").to_string()
 }
 
 /// What people put in "Server address": the address with or without `https://`, or a link they got from that server.
-/// An invite link also fills in the invite (people paste the link they were sent); a channel link gives its server.
+/// An invite link also fills in the invite (people paste the link they were sent), keeping an Invite to voice link's
+/// `?channel=` for `finish`; a channel link gives its server.
 fn server_address(input: &str) -> (String, Option<String>) {
     let s = input.trim();
     let s = if s.contains("://") { s.to_string() } else { format!("https://{s}") };
-    if let Some((base, code)) = s.split_once("/invite/") {
-        let code = invite_code(code);
-        return (base.trim_end_matches('/').into(), (!code.is_empty()).then_some(code));
+    if let Some((base, rest)) = s.split_once("/invite/") {
+        let code = invite_code(rest);
+        let invite = match rest.split_once('?') {
+            Some((_, query)) if !code.is_empty() => format!("{code}?{query}"),
+            _ => code,
+        };
+        return (base.trim_end_matches('/').into(), (!invite.is_empty()).then_some(invite));
     }
     let base = s.split_once("/channels/").map_or(s.as_str(), |(b, _)| b);
     (base.trim_end_matches('/').into(), None)
@@ -222,8 +241,7 @@ pub fn Login(on_done: Callback<()>) -> impl IntoView {
             match r {
                 Ok(auth) => {
                     // Sign-up already used the invite; a sign-in still has to accept it.
-                    let code = if register { String::new() } else { invite_code(&invite.get_untracked()) };
-                    finish(auth, on_done, code);
+                    finish(auth, on_done, invite.get_untracked(), !register);
                 }
                 Err(e) => auth_error(e),
             }
@@ -263,7 +281,7 @@ pub fn Login(on_done: Callback<()>) -> impl IntoView {
                 match r {
                     Ok(auth) => {
                         forgot.set(0);
-                        finish(auth, on_done, invite_code(&invite.get_untracked()));
+                        finish(auth, on_done, invite.get_untracked(), true);
                     }
                     Err(e) => auth_error(e),
                 }
@@ -301,7 +319,7 @@ pub fn Login(on_done: Callback<()>) -> impl IntoView {
                         match api::call::<_, Option<AuthResp>>("POST", "/api/auth/nextcloud/poll", &body).await {
                             Ok(Some(auth)) => {
                                 nc_waiting.set(None);
-                                finish(auth, on_done, invite_code(&invite.get_untracked()));
+                                finish(auth, on_done, invite.get_untracked(), true);
                                 return;
                             }
                             Ok(None) => {}
@@ -600,7 +618,7 @@ fn LangSwitch() -> impl IntoView {
 
 #[cfg(test)]
 mod tests {
-    use super::server_address;
+    use super::{invite_code, server_address};
 
     #[test]
     fn server_addresses() {
@@ -608,6 +626,8 @@ mod tests {
         assert_eq!(server_address(" circuit-biscuit.com/natter/ "), s("https://circuit-biscuit.com/natter", None));
         assert_eq!(server_address("https://chat.example.com/natter/invite/PyRNxbSW"), s("https://chat.example.com/natter", Some("PyRNxbSW")));
         assert_eq!(server_address("chat.example.com/invite/abc/"), s("https://chat.example.com", Some("abc")));
+        assert_eq!(server_address("chat.example.com/invite/abc?channel=22"), s("https://chat.example.com", Some("abc?channel=22")));
+        assert_eq!(invite_code("abc?channel=22"), "abc");
         assert_eq!(server_address("http://localhost:8080/channels/1/2"), s("http://localhost:8080", None));
     }
 }

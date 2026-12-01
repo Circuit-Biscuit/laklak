@@ -15,12 +15,24 @@
   gesendet, um Freunden live Musik vorzuspielen.
 - **Mitgliederliste in der Größe ändern.** Ziehe ihren linken Rand, wie den rechten Rand der Kanalliste; Doppelklick
   setzt sie zurück.
+- **Nur Video in Anrufen.** Ein Schalter oben im Anruf blendet alle ohne Kamera oder Stream aus; sie wandern in eine
+  Leiste, die weiter zeigt, wer spricht. Wird auf diesem Gerät gemerkt.
+- **In den Sprachkanal einladen und Chat öffnen.** Zwei kleine Knöpfe neben dem Zahnrad: einer öffnet das
+  Einladungsfenster für diesen Kanal (der Link bringt neue Leute direkt hinein), der andere den Chat des Kanals.
 
 ### Geändert
 
 - **Daily Word: drei Wörter am Tag und Hinweise.** Jede Sprache hat jetzt drei Wörter am Tag, eins nach dem anderen;
   deine Tagespunkte (und das Ergebnis in deinem Space) gibt es, sobald alle drei geschafft sind. Du hängst fest? Lass
   dir einen Buchstaben zeigen oder hol dir einen Hinweis, eine kurze Beschreibung des Worts, für je einen Punkt.
+- **Anrufe füllen den Bildschirm.** Die Kacheln teilen sich die ganze Anruffläche als Raster statt einer Reihe:
+  Streams und Kameras belegen vier Zellen, alle anderen eine. Sprechen verschiebt niemanden; ein mintgrüner Ring
+  zeigt es.
+- **Neue Stream-Steuerung.** Bewege die Maus über einen Stream: Abkoppeln oben rechts; Lautstärke, Qualität und Vollbild
+  unten, und das Qualitätsmenü zeigt, was du empfängst. Nicht mehr ansehen wandert in die Anrufleiste, und die
+  Personenleiste unter einem Stream klappt mit ihrem Griff weg.
+- **Die Sprachkarte sagt, wo du bist.** „Space / Kanal · Zeit" bekommt eine eigene Zeile, und das Verbindungssignal ist
+  ein echter Knopf neben dem Zahnrad, eingefärbt nach der Güte deiner Verbindung.
 
 ### Behoben
 
