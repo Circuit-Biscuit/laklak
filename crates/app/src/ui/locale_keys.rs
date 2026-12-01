@@ -106,6 +106,14 @@ fn every_runtime_key_exists() {
     add("word.praise.p", &["1", "2", "3", "4", "5", "6"], "");
     add("search.head.", &["from", "in_ch", "has", "mentions", "before", "after", "on_date", "pinned"], "");
     add("settings.reports.res_", &["dismissed", "deleted", "suspended"], "");
+    use laklak_proto::profile as pf;
+    add("profile.bg.", &pf::GRADIENTS, "");
+    add("profile.img.", &pf::IMAGES, "");
+    add("profile.frame.", &pf::FRAMES, "");
+    add("profile.block.", &pf::BLOCKS, "");
+    add("badges.rarity.", &[pf::Rarity::Common, pf::Rarity::Uncommon, pf::Rarity::Rare, pf::Rarity::Epic, pf::Rarity::Legendary].map(|r| r.key()), "");
+    let auto: Vec<String> = pf::AUTO_BADGES.iter().map(|(k, g, _)| format!("{k}_{g}")).chain(["since".to_string()]).collect();
+    built.extend(auto.iter().flat_map(|k| [format!("badges.{k}.name"), format!("badges.{k}.what")]));
     for (flag, _, _, group) in laklak_proto::perm::LIST {
         let k = laklak_proto::perm::key(flag);
         built.extend([format!("settings.group.{}", group.to_lowercase()), format!("perm.{k}"), format!("settings.perm.{k}_hint")]);

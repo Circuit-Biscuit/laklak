@@ -18,6 +18,23 @@
   kimin konuştuğunu hâlâ gösteren tek bir şeritte toplanır. Bu cihazda hatırlanır.
 - **Ses kanallarında sesliye davet ve sohbeti aç.** Dişlinin yanında iki küçük düğme: biri o kanal için davet
   penceresini açar (bağlantı yeni gelenleri doğrudan kanala getirir), diğeri kanalın sohbetini açar.
+- **Profiller.** Birinin kartında Profili aç'a basınca profili ana alanda açılır; üye listesi yerinde kalır.
+  Üstte kendi arka planı, çerçeveli avatarı, dilleri, saat dilimi ve genelde çevrimiçi olduğu saatler, ülkesi
+  ve zamirleri; sonra Hakkında ve ilgi alanları, ortak noktalarınız (alanlar ve oyunlar), oyunları ve vitrini:
+  rozetler, Daily Word, fotoğraflar ve bir metin bloğu, seçtiği sırayla. Telefonda tek sütun.
+- **Profilini canlı önizlemeyle düzenle.** Arka plan, vurgu rengi, avatar çerçevesi ve öne çıkan rozet seç,
+  blokları kapat ve sürükleyerek sırala, bilgilerini ve ilgi alanlarını doldur; kaydetmeden önce başkalarının
+  nasıl göreceğini gör.
+- **Favori oyunlar.** Steam mağazasında ara ve kapaklarıyla en fazla altı oyun seç; Steam'de olmayanları adıyla,
+  bir renk ya da kendi kapağınla ekle. Rütbeni, ana rolünü ve saatlerini yaz, Grup arıyor'u aç: bir aramaya
+  katıldığında ya da üç saat sonra kapanır.
+- **Rozetler.** Laklak, Daily Word serileri ve galibiyetleri, aramalarda geçen saatler, yayın ve katıldığın yıl
+  için rozet verir, her birinin ne kadar nadir olduğunu ve sıradakine ne kadar kaldığını gösterir; bazıları
+  avatar çerçevesi açar. İstediğini profilinden gizle.
+- **Alan rozetleri.** Bir alanı yönetebilenler ad, resim ve renkle rozet oluşturup üyelere verir; bunu bir
+  profilden ya da Alan ayarları › Rozetler'den yapar ve geri alabilir.
+- **Kim oynuyor…?** Üye listesinin üstünden bir oyun seç: önce grup arayanlar, sonra oyunu oynayan herkes
+  rütbesine göre. Profil kartları o oyunla başlar.
 
 ### Değişenler
 
@@ -44,6 +61,16 @@
 - **Küçük görüşme kutucuklarındaki konuşma çerçevesi tam görünüyor.** Üstü ve altı kesiliyordu.
 - **Windows uygulamasında fazladan "ekranınızı paylaşıyor" çubuğu yok.** Paylaşımı görüşme çubuğundan durdur.
 - **Daily Word: harfler yerinde dönüyor.** Açılma animasyonu artık satırı pencerenin dışına atmıyor.
+- **Üye listesi telefonda görünüyor.** Kanaldaki üyeler düğmesi orada hiçbir şey yapmıyordu.
+
+### Laklak'ı kuranlar ve geliştirenler için
+
+- **Profiller sunucu güncellemesi ister.** 0020 numaralı geçiş profil, oyun, rozet ve etkinlik tablolarını
+  ekler (aramalardaki süre, yayınlar, kişilerin çevrimiçi olduğu saatler, dört hafta tutulur); mevcut veriye
+  dokunulmaz. Yeni yollar: `GET /api/users/{id}/profile`, `PUT /api/me/profile`, `/api/spaces/{id}/badges`,
+  `/api/spaces/{id}/games`, `/api/spaces/{id}/players`.
+- **Sunucu Steam mağaza aramasını çağırır.** `GET /api/games/search` oyun adlarını `store.steampowered.com`'dan
+  sorar (on dakika önbellekte, dakikada en fazla 60 çağrı); uygulamalar kapakları doğrudan Steam'in CDN'inden yükler.
 
 ## [0.15.5] — 2026-11-30
 

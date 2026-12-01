@@ -2189,3 +2189,425 @@ async fn sounds_outlive_their_uploader() {
     assert_eq!(s, StatusCode::OK, "{e}");
     let _ = std::fs::remove_dir_all(&t.data);
 }
+
+// ---------------------------------------------------------------- profiles
+
+fn err_code(r: &(StatusCode, Value)) -> (StatusCode, &str) {
+    (r.0, r.1["code"].as_str().unwrap_or_default())
+}
+
+fn profile_body(games: Value) -> Value {
+    json!({
+        "look": {"background": {"kind": "gradient", "id": "neon"}, "accent": "#F0609E", "frame": "splash",
+                 "blocks": [{"id": "games", "on": true}, {"id": "word", "on": false}]},
+        "facts": {"languages": ["Turkish", "English", "turkish"], "time_zone": "Europe/Istanbul", "country": "Turkey", "pronouns": "she/her"},
+        "interests": ["FPS", "Ranked"],
+        "text_title": "Looking for",
+        "text": "A duo for ranked.\nMic on.",
+        "games": games,
+    })
+}
+
+#[tokio::test]
+async fn profiles_edit_view_and_in_common() {
+    let (app, st, data) = open_server().await;
+    let (ta, alice) = signup(&app, "alice", "Alice").await;
+    let (tb, bob) = signup(&app, "bob", "Bob").await;
+    let (tc, _) = signup(&app, "carol", "Carol").await;
+    let (_, space) = call(&app, "POST", "/api/spaces", Some(&ta), Some(json!({"name": "Home"}))).await;
+    let sid = space["id"].as_i64().unwrap();
+    let (_, inv) = call(&app, "POST", &format!("/api/spaces/{sid}/invites"), Some(&ta), Some(json!({}))).await;
+    call(&app, "POST", &format!("/api/invites/{}", inv["code"].as_str().unwrap()), Some(&tb), None).await;
+    let put = |token: String, body: Value| {
+        let app = app.clone();
+        async move { call(&app, "PUT", "/api/me/profile", Some(&token), Some(body)).await }
+    };
+    let get = |token: String, user: Id| {
+        let app = app.clone();
+        async move { call(&app, "GET", &format!("/api/users/{user}/profile"), Some(&token), None).await }
+    };
+    let used = |id: Id| {
+        let db = st.db.clone();
+        async move { sqlx::query_scalar::<_, i64>("SELECT used FROM uploads WHERE id = ?").bind(id).fetch_one(&db).await.unwrap() }
+    };
+
+    // Nobody has a profile yet: the defaults.
+    let (s, p) = get(tb.clone(), alice).await;
+    assert_eq!(s, StatusCode::OK, "{p}");
+    assert_eq!(p["look"]["background"], json!({"kind": "gradient", "id": "splash"}));
+    assert_eq!(p["look"]["blocks"].as_array().unwrap().len(), 7, "every block, on");
+    assert_eq!(p["in_common"]["spaces"], json!([sid]));
+    assert_eq!(p["online_hours"].as_array().unwrap().len(), 24);
+    assert_eq!(get(tc.clone(), alice).await.0, StatusCode::NOT_FOUND, "carol shares nothing with alice");
+
+    let cover = upload_png(&app, &ta).await;
+    let games = json!([
+        {"appid": 730, "name": "Counter-Strike 2", "rank": "Premier 18,450", "role": "Entry", "hours": 1240, "lfg": true},
+        {"name": "Okey 101", "color": "#c04d7e", "cover": cover},
+    ]);
+    let (s, p) = put(ta.clone(), profile_body(games.clone())).await;
+    assert_eq!(s, StatusCode::OK, "{p}");
+    assert_eq!(p["look"]["accent"], "#f0609e");
+    assert_eq!(p["look"]["blocks"][0], json!({"id": "games", "on": true}), "your order first");
+    assert_eq!(p["look"]["blocks"][1], json!({"id": "word", "on": false}));
+    assert_eq!(p["facts"]["languages"], json!(["Turkish", "English"]), "repeats dropped");
+    assert_eq!(p["games"][1]["cover_url"].as_str().map(|u| u.starts_with("/files/")), Some(true));
+    assert_eq!(used(cover).await, 1, "the cover is claimed");
+    let until = p["games"][0]["lfg_until"].as_i64().unwrap();
+    let now = laklak_server::now_ms();
+    assert!(until > now + 3 * 3_600_000 - 60_000 && until <= now + 3 * 3_600_000, "LFG for three hours");
+    assert_eq!(p["games"][1]["lfg"], false);
+    // Saving again keeps a running LFG's end.
+    let (_, p) = put(ta.clone(), profile_body(games.clone())).await;
+    assert_eq!(p["games"][0]["lfg_until"].as_i64(), Some(until));
+
+    // Bob sees it, with what they share.
+    let (_, p) = get(tb.clone(), alice).await;
+    assert_eq!(p["facts"]["country"], "Turkey");
+    assert_eq!(p["in_common"]["games"], json!([]));
+    assert!(p["badges"].as_array().unwrap().iter().all(|b| b["progress"].is_null()), "progress only for yourself");
+    let bobs_games = json!({"look": {}, "facts": {}, "interests": [], "games": [{"appid": 730, "name": "CS2"}, {"name": "okey 101 "}]});
+    assert_eq!(put(tb.clone(), bobs_games).await.0, StatusCode::OK);
+    let (_, p) = get(tb.clone(), alice).await;
+    assert_eq!(p["in_common"]["games"], json!(["Counter-Strike 2", "Okey 101"]));
+
+    // Who plays…? in the space.
+    let (s, g) = call(&app, "GET", &format!("/api/spaces/{sid}/games"), Some(&tb), None).await;
+    assert_eq!(s, StatusCode::OK, "{g}");
+    assert_eq!((g["games"][0]["players"].clone(), g["games"][0]["lfg"].clone()), (json!(2), json!(1)));
+    assert_eq!(g["lfg"], json!([alice]));
+    let (_, pl) = call(&app, "GET", &format!("/api/spaces/{sid}/players?appid=730"), Some(&tb), None).await;
+    let order: Vec<i64> = pl.as_array().unwrap().iter().map(|p| p["user_id"].as_i64().unwrap()).collect();
+    assert_eq!(order, [alice, bob], "looking for a group first");
+    let (_, pl) = call(&app, "GET", &format!("/api/spaces/{sid}/players?name=OKEY%20101"), Some(&tb), None).await;
+    assert_eq!(pl.as_array().unwrap().len(), 2, "games not on Steam match by name");
+    assert_eq!(call(&app, "GET", &format!("/api/spaces/{sid}/players"), Some(&tb), None).await.0, StatusCode::BAD_REQUEST);
+    assert_eq!(call(&app, "GET", &format!("/api/spaces/{sid}/games"), Some(&tc), None).await.0, StatusCode::NOT_FOUND);
+
+    // Refused at the door; a refused save changes nothing.
+    let bad = StatusCode::BAD_REQUEST;
+    let with = |path: &[&str], v: Value| {
+        let mut b = profile_body(games.clone());
+        let mut at = &mut b;
+        for k in path {
+            at = &mut at[*k];
+        }
+        *at = v;
+        b
+    };
+    assert_eq!(err_code(&put(ta.clone(), with(&["look", "accent"], json!("pink"))).await), (bad, "color_invalid"));
+    let nope = json!({"kind": "gradient", "id": "nope"});
+    assert_eq!(err_code(&put(ta.clone(), with(&["look", "background"], nope)).await), (bad, "profile_background_invalid"));
+    assert_eq!(err_code(&put(ta.clone(), with(&["look", "frame"], json!("flame"))).await), (bad, "frame_locked"));
+    assert_eq!(err_code(&put(ta.clone(), with(&["look", "featured"], json!("word_streak_7"))).await), (bad, "badge_not_earned"));
+    assert_eq!(err_code(&put(ta.clone(), with(&["facts", "time_zone"], json!("Europe/Ist anbul"))).await), (bad, "time_zone_invalid"));
+    assert_eq!(err_code(&put(ta.clone(), with(&["facts", "pronouns"], json!("x".repeat(25)))).await), (bad, "field_too_long"));
+    let tags: Vec<String> = (0..13).map(|i| format!("tag{i}")).collect();
+    assert_eq!(err_code(&put(ta.clone(), with(&["interests"], json!(tags))).await), (bad, "interests_too_many"));
+    assert_eq!(err_code(&put(ta.clone(), with(&["text"], json!("x".repeat(501)))).await), (bad, "field_too_long"));
+    let seven: Vec<Value> = (0..7).map(|i| json!({"appid": 100 + i, "name": format!("G{i}")})).collect();
+    assert_eq!(err_code(&put(ta.clone(), profile_body(json!(seven))).await), (bad, "games_too_many"));
+    let twice = json!([{"appid": 730, "name": "CS2"}, {"appid": 730, "name": "Counter-Strike 2"}]);
+    assert_eq!(err_code(&put(ta.clone(), profile_body(twice)).await), (bad, "game_twice"));
+    let steam_cover = json!([{"appid": 730, "name": "CS2", "cover": cover}]);
+    assert_eq!(err_code(&put(ta.clone(), profile_body(steam_cover)).await), (bad, "game_invalid"));
+    assert_eq!(err_code(&put(ta.clone(), profile_body(json!([{"name": "X", "hours": 100_001}]))).await), (bad, "hours_too_many"));
+    assert_eq!(err_code(&put(ta.clone(), profile_body(json!([{"name": "X", "color": "red"}]))).await), (bad, "color_invalid"));
+    let bobs = upload_png(&app, &tb).await;
+    let theirs = profile_body(json!([{"name": "X", "cover": bobs}]));
+    assert_eq!(err_code(&put(ta.clone(), theirs).await), (bad, "upload_unknown"), "someone else's picture");
+    let (_, p) = get(ta.clone(), alice).await;
+    assert_eq!(p["games"].as_array().unwrap().len(), 2, "nothing changed");
+
+    // An uploaded background; dropping the cover releases it.
+    let bg = upload_png(&app, &ta).await;
+    let mut b = profile_body(json!([games[0].clone()]));
+    b["look"]["background"] = json!({"kind": "upload", "id": bg});
+    let (s, p) = put(ta.clone(), b).await;
+    assert_eq!(s, StatusCode::OK, "{p}");
+    assert!(p["background_url"].as_str().unwrap().starts_with("/files/"));
+    assert_eq!((used(bg).await, used(cover).await), (1, 0));
+    std::fs::remove_dir_all(data).ok();
+}
+
+#[tokio::test]
+async fn automatic_badges() {
+    let t = two_members().await;
+    let (app, db) = (t.app.clone(), t.st.db.clone());
+    let owner: Id = sqlx::query_scalar("SELECT owner_id FROM spaces WHERE id = ?").bind(t.sid).fetch_one(&db).await.unwrap();
+    // Bob found every word on the seven days up to yesterday, and spent 1,000 hours in calls.
+    let today = (laklak_server::now_ms() + 60 * 60_000).div_euclid(86_400_000);
+    for day in today - 7..today {
+        for word in 1..=3 {
+            sqlx::query(
+                "INSERT INTO word_plays (user_id, lang, day, word, guesses, solved, finished_at) VALUES (?, 'en', ?, ?, '[\"crane\"]', 1, 1)",
+            )
+            .bind(t.bob_id)
+            .bind(day)
+            .bind(word)
+            .execute(&db)
+            .await
+            .unwrap();
+        }
+    }
+    sqlx::query("INSERT INTO user_stats (user_id, voice_ms) VALUES (?, ?)").bind(t.bob_id).bind(1000 * 3_600_000i64).execute(&db).await.unwrap();
+    let get = |token: String, user: Id| {
+        let app = app.clone();
+        async move { call(&app, "GET", &format!("/api/users/{user}/profile"), Some(&token), None).await.1 }
+    };
+    let put = |token: String, body: Value| {
+        let app = app.clone();
+        async move { call(&app, "PUT", "/api/me/profile", Some(&token), Some(body)).await }
+    };
+    let badge = |p: &Value, key: &str| p["badges"].as_array().unwrap().iter().find(|b| b["key"] == key).cloned();
+    let p = get(t.bob.clone(), t.bob_id).await;
+    let week = json!([true, true, true, true, true, true, false]);
+    assert_eq!(p["word"], json!({"streak": 7, "best": 7, "wins": 7, "points": 126, "week": week}));
+    assert_eq!(p["voice_hours"], 1000);
+    for key in ["word_streak_7", "word_wins_1", "voice_10", "voice_100", "voice_1000", "since_2026"] {
+        assert!(badge(&p, key).unwrap()["earned_at"].is_i64(), "{key} earned");
+    }
+    let streak30 = badge(&p, "word_streak_30").unwrap();
+    assert_eq!((streak30["earned_at"].clone(), streak30["progress"].clone()), (Value::Null, json!([7, 30])));
+    assert_eq!(badge(&p, "stream_1").unwrap()["progress"], json!([0, 1]));
+    // Rarity: half the members have the streak, everyone joined this year.
+    assert_eq!(badge(&p, "word_streak_7").unwrap()["share"], 50.0);
+    assert_eq!(badge(&p, "since_2026").unwrap()["share"], 100.0);
+    assert_eq!(p["frames"], json!(["none", "accent", "splash", "double", "neon"]), "1,000 hours unlock Neon");
+    let p = get(t.owner.clone(), t.bob_id).await;
+    assert!(badge(&p, "word_streak_30").unwrap()["progress"].is_null());
+
+    // Bob wears Neon, features a badge and hides another.
+    let body = json!({"look": {"frame": "neon", "featured": "word_wins_1"}, "facts": {}, "interests": [], "games": [], "hidden_badges": ["voice_10"]});
+    let (s, p) = put(t.bob.clone(), body).await;
+    assert_eq!(s, StatusCode::OK, "{p}");
+    assert_eq!(badge(&p, "voice_10").unwrap()["hidden"], true, "you still see what you hid");
+    let p = get(t.owner.clone(), t.bob_id).await;
+    assert_eq!((p["look"]["frame"].as_str(), p["look"]["featured"].as_str()), (Some("neon"), Some("word_wins_1")));
+    assert!(badge(&p, "voice_10").is_none(), "others don't");
+    let body = json!({"look": {"featured": "voice_10"}, "facts": {}, "interests": [], "games": [], "hidden_badges": ["voice_10"]});
+    assert_eq!(put(t.bob.clone(), body).await.0, StatusCode::OK);
+    assert!(get(t.owner.clone(), t.bob_id).await["look"]["featured"].is_null(), "a hidden badge isn't featured");
+
+    // Calls: joining one ends looking for a group, going live counts, time in calls adds up.
+    let body = json!({"look": {}, "facts": {}, "interests": [], "games": [{"appid": 730, "name": "CS2", "lfg": true}]});
+    assert_eq!(put(t.owner.clone(), body).await.0, StatusCode::OK);
+    let (_, sp) = call(&app, "GET", &format!("/api/spaces/{}/games", t.sid), Some(&t.owner), None).await;
+    assert_eq!(sp["lfg"], json!([owner]));
+    assert_eq!(join_call(&app, &t.owner, t.voice).await, StatusCode::OK);
+    let (_, sp) = call(&app, "GET", &format!("/api/spaces/{}/games", t.sid), Some(&t.owner), None).await;
+    assert_eq!(sp["lfg"], json!([]), "LFG ends when you join a call");
+    let (s, e) = call(&app, "PATCH", "/api/voice", Some(&t.owner), Some(json!({"screen": true}))).await;
+    assert!(s.is_success(), "{e}");
+    assert_eq!(call(&app, "DELETE", "/api/voice", Some(&t.owner), None).await.0, StatusCode::NO_CONTENT);
+    let (streams, voice_ms): (i64, i64) =
+        sqlx::query_as("SELECT streams, voice_ms FROM user_stats WHERE user_id = ?").bind(owner).fetch_one(&db).await.unwrap();
+    assert_eq!(streams, 1);
+    assert!(voice_ms >= 0, "a row for the time in the call");
+    let p = get(t.owner.clone(), owner).await;
+    assert!(badge(&p, "stream_1").unwrap()["earned_at"].is_i64());
+
+    // Usually online: days seen, per hour of the day (UTC), over the last four weeks.
+    let hour = laklak_server::now_ms() / 3_600_000;
+    for back in [0, 24, 48, 24 * 40] {
+        sqlx::query("INSERT INTO online_hours (user_id, hour) VALUES (?, ?)").bind(t.bob_id).bind(hour - back).execute(&db).await.unwrap();
+    }
+    let p = get(t.owner.clone(), t.bob_id).await;
+    assert_eq!(p["online_hours"][(hour % 24) as usize], 3, "the last four weeks only");
+    let _ = std::fs::remove_dir_all(&t.data);
+}
+
+#[tokio::test]
+async fn space_badges() {
+    let t = two_members().await;
+    let app = t.app.clone();
+    let path = format!("/api/spaces/{}/badges", t.sid);
+    let pic = upload_png(&app, &t.owner).await;
+    let body = json!({"name": "Clan champion", "description": "Spring cup winner", "color": "#C04D7E", "icon": "trophy",
+                      "image": pic, "recipients": [t.bob_id, t.bob_id]});
+    let post = |token: String, body: Value| {
+        let (app, path) = (app.clone(), path.clone());
+        async move { call(&app, "POST", &path, Some(&token), Some(body)).await }
+    };
+    assert_eq!(err_code(&post(t.bob.clone(), body.clone()).await), (StatusCode::FORBIDDEN, "permission_required"));
+    let (s, b) = post(t.owner.clone(), body.clone()).await;
+    assert_eq!(s, StatusCode::OK, "{b}");
+    let id = b["id"].as_i64().unwrap();
+    assert_eq!((b["color"].as_str(), b["recipients"].as_array().unwrap().len()), (Some("#c04d7e"), 1));
+    assert!(b["image"].as_str().unwrap().starts_with("/files/"));
+    // It shows on Bob's profile with the space's name, and it has no rarity.
+    let (_, p) = call(&app, "GET", &format!("/api/users/{}/profile", t.bob_id), Some(&t.owner), None).await;
+    let sb = p["badges"].as_array().unwrap().iter().find(|x| x["kind"] == "space").unwrap().clone();
+    assert_eq!(sb["space"]["space_name"], "Circuit Biscuit");
+    assert_eq!((sb["share"].clone(), sb["key"].clone()), (Value::Null, json!(format!("space_{id}"))));
+    // Members can list them.
+    let (s, list) = call(&app, "GET", &path, Some(&t.bob), None).await;
+    assert_eq!((s, list.as_array().unwrap().len()), (StatusCode::OK, 1));
+    // Checked: colour, picture, name, recipients.
+    let bad = StatusCode::BAD_REQUEST;
+    let with = |k: &str, v: Value| {
+        let mut b = body.clone();
+        b["image"] = Value::Null;
+        b[k] = v;
+        b
+    };
+    assert_eq!(err_code(&post(t.owner.clone(), with("color", json!("pink"))).await), (bad, "color_invalid"));
+    assert_eq!(err_code(&post(t.owner.clone(), with("icon", json!("skull"))).await), (bad, "badge_icon_invalid"));
+    assert_eq!(err_code(&post(t.owner.clone(), with("recipients", json!([1]))).await), (bad, "badge_recipient_not_member"));
+    assert_eq!(err_code(&post(t.owner.clone(), with("name", json!("   "))).await), (bad, "field_empty"));
+    assert_eq!(err_code(&post(t.owner.clone(), with("description", json!("x".repeat(101)))).await), (bad, "field_too_long"));
+    // Bob may feature it; then the admin takes it back.
+    let feat = json!({"look": {"featured": format!("space_{id}")}, "facts": {}, "interests": [], "games": []});
+    assert_eq!(call(&app, "PUT", "/api/me/profile", Some(&t.bob), Some(feat)).await.0, StatusCode::OK);
+    let mut back = body.clone();
+    back["recipients"] = json!([]);
+    let (s, b) = call(&app, "PATCH", &format!("{path}/{id}"), Some(&t.owner), Some(back)).await;
+    assert_eq!((s, b["recipients"].clone()), (StatusCode::OK, json!([])));
+    let (_, p) = call(&app, "GET", &format!("/api/users/{}/profile", t.bob_id), Some(&t.owner), None).await;
+    assert!(p["badges"].as_array().unwrap().iter().all(|x| x["kind"] != "space"), "taken back");
+    assert!(p["look"]["featured"].is_null());
+    // Deleting it lets its picture go.
+    assert_eq!(call(&app, "DELETE", &format!("{path}/{id}"), Some(&t.owner), None).await.0, StatusCode::NO_CONTENT);
+    let used: i64 = sqlx::query_scalar("SELECT used FROM uploads WHERE id = ?").bind(pic).fetch_one(&t.st.db).await.unwrap();
+    assert_eq!(used, 0);
+    assert_eq!(call(&app, "DELETE", &format!("{path}/{id}"), Some(&t.owner), None).await.0, StatusCode::NOT_FOUND);
+    let _ = std::fs::remove_dir_all(&t.data);
+}
+
+#[tokio::test]
+async fn steam_search_proxy() {
+    let (app, st, data) = open_server().await;
+    let (ta, _) = signup(&app, "alice", "Alice").await;
+    let search = |q: String| {
+        let (app, ta) = (app.clone(), ta.clone());
+        async move { call(&app, "GET", &format!("/api/games/search?q={q}"), Some(&ta), None).await }
+    };
+    assert_eq!(call(&app, "GET", "/api/games/search?q=hades", None, None).await.0, StatusCode::UNAUTHORIZED);
+    assert_eq!(err_code(&search("%20".into()).await), (StatusCode::BAD_REQUEST, "search_query_invalid"));
+    assert_eq!(err_code(&search("x".repeat(65)).await), (StatusCode::BAD_REQUEST, "search_query_invalid"));
+    let hades = laklak_proto::profile::StoreGame { appid: 1145350, name: "Hades II".into() };
+    laklak_server::seed_search(&st, "Hades", vec![hades]);
+    let (s, v) = search("hades".into()).await;
+    assert_eq!((s, v), (StatusCode::OK, json!([{"appid": 1145350, "name": "Hades II"}])));
+    // 30 a minute per person (one used above; refused queries don't count).
+    for _ in 0..29 {
+        assert_eq!(search("hades".into()).await.0, StatusCode::OK);
+    }
+    let r = search("hades".into()).await;
+    assert_eq!(err_code(&r), (StatusCode::TOO_MANY_REQUESTS, "searches_too_many"));
+    assert!(r.1["retry_after_ms"].as_u64().unwrap() > 0);
+    std::fs::remove_dir_all(data).ok();
+}
+
+/// What a profile gives away to others: space badges only from shared spaces, no hidden badge through its frame,
+/// nothing behind a switched-off block, and no badges of a space someone left.
+#[tokio::test]
+async fn profile_privacy() {
+    let (app, st, data) = open_server().await;
+    let (ta, _alice) = signup(&app, "alice", "Alice").await;
+    let (tb, bob) = signup(&app, "bob", "Bob").await;
+    let (tc, _carol) = signup(&app, "carol", "Carol").await;
+    let space_with_bob = |owner: String, name: &'static str| {
+        let (app, tb) = (app.clone(), tb.clone());
+        async move {
+            let (_, sp) = call(&app, "POST", "/api/spaces", Some(&owner), Some(json!({"name": name}))).await;
+            let sid = sp["id"].as_i64().unwrap();
+            let (_, inv) = call(&app, "POST", &format!("/api/spaces/{sid}/invites"), Some(&owner), Some(json!({}))).await;
+            let (s, _) = call(&app, "POST", &format!("/api/invites/{}", inv["code"].as_str().unwrap()), Some(&tb), None).await;
+            assert_eq!(s, StatusCode::OK);
+            sid
+        }
+    };
+    let home = space_with_bob(ta.clone(), "Home").await;
+    let _second = space_with_bob(ta.clone(), "Second").await;
+    let secret = space_with_bob(tc.clone(), "Secret club").await;
+    let give = |token: String, sid: Id, name: &'static str| {
+        let app = app.clone();
+        async move {
+            let body = json!({"name": name, "color": "#c04d7e", "icon": "star", "recipients": [bob]});
+            let (s, b) = call(&app, "POST", &format!("/api/spaces/{sid}/badges"), Some(&token), Some(body)).await;
+            assert_eq!(s, StatusCode::OK, "{b}");
+        }
+    };
+    let get = |token: String| {
+        let app = app.clone();
+        async move { call(&app, "GET", &format!("/api/users/{bob}/profile"), Some(&token), None).await.1 }
+    };
+    let space_badges = |p: &Value| -> Vec<String> {
+        p["badges"].as_array().unwrap().iter().filter(|b| b["kind"] == "space").map(|b| b["space"]["name"].as_str().unwrap().to_string()).collect()
+    };
+
+    // 1. Space badges only from spaces the viewer is in.
+    give(tc.clone(), secret, "Inner circle").await;
+    give(ta.clone(), home, "Regular").await;
+    assert_eq!(space_badges(&get(ta.clone()).await), ["Regular"], "alice isn't in the secret club");
+    assert_eq!(space_badges(&get(tc.clone()).await), ["Inner circle"]);
+    assert_eq!(space_badges(&get(tb.clone()).await), ["Inner circle", "Regular"], "your own: all of them");
+
+    // 3. A hidden badge's frame: others see no frame and no list of frames.
+    sqlx::query("INSERT INTO user_stats (user_id, voice_ms) VALUES (?, ?)").bind(bob).bind(1000 * 3_600_000i64).execute(&st.db).await.unwrap();
+    let put = |body: Value| {
+        let (app, tb) = (app.clone(), tb.clone());
+        async move {
+            let (s, p) = call(&app, "PUT", "/api/me/profile", Some(&tb), Some(body)).await;
+            assert_eq!(s, StatusCode::OK, "{p}");
+        }
+    };
+    put(json!({"look": {"frame": "neon"}, "facts": {}, "interests": [], "games": []})).await;
+    let p = get(ta.clone()).await;
+    assert_eq!((p["look"]["frame"].clone(), p["frames"].clone()), (json!("neon"), json!([])), "frames are for the owner");
+    put(json!({"look": {"frame": "neon"}, "facts": {}, "interests": [], "games": [], "hidden_badges": ["voice_1000"]})).await;
+    assert_eq!(get(ta.clone()).await["look"]["frame"], "none", "the frame would give the hidden badge away");
+    let own = get(tb.clone()).await;
+    assert_eq!(own["look"]["frame"], "neon");
+    assert!(own["frames"].as_array().unwrap().contains(&json!("neon")));
+
+    // 4. Blocks switched off: others get nothing behind them.
+    let today = (laklak_server::now_ms() + 60 * 60_000).div_euclid(86_400_000);
+    sqlx::query("INSERT INTO word_plays (user_id, lang, day, word, guesses, solved, finished_at) VALUES (?, 'en', ?, 0, '[\"crane\"]', 1, 1)")
+        .bind(bob).bind(today - 1).execute(&st.db).await.unwrap();
+    let photo = upload_png(&app, &tb).await;
+    assert_eq!(call(&app, "PATCH", "/api/me", Some(&tb), Some(json!({"photos": [photo]}))).await.0, StatusCode::OK);
+    let off: Vec<Value> = ["about", "common", "games", "badges", "word", "photos", "text"].iter().map(|b| json!({"id": b, "on": false})).collect();
+    let full = |blocks: Value| {
+        json!({"look": {"blocks": blocks}, "facts": {"country": "Turkey"}, "interests": ["FPS"], "text_title": "Hi", "text": "Duo?",
+               "games": [{"appid": 730, "name": "CS2", "rank": "Gold", "lfg": true}]})
+    };
+    put(full(json!(off))).await;
+    let p = get(ta.clone()).await;
+    assert_eq!((p["games"].clone(), p["interests"].clone(), p["text"].clone(), p["text_title"].clone()), (json!([]), json!([]), json!(""), json!("")));
+    assert_eq!((p["badges"].clone(), p["photos"].clone(), p["in_common"].clone(), p["voice_hours"].clone()), (json!([]), json!([]), Value::Null, json!(0)));
+    assert_eq!((p["word"]["wins"].clone(), p["word"]["week"][6].clone(), p["word"]["week"][5].clone()), (json!(0), json!(false), json!(false)));
+    assert_eq!(p["facts"]["country"], "Turkey", "the header's facts aren't a block");
+    let (_, g) = call(&app, "GET", &format!("/api/spaces/{home}/games"), Some(&ta), None).await;
+    assert_eq!((g["games"].clone(), g["lfg"].clone()), (json!([]), json!([])), "nor in Who plays…?");
+    let own = get(tb.clone()).await;
+    assert_eq!((own["games"].as_array().unwrap().len(), own["word"]["wins"].clone(), own["text"].clone()), (1, json!(1), json!("Duo?")));
+    put(full(json!([]))).await;
+    let p = get(ta.clone()).await;
+    assert_eq!((p["games"].as_array().unwrap().len(), p["word"]["wins"].clone(), p["photos"].as_array().unwrap().len()), (1, json!(1), 1));
+
+    // 8. Leaving a space leaves its badges behind.
+    assert_eq!(call(&app, "DELETE", &format!("/api/spaces/{home}/members/{bob}"), Some(&tb), None).await.0, StatusCode::NO_CONTENT);
+    assert!(space_badges(&get(ta.clone()).await).is_empty(), "alice still shares a space with bob, but not that one");
+    let left: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM space_badge_grants WHERE user_id = ? AND badge_id IN (SELECT id FROM space_badges WHERE space_id = ?)")
+        .bind(bob).bind(home).fetch_one(&st.db).await.unwrap();
+    assert_eq!(left, 0);
+    std::fs::remove_dir_all(data).ok();
+}
+
+#[tokio::test]
+async fn profile_lists_are_capped_before_work() {
+    let (app, _st, data) = open_server().await;
+    let (ta, _) = signup(&app, "alice", "Alice").await;
+    let many: Vec<String> = (0..10_000).map(|i| format!("t{i}")).collect();
+    let body = json!({"look": {}, "facts": {"languages": many}, "interests": [], "games": []});
+    let (s, e) = call(&app, "PUT", "/api/me/profile", Some(&ta), Some(body)).await;
+    assert_eq!((s, e["code"].as_str()), (StatusCode::BAD_REQUEST, Some("languages_too_many")));
+    let (_, sp) = call(&app, "POST", "/api/spaces", Some(&ta), Some(json!({"name": "Home"}))).await;
+    let ids: Vec<i64> = (0..10_000).collect();
+    let body = json!({"name": "X", "color": "#c04d7e", "recipients": ids});
+    let (s, e) = call(&app, "POST", &format!("/api/spaces/{}/badges", sp["id"]), Some(&ta), Some(body)).await;
+    assert_eq!((s, e["code"].as_str()), (StatusCode::BAD_REQUEST, Some("badge_recipients_too_many")));
+    std::fs::remove_dir_all(data).ok();
+}

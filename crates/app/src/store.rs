@@ -403,6 +403,8 @@ pub enum Modal {
     Confirm { title: String, body: String, ok: String, action: Action, focus_cancel: bool },
     /// What's new after an update; holds the version seen before this start.
     WhatsNew(String),
+    /// Make or change a space badge (Manage space), maybe for one person.
+    GiveBadge { space: Id, badge: Option<Id>, to: Option<Id> },
 }
 
 #[derive(Clone)]
@@ -532,6 +534,21 @@ pub struct Store {
     pub pane: RwSignal<Pane>,
     /// A newer Laklak (desktop app, Android): its version, and on Android the APK to download.
     pub update: RwSignal<Option<(String, Option<String>)>>,
+    /// Someone's full profile, open in the main area instead of the channel.
+    pub profile: RwSignal<Option<Id>>,
+    /// Bumped when a profile changed here (saved, a badge given), so an open one reloads.
+    pub profile_rev: RwSignal<u32>,
+    /// "Who plays…?" on a space's member list: the game picked and who plays it.
+    pub who_plays: RwSignal<Option<WhoPlays>>,
+    /// Games on members' profiles and who's looking for a group, per space.
+    pub space_games: RwSignal<HashMap<Id, laklak_proto::profile::SpaceGames>>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WhoPlays {
+    pub space: Id,
+    pub game: laklak_proto::profile::SpaceGame,
+    pub players: Vec<laklak_proto::profile::GamePlayer>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -572,7 +589,9 @@ pub fn pop_layer() {
     if !s.mobile.get_untracked() {
         return;
     }
-    if s.thread.get_untracked().is_some() {
+    if s.profile.get_untracked().is_some() {
+        s.profile.set(None);
+    } else if s.thread.get_untracked().is_some() {
         s.thread.set(None);
     } else if s.pane.get_untracked() == Pane::Members {
         s.pane.set(Pane::Chat);
@@ -636,6 +655,10 @@ impl Store {
             mobile: RwSignal::new(window_is_narrow()),
             pane: RwSignal::new(Pane::Nav),
             update: RwSignal::new(None),
+            profile: RwSignal::new(None),
+            profile_rev: RwSignal::new(0),
+            who_plays: RwSignal::new(None),
+            space_games: RwSignal::new(HashMap::new()),
         };
         let _ = STORE.set(s);
         s

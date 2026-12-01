@@ -12,6 +12,7 @@ mod messages;
 mod moderation;
 mod nextcloud;
 mod photos;
+mod profiles;
 mod sfu;
 mod sounds;
 mod spaces;
@@ -36,6 +37,9 @@ use tower_http::cors::{AllowHeaders, AllowMethods, Any, CorsLayer};
 use tower_http::services::{ServeDir, ServeFile};
 use tower_http::set_header::SetResponseHeaderLayer;
 use tower_http::trace::TraceLayer;
+
+/// Puts a Steam store search result in the cache (tests have no internet).
+pub use profiles::seed_search;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -192,6 +196,8 @@ pub struct AppState {
     pub voice: voice::Voice,
     pub nc: Option<nextcloud::Nc>,
     pub mailer: Option<mail::Mailer>,
+    /// Steam search cache and limits, badge rarity.
+    pub profiles: profiles::Cache,
     ids: Mutex<(i64, i64)>,
     login_fails: Mutex<HashMap<String, Vec<Instant>>>,
     /// Reset e-mails sent per account lately (a few per quarter hour).
@@ -430,6 +436,7 @@ pub async fn build(cfg: Config) -> anyhow::Result<(Router, St)> {
         voice,
         nc,
         mailer,
+        profiles: Default::default(),
         ids: Mutex::new((0, 0)),
         login_fails: Mutex::default(),
         reset_sends: Mutex::default(),
@@ -445,6 +452,7 @@ pub async fn build(cfg: Config) -> anyhow::Result<(Router, St)> {
     tokio::spawn(embeds::backfill(st.clone()));
     games::init(&st).await?;
     tokio::spawn(games::summaries(st.clone()));
+    tokio::spawn(profiles::sample_presence(st.clone()));
 
     let mut app = Router::new()
         .route("/health", get(health))
@@ -469,6 +477,13 @@ pub async fn build(cfg: Config) -> anyhow::Result<(Router, St)> {
         .route("/api/reports/{id}/resolve", post(moderation::resolve))
         .route("/api/users/{id}/suspended", put(moderation::set_suspended))
         .route("/api/users/{id}/photos", get(photos::list))
+        .route("/api/users/{id}/profile", get(profiles::get))
+        .route("/api/me/profile", put(profiles::put))
+        .route("/api/games/search", get(profiles::search))
+        .route("/api/spaces/{id}/badges", get(profiles::list_badges).post(profiles::create_badge))
+        .route("/api/spaces/{id}/badges/{badge}", patch(profiles::update_badge).delete(profiles::delete_badge))
+        .route("/api/spaces/{id}/games", get(profiles::list_space_games))
+        .route("/api/spaces/{id}/players", get(profiles::list_players))
         .route("/api/users/{id}/photos/{photo}/report", post(moderation::report_photo))
         .route("/api/me/2fa/setup", post(totp::setup))
         .route("/api/me/2fa/enable", post(totp::enable))
@@ -635,6 +650,10 @@ pub async fn serve(cfg: Config) -> anyhow::Result<()> {
     )
     .with_graceful_shutdown(shutdown())
     .await?;
+    // Count the time of everyone still in a call, or it's lost with the restart.
+    for state in st.voice.all_states() {
+        profiles::left_call(&st, &state).await;
+    }
     st.db.close().await;
     Ok(())
 }

@@ -312,6 +312,11 @@ pub fn is_public(ip: IpAddr) -> bool {
     }
 }
 
+/// GET a JSON document (Steam's store search), with the same safeguards as link previews.
+pub async fn fetch_json(url: &str) -> Option<serde_json::Value> {
+    serde_json::from_slice(&fetch(url, true).await?.body).ok()
+}
+
 /// GET a page (HTML, or JSON when `json`), or learn that it's a picture / video, without ever reaching a
 /// private address.
 async fn fetch(url: &str, json: bool) -> Option<Page> {

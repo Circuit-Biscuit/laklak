@@ -143,6 +143,11 @@ impl Voice {
         out
     }
 
+    /// Everyone in a call now.
+    pub fn all_states(&self) -> Vec<VoiceState> {
+        self.states.lock().unwrap().values().map(|e| e.state.clone()).collect()
+    }
+
     pub fn users_in(&self, channels: &HashSet<Id>) -> Vec<Id> {
         self.states_in(channels)
             .into_iter()
@@ -261,6 +266,7 @@ pub async fn join(
         server_muted,
     });
     broadcast(&st, ch, &Event::VoiceStateUpdate(state)).await?;
+    crate::profiles::joined_call(&st, me, ch).await;
 
     if first && acc.dm() {
         let msg = messages::post_system(&st, &acc.ch, me, MessageKind::Call, None, "").await?;
@@ -304,12 +310,14 @@ pub async fn update(
     if req.watching.as_ref().is_some_and(|w| w.len() > MAX_WATCHING) {
         return Err(bad("watch_list_invalid", "bad watch list"));
     }
+    let started;
     let state = {
         let mut g = st.voice.states.lock().unwrap();
         let e = g
             .get_mut(&auth.user)
             .ok_or_else(|| not_found("call_not_found", "call (you're not in one)"))?;
         let s = &mut e.state;
+        started = req.screen == Some(true) && !s.screen;
         s.muted = req.muted.unwrap_or(s.muted);
         s.deafened = req.deafened.unwrap_or(s.deafened);
         s.video = req.video.unwrap_or(s.video);
@@ -321,7 +329,9 @@ pub async fn update(
         }
         e.state.clone()
     };
-    broadcast(&st, state.channel_id, &Event::VoiceStateUpdate(state)).await?;
+    let ch = state.channel_id;
+    broadcast(&st, ch, &Event::VoiceStateUpdate(state)).await?;
+    crate::profiles::call_changed(&st, auth.user, ch, started).await;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -486,6 +496,7 @@ pub async fn disconnect(st: &St, user: Id) -> R<()> {
 }
 
 async fn left(st: &St, state: VoiceState) -> R<()> {
+    crate::profiles::left_call(st, &state).await;
     let ch = state.channel_id;
     // The channel may be gone already (deleted with people in it).
     if db::channel(&st.db, ch).await.is_err() {

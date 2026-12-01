@@ -60,10 +60,11 @@ pub fn MainView() -> impl IntoView {
     // Only the channel's identity decides what to mount, so new messages never remount the view.
     let current = Memo::new(move |_| s.nav.get().channel.and_then(|c| s.channel(c)).map(|c| (c.id, c.kind)));
     view! {
-        {move || match current.get() {
-            None => view! { <Home/> }.into_any(),
-            Some((id, ChannelKind::Voice)) => view! { <VoiceChannelView channel=id/> }.into_any(),
-            Some((id, _)) => view! { <ChannelView channel=id/> }.into_any(),
+        {move || match (s.profile.get(), current.get()) {
+            (Some(user), _) => view! { <super::profile::ProfilePage user=user/> }.into_any(),
+            (None, None) => view! { <Home/> }.into_any(),
+            (None, Some((id, ChannelKind::Voice))) => view! { <VoiceChannelView channel=id/> }.into_any(),
+            (None, Some((id, _))) => view! { <ChannelView channel=id/> }.into_any(),
         }}
     }
 }

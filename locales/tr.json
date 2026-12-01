@@ -402,7 +402,8 @@
     "short": "{{ dd }}.{{ mm }}.{{ yyyy }} {{ time }}"
   },
   "num": {
-    "decimal": ","
+    "decimal": ",",
+    "group": "."
   },
   "plural": {
     "new_messages_one": "{{ count }} yeni mesaj",
@@ -414,7 +415,15 @@
     "minutes_one": "{{ count }} dakika",
     "minutes_other": "{{ count }} dakika",
     "thread_line_one": "{{ count }} mesaj · {{ name }} başlattı · son etkinlik {{ when }}",
-    "thread_line_other": "{{ count }} mesaj · {{ name }} başlattı · son etkinlik {{ when }}"
+    "thread_line_other": "{{ count }} mesaj · {{ name }} başlattı · son etkinlik {{ when }}",
+    "games_one": "{{ count }} oyun",
+    "games_other": "{{ count }} oyun",
+    "spaces_one": "{{ count }} alan",
+    "spaces_other": "{{ count }} alan",
+    "people_one": "{{ count }} kişide var",
+    "people_other": "{{ count }} kişide var",
+    "give_to_one": "{{ count }} kişiye ver",
+    "give_to_other": "{{ count }} kişiye ver"
   },
   "login": {
     "code_label": "Doğrulama kodu",
@@ -1385,7 +1394,8 @@
       "no_bans": "Kimse yasaklı değil.",
       "no_reason": "Sebep belirtilmedi",
       "unban": "Yasağı kaldır",
-      "sounds": "Sesler"
+      "sounds": "Sesler",
+      "badges": "Rozetler"
     },
     "roles": {
       "new_name": "yeni rol",
@@ -1692,7 +1702,27 @@
     "soundboard_space_only": "Ses tahtası yalnızca alanların ses kanallarında çalışır.",
     "soundboard_denied": "Burada ses tahtasını kullanamazsın.",
     "soundboard_muted": "Bir moderatör seni susturdu, o yüzden ses çalamazsın.",
-    "sound_cooldown": "Sonraki ses için biraz bekle."
+    "sound_cooldown": "Sonraki ses için biraz bekle.",
+    "profile_background_invalid": "Böyle bir arka plan yok.",
+    "color_invalid": "Renkler #rrggbb biçiminde yazılır.",
+    "frame_locked": "Bu çerçevenin kilidi henüz açılmadı.",
+    "badge_not_earned": "Bu rozet sende yok.",
+    "time_zone_invalid": "Bu bir saat dilimi değil (ör. Europe/Istanbul).",
+    "languages_too_many": "En fazla {{ max }} dil.",
+    "interests_too_many": "En fazla {{ max }} ilgi alanı.",
+    "hidden_badges_invalid": "Gizli rozet listesi hatalı.",
+    "games_too_many": "En fazla {{ max }} oyun.",
+    "game_invalid": "Bu oyunda bir sorun var: Steam oyunları Steam'in kapağını kullanır.",
+    "hours_too_many": "En fazla {{ max }} saat.",
+    "game_twice": "Bu oyun listende iki kez var.",
+    "badge_icon_invalid": "Rozet resimlerinden birini seç.",
+    "badge_recipients_too_many": "Bir rozet aynı anda en fazla {{ max }} kişiye verilir.",
+    "badge_recipient_not_member": "Rozetler yalnızca bu alanın üyelerine verilir.",
+    "space_badges_limit": "Bu alanda {{ max }} rozet var, daha fazlası olamaz.",
+    "badge_not_found": "Bu rozet artık yok.",
+    "searches_too_many": "Çok fazla arama yaptın. Biraz sonra tekrar dene.",
+    "search_query_invalid": "Bir oyunun adını yaz.",
+    "search_unavailable": "Steam mağaza araması yanıt vermiyor. Daha sonra tekrar dene."
   },
   "glue": {
     "join_failed": "Aramaya katılınamadı.",
@@ -1708,7 +1738,18 @@
     "display_name": "Görünen ad",
     "custom_status": "Özel durum",
     "status": "Durum",
-    "sound_name": "Ses adı"
+    "sound_name": "Ses adı",
+    "language": "Dil",
+    "country": "Ülke",
+    "pronouns": "Zamirler",
+    "interest": "İlgi alanı",
+    "text_title": "Blok başlığı",
+    "text": "Metin",
+    "game_name": "Oyun adı",
+    "rank": "Rütbe",
+    "role": "Ana rol",
+    "badge_name": "Rozet adı",
+    "badge_what": "Ne için"
   },
   "perm": {
     "administrator": "Yönetici",
@@ -1805,5 +1846,244 @@
     "in_channel": "{{ channel }} kanalında",
     "dm": "Direkt mesaj",
     "open": "Laklak'ta aç"
+  },
+  "profile": {
+    "loading": "Profil yükleniyor…",
+    "back": "Geri",
+    "edit": "Profili düzenle",
+    "message": "Mesaj",
+    "call": "Ara",
+    "more": "Daha fazla",
+    "open": "Profili aç",
+    "give_badge": "Rozet ver",
+    "month_year": "{{ month }} {{ year }}",
+    "since": "{{ place }} üyesi: {{ when }}",
+    "usually": "genelde {{ from }}–{{ to }}",
+    "about_empty": "Henüz bir şey yok. Profili düzenle'den kendinle ilgili bir satır ekle.",
+    "common_none": "Henüz ortak bir şey yok. Bir merhaba de!",
+    "in_common": "Ortak:",
+    "games_empty": "Henüz oyun yok. Profili düzenle › Oyunlar'dan altı tane ekleyebilirsin.",
+    "lfg": "LFG",
+    "lfg_in": "{{ n }} oyunda LFG",
+    "self_reported": "Rütbe ve saatleri {{ name }} girdi",
+    "no_rank": "Rütbe yok",
+    "hours": "{{ n }} sa",
+    "days": "{{ n }} gün",
+    "see_all": "{{ n }} · tümünü gör",
+    "text_default": "Aradığım",
+    "plays": "Oynuyor",
+    "more_games": "+{{ n }} oyun daha",
+    "block": {
+      "about": "Hakkında",
+      "common": "Ortak noktalarınız",
+      "games": "Oyunlar",
+      "badges": "Rozetler",
+      "word": "Daily Word",
+      "photos": "Fotoğraflar",
+      "text": "Metin bloğu"
+    },
+    "word": {
+      "streak": "Seri",
+      "best": "En iyi",
+      "wins": "Galibiyet",
+      "points": "Puan"
+    },
+    "tab": {
+      "look": "Görünüm ve bloklar",
+      "about": "Hakkında",
+      "games": "Oyunlar"
+    },
+    "unsaved": "Kaydedilmemiş değişiklikler",
+    "reset": "Sıfırla",
+    "save": "Kaydet",
+    "cancel": "Vazgeç",
+    "done": "Tamam",
+    "remove": "Kaldır",
+    "preview": "Önizleme · başkaları seni böyle görür",
+    "desktop": "Masaüstü",
+    "phone": "Telefon",
+    "look": {
+      "background": "Arka plan",
+      "gradient": "Renk geçişi",
+      "image": "Desen",
+      "upload": "Yükle",
+      "upload_btn": "Yükle",
+      "upload_hint": "Geniş bir resim en iyisi. JPG, PNG, WebP veya GIF.",
+      "accent": "Vurgu rengi",
+      "accent_default": "Uygulamanın vurgu rengi",
+      "frame": "Avatar çerçevesi",
+      "featured": "Öne çıkan rozet",
+      "featured_none": "Yok",
+      "blocks": "Bloklar · sıralamak için sürükle",
+      "blocks_hint": "Klavye: Alt + ↑/↓ seçili bloğu taşır."
+    },
+    "bg": {
+      "splash": "Splash",
+      "neon": "Neon",
+      "sunset": "Gün batımı",
+      "aurora": "Kutup ışıkları",
+      "ember": "Kor",
+      "deep_sea": "Derin deniz",
+      "forest": "Orman",
+      "night": "Gece"
+    },
+    "img": {
+      "dots": "Noktalar",
+      "grid": "Izgara",
+      "stripes": "Çizgiler",
+      "stars": "Yıldızlar"
+    },
+    "frame": {
+      "none": "Yok",
+      "accent": "Vurgu",
+      "splash": "Splash",
+      "double": "Çift",
+      "flame": "Alev",
+      "gold": "Altın",
+      "neon": "Neon"
+    },
+    "about": {
+      "about": "Hakkımda",
+      "about_hint": "Kendi Hakkımda yazını ayarladığın alanlarda o gösterilir.",
+      "languages": "Diller",
+      "add": "Ekle…",
+      "time_zone": "Saat dilimi",
+      "use_mine": "Bu cihazınkini kullan",
+      "usual_is": "Genelde {{ hours }} çevrimiçisin; bu, çevrimiçi olduğun saatlerden hesaplanır. Başkaları kendi saatlerinde görür.",
+      "usual_none": "Genelde çevrimiçi olduğun saatler, Laklak seni birkaç gün çevrimiçi gördükten sonra görünür.",
+      "country": "Ülke · isteğe bağlı",
+      "pronouns": "Zamirler · isteğe bağlı",
+      "interests": "İlgi alanları",
+      "interests_hint": "İlk ikisi vurgu renginde görünür.",
+      "text_title": "Metin bloğu başlığı",
+      "text": "Metin bloğu",
+      "text_placeholder": "Kimlerle ve ne zaman oynamak istediğin."
+    },
+    "games": {
+      "note": "Rütbe, rol ve saatleri sen girersin; senin beyanın olarak görünür. Grup arama, bir aramaya katıldığında ya da 3 saat sonra kapanır.",
+      "steam": "Steam mağazasından",
+      "custom": "Adıyla eklendi",
+      "rank": "Rütbe",
+      "role": "Ana rol",
+      "hours": "Saat",
+      "lfg": "Grup arıyor",
+      "lfg_hint": "Üç saat LFG göstermek için aç.",
+      "lfg_until": "{{ time }} saatine kadar LFG",
+      "add": "Oyun ekle",
+      "change": "Oyun ekle veya sırala"
+    },
+    "picker": {
+      "title": "Favori oyunlar",
+      "hint": "En fazla {{ max }} tane seç. Profilinde bu sırayla görünür.",
+      "search": "Oyun ara",
+      "searching": "Aranıyor…",
+      "results": "Sonuçlar · kapaklar Steam mağazasından",
+      "add_named": "Steam'de yok mu? “{{ name }}” adıyla ekle",
+      "favourites": "Favorilerin",
+      "count": "{{ n }} / {{ max }} · sıralamak için sürükle",
+      "order_hint": "Klavye: bir kapağa odaklan, Alt + ←/→ ile taşı.",
+      "steam_note": "Kapaklar Steam'den yüklenir.",
+      "name": "Ad",
+      "cover": "Kapak",
+      "add": "Ekle"
+    },
+    "wp": {
+      "title": "Kim oynuyor…",
+      "clear": "Herkesi göster",
+      "search": "{{ space }} içinde oyun ara",
+      "most_played": "Burada en çok oynananlar",
+      "empty": "Burada henüz kimsenin profilinde oyun yok.",
+      "count_lfg": "{{ n }} · {{ lfg }} LFG",
+      "lfg": "Grup arıyor",
+      "plays": "{{ game }} oynuyor",
+      "others": "Diğerleri"
+    }
+  },
+  "badges": {
+    "title": "Rozetler",
+    "counts": "{{ earned }} kazanıldı · {{ way }} yolda",
+    "all": "Tümü",
+    "earned": "Kazanılan",
+    "on_the_way": "Yolda",
+    "rarity_note": "· nadirlik = rozete sahip Laklak üyelerinin oranı",
+    "rarity": {
+      "common": "Yaygın",
+      "uncommon": "Az yaygın",
+      "rare": "Nadir",
+      "epic": "Destansı",
+      "legendary": "Efsanevi"
+    },
+    "sec": {
+      "word": "Daily Word",
+      "voice": "Ses",
+      "laklak": "Yayın ve Laklak"
+    },
+    "space_badge": "{{ space }} rozeti",
+    "given": "{{ date }} verildi",
+    "hide": "Profilinden gizle",
+    "show": "Profilinde göster",
+    "edit": "Düzenle",
+    "take_back": "Geri al",
+    "taken_back": "Rozet geri alındı.",
+    "given_toast": "Rozet verildi.",
+    "edit_title": "Rozeti düzenle",
+    "sheet_where": "{{ space }} · adı rozette hep görünür",
+    "name": "Ad",
+    "picture": "Resim",
+    "colour": "Renk",
+    "what": "Ne için",
+    "give_to": "Kime",
+    "add_people": "Kişi ekle…",
+    "delete": "Rozeti sil",
+    "delete_title": "Bu rozet silinsin mi?",
+    "delete_body": "Sahip olan herkes onu kaybeder. Bu geri alınamaz.",
+    "new": "Rozet oluştur",
+    "settings_intro": "Bu alanın verdiği rozetler: ad, resim, renk ve ne için verildiği. Üyeler gizleyebilir, sen geri alabilirsin.",
+    "word_streak_7": {
+      "name": "7 günlük seri",
+      "what": "7 gün üst üste Daily Word'deki tüm kelimeleri bul"
+    },
+    "word_streak_30": {
+      "name": "30 günlük seri",
+      "what": "30 gün üst üste Daily Word'deki tüm kelimeleri bul"
+    },
+    "word_streak_100": {
+      "name": "100 günlük seri",
+      "what": "100 gün üst üste Daily Word'deki tüm kelimeleri bul · Alev çerçevesini açar"
+    },
+    "word_wins_1": {
+      "name": "İlk galibiyet",
+      "what": "Bir günün tüm kelimelerini bul"
+    },
+    "word_wins_50": {
+      "name": "50 galibiyet",
+      "what": "50 gün, günün tüm kelimelerini bul · Altın çerçeveyi açar"
+    },
+    "voice_10": {
+      "name": "Seste 10 saat",
+      "what": "Aramalarda 10 saat geçir"
+    },
+    "voice_100": {
+      "name": "Seste 100 saat",
+      "what": "Aramalarda 100 saat geçir"
+    },
+    "voice_1000": {
+      "name": "Seste 1.000 saat",
+      "what": "Aramalarda 1.000 saat geçir · Neon çerçeveyi açar"
+    },
+    "stream_1": {
+      "name": "İlk yayın",
+      "what": "Bir kez yayın aç"
+    },
+    "stream_audience_10": {
+      "name": "10 kişi izledi",
+      "what": "Bir yayını aynı anda 10 kişiye izlet"
+    },
+    "since": {
+      "name": "{{ n }} yılından beri",
+      "what": "Laklak'a {{ n }} yılında katıldı"
+    },
+    "nobody": "Henüz kimsede yok",
+    "preview": "Önizleme"
   }
 }

@@ -317,6 +317,10 @@ pub async fn delete_space(State(st): State<St>, auth: Auth, Path(id): Path<Id>) 
         .bind(id)
         .execute(&st.db)
         .await?;
+    sqlx::query("UPDATE uploads SET used = 0, created_at = 0 WHERE id IN (SELECT image_id FROM space_badges WHERE space_id = ?)")
+        .bind(id)
+        .execute(&st.db)
+        .await?;
     sqlx::query("DELETE FROM spaces WHERE id = ?")
         .bind(id)
         .execute(&st.db)
@@ -673,6 +677,12 @@ pub(crate) async fn remove_from_space(st: &St, space: Id, user: Id) -> R<()> {
     sqlx::query("DELETE FROM members WHERE space_id = ? AND user_id = ?")
         .bind(space)
         .bind(user)
+        .execute(&st.db)
+        .await?;
+    // The space's badges stay with the space.
+    sqlx::query("DELETE FROM space_badge_grants WHERE user_id = ? AND badge_id IN (SELECT id FROM space_badges WHERE space_id = ?)")
+        .bind(user)
+        .bind(space)
         .execute(&st.db)
         .await?;
     sqlx::query("DELETE FROM channel_overwrites WHERE target_id = ? AND channel_id IN (SELECT id FROM channels WHERE space_id = ?)")
