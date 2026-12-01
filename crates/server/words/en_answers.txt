@@ -823,7 +823,6 @@ gulch
 gully
 gumbo
 gummy
-gunny
 guppy
 gusto
 gutsy
@@ -939,7 +938,6 @@ kayak
 kazoo
 kebab
 khaki
-kiddy
 kiosk
 kitty
 klutz
@@ -1974,7 +1972,6 @@ wedge
 weepy
 weigh
 weird
-welsh
 whack
 whale
 wharf

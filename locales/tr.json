@@ -895,7 +895,7 @@
     },
     "close": "Kapat",
     "nobody": "Bugün henüz kimse oynamadı, ilk sen ol.",
-    "next_in": "Sonraki bulmacaya kalan",
+    "next_in": "Yeni kelimelere kalan",
     "copy": "Sonucu kopyala",
     "copied": "Sonuç kopyalandı.",
     "posted": "#{{ name }} kanalına gönderildi",
@@ -917,9 +917,19 @@
       "month": "Bu ay",
       "all": "Tüm zamanlar"
     },
-    "points": "Puan: tek denemede bulursan 6, altı denemede bulursan 1; İngilizce ve Türkçe birlikte sayılır.",
+    "points": "Puan: günde üç kelime; tek denemede bulursan 6, altı denemede bulursan 1, kullandığın her ipucu için 1 eksik; İngilizce ve Türkçe birlikte sayılır.",
     "empty": "Henüz biten oyun yok.",
-    "won": "{{ won }}/{{ played }} kazanıldı"
+    "won": "{{ won }}/{{ played }} kazanıldı",
+    "word_n": "{{ n }}. kelime",
+    "next_word": "Sonraki kelime",
+    "player_points": "{{ points }} puan",
+    "day_total": "Bugün: {{ points }}/{{ max }} puan",
+    "clue": {
+      "letter": "Harf göster",
+      "hint": "İpucu",
+      "cost": "Her ipucu bu kelimede 1 puan götürür",
+      "letter_is": "{{ pos }}. harf {{ letter }}"
+    }
   },
   "emoji": {
     "group": {
@@ -1574,7 +1584,7 @@
     "post_manage_only": "Burada sadece Mesajları yönet iznine sahip olanlar yazabilir.",
     "preview_author_only": "Bağlantı önizlemesini sadece yazan kaldırabilir.",
     "profile_self_only": "Alan profilini sadece kişinin kendisi değiştirebilir.",
-    "puzzle_finished": "Bugünün bulmacasını bitirdin. Yenisi yarın geliyor.",
+    "puzzle_finished": "Bugünün kelimelerini bitirdin. Yenileri yarın geliyor.",
     "reactions_denied": "Burada tepki ekleyemezsin.",
     "reactions_limit": "Bir mesajda en fazla 20 farklı tepki olabilir.",
     "reply_invalid": "Bu mesaja cevap veremezsin.",
@@ -1707,7 +1717,7 @@
     "admin_role": "Yönetici"
   },
   "games": {
-    "share": "Daily Word {{ flag }} #{{ day }} · {{ tries }}/6{{ hard }}",
+    "share": "Daily Word {{ flag }} #{{ day }} · {{ points }}/{{ max }} puan{{ hard }}",
     "hard": " · zor",
     "recap": "**Daily Word #{{ day }}** — dünün sonuçları\n{{ lines }}\nBugünün bulmacaları hazır. Bol şans!"
   },

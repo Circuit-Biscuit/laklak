@@ -12,6 +12,12 @@
   off and noise suppression off too, your mic is sent at music quality, for playing live music to your friends.
 - **Resize the member list.** Drag its left edge, like the channel list's right edge; double-click resets it.
 
+### Changed
+
+- **Daily Word: three words a day, and clues.** Each language now has three words a day, played one after the
+  other; your day's points (and the result posted to your space) come once all three are done. Stuck? Show a letter
+  or get a hint, a short description of the word, for a point each.
+
 ### Fixed
 
 - **Screen share sound works on Windows.** The desktop app now captures the sound itself: share a window and viewers
@@ -23,6 +29,7 @@
 - **The photo viewer's close button is reachable in the desktop app.** It sat under the title bar.
 - **The talking ring around small call tiles shows in full.** Its top and bottom were cut off.
 - **No more extra "sharing your screen" bar in the Windows app.** Stop a share from the call bar.
+- **Daily Word: letters flip in place.** The reveal animation no longer throws the row out of the window.
 
 ## [0.15.5] — 2026-11-30
 

@@ -16,6 +16,12 @@
 - **Mitgliederliste in der Größe ändern.** Ziehe ihren linken Rand, wie den rechten Rand der Kanalliste; Doppelklick
   setzt sie zurück.
 
+### Geändert
+
+- **Daily Word: drei Wörter am Tag und Hinweise.** Jede Sprache hat jetzt drei Wörter am Tag, eins nach dem anderen;
+  deine Tagespunkte (und das Ergebnis in deinem Space) gibt es, sobald alle drei geschafft sind. Du hängst fest? Lass
+  dir einen Buchstaben zeigen oder hol dir einen Hinweis, eine kurze Beschreibung des Worts, für je einen Punkt.
+
 ### Behoben
 
 - **Ton beim Bildschirmteilen funktioniert unter Windows.** Die Desktop-App nimmt den Ton jetzt selbst auf: Teilst du
@@ -28,6 +34,8 @@
 - **Der Schließen-Knopf des Fotobetrachters ist in der Desktop-App erreichbar.** Er lag unter der Titelleiste.
 - **Der Sprechrahmen um kleine Anruf-Kacheln ist vollständig sichtbar.** Oben und unten war er abgeschnitten.
 - **Keine zusätzliche Leiste „teilt Ihren Bildschirm" mehr in der Windows-App.** Beende das Teilen über die Anrufleiste.
+- **Daily Word: Buchstaben drehen sich an ihrem Platz.** Die Aufdeck-Animation wirft die Zeile nicht mehr aus dem
+  Fenster.
 
 ## [0.15.5] — 2026-11-30
 

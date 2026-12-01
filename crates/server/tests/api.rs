@@ -707,30 +707,55 @@ async fn full_flow() {
     let (s, e) = call(&app, "POST", "/api/games/word/guess", Some(&t1), guess("qzxvj")).await;
     assert_eq!((s, e["error"].as_str()), (StatusCode::BAD_REQUEST, Some("not in the word list")));
     let (_, ov) = call(&app, "GET", &format!("/api/games/word?lang=en&space_id={sid}"), Some(&t1), None).await;
-    assert_eq!((ov["today"]["status"].as_str(), ov["today"]["answer"].is_null()), (Some("playing"), true), "{ov}");
+    assert_eq!((ov["today"]["status"].as_str(), ov["today"]["word"].as_u64(), ov["today"]["answer"].is_null()), (Some("playing"), Some(1), true), "{ov}");
+    // Clues come from the server, a point each; the answer still doesn't.
+    let clue = |c: &str| Some(json!({"lang": "en", "clue": c, "space_id": sid}));
+    let (s, ov) = call(&app, "POST", "/api/games/word/clue", Some(&t1), clue("hint")).await;
+    assert_eq!(s, StatusCode::OK, "{ov}");
+    assert!(ov["today"]["hint"].as_str().is_some_and(|h| !h.is_empty()), "{ov}");
+    let (_, ov) = call(&app, "POST", "/api/games/word/clue", Some(&t1), clue("letter")).await;
+    assert_eq!(ov["today"]["letter"].as_array().map(Vec::len), Some(2), "{ov}");
+    assert_eq!((ov["today"]["words"][0]["clues"].as_u64(), ov["today"]["answer"].is_null()), (Some(2), true), "{ov}");
+    // Three words a day, in order; each one's answer once it's finished.
+    let mut answers = vec![];
     let mut last = Value::Null;
-    for w in ["house", "water", "light", "music", "plant", "table"] {
-        let (s, ov) = call(&app, "POST", "/api/games/word/guess", Some(&t1), guess(w)).await;
-        assert_eq!(s, StatusCode::OK, "{ov}");
-        assert_eq!(ov["today"]["guesses"].as_array().unwrap().last().unwrap()["marks"].as_array().unwrap().len(), 5);
-        last = ov;
-        if last["today"]["status"] != "playing" {
-            break;
+    for k in 1..=3 {
+        for w in ["house", "water", "light", "music", "plant", "table"] {
+            let (s, ov) = call(&app, "POST", "/api/games/word/guess", Some(&t1), guess(w)).await;
+            assert_eq!(s, StatusCode::OK, "{ov}");
+            assert_eq!(ov["today"]["word"].as_u64(), Some(k));
+            assert_eq!(ov["today"]["guesses"].as_array().unwrap().last().unwrap()["marks"].as_array().unwrap().len(), 5);
+            last = ov;
+            if last["today"]["status"] != "playing" {
+                break;
+            }
+        }
+        assert_ne!(last["today"]["status"], "playing");
+        let answer = last["today"]["answer"].as_str().unwrap_or_default().to_string();
+        assert_eq!(answer.len(), 5, "the answer once you've finished: {last}");
+        answers.push(answer);
+        if k < 3 {
+            assert!(last["all_time"].as_array().unwrap().is_empty(), "the day counts once all three are done");
+            let (_, ov) = call(&app, "GET", &format!("/api/games/word?lang=en&space_id={sid}"), Some(&t1), None).await;
+            assert_eq!((ov["today"]["word"].as_u64(), ov["today"]["guesses"].as_array().map(Vec::len)), (Some(k + 1), Some(0)), "the next word");
         }
     }
-    assert_ne!(last["today"]["status"], "playing");
-    assert!(last["today"]["answer"].as_str().is_some_and(|a| a.len() == 5), "the answer once you've finished");
     let (s, _) = call(&app, "POST", "/api/games/word/guess", Some(&t1), guess("house")).await;
-    assert_eq!(s, StatusCode::CONFLICT, "one game a day");
+    assert_eq!(s, StatusCode::CONFLICT, "three words a day");
+    let (s, _) = call(&app, "POST", "/api/games/word/clue", Some(&t1), clue("hint")).await;
+    assert_eq!(s, StatusCode::CONFLICT);
     let Event::MessageCreate(result) = next_event(&mut ws, |e| matches!(e, Event::MessageCreate(m) if m.content.starts_with("Daily Word"))).await else {
         unreachable!()
     };
     assert_eq!((result.channel_id, result.author_id), (general, u1));
     assert!(result.content.contains("🟩") || result.content.contains("⬛"), "{}", result.content);
-    let grid = result.content.split_once('\n').map_or("", |(_, g)| g).to_lowercase();
-    assert!(!grid.contains(last["today"]["answer"].as_str().unwrap()), "no spoilers");
-    assert_eq!(last["players"][0]["user_id"], json!(u1));
-    assert_eq!(last["all_time"][0]["user_id"], json!(u1));
+    assert!(result.content.contains("💡💡"), "the clues show: {}", result.content);
+    let lower = result.content.to_lowercase();
+    assert!(answers.iter().all(|a| !lower.contains(a.as_str())), "no spoilers");
+    let total: i64 = last["today"]["words"].as_array().unwrap().iter().map(|w| w["points"].as_i64().unwrap()).sum();
+    assert_eq!(last["today"]["share"].as_str(), Some(result.content.as_str()));
+    assert_eq!((last["players"][0]["user_id"].clone(), last["players"][0]["done"].as_u64()), (json!(u1), Some(3)));
+    assert_eq!((last["all_time"][0]["user_id"].clone(), last["all_time"][0]["points"].as_i64()), (json!(u1), Some(total)));
 
     // Space profile: your own nickname and status in one space; nobody else sets your status.
     let me2 = format!("/api/spaces/{sid}/members/{u2}");

@@ -895,7 +895,7 @@
     },
     "close": "Close",
     "nobody": "Nobody has played today yet — be the first.",
-    "next_in": "Next puzzle in",
+    "next_in": "New words in",
     "copy": "Copy result",
     "copied": "Result copied.",
     "posted": "Posted to #{{ name }}",
@@ -917,9 +917,19 @@
       "month": "This month",
       "all": "All time"
     },
-    "points": "Points: 6 for a word in one try, down to 1 in six; English and Turkish both count.",
+    "points": "Points: three words a day, 6 for a word in one try down to 1 in six, minus 1 per clue; English and Turkish both count.",
     "empty": "No finished games yet.",
-    "won": "{{ won }}/{{ played }} won"
+    "won": "{{ won }}/{{ played }} won",
+    "word_n": "Word {{ n }}",
+    "next_word": "Next word",
+    "player_points": "{{ points }} pts",
+    "day_total": "Today: {{ points }}/{{ max }} points",
+    "clue": {
+      "letter": "Show a letter",
+      "hint": "Hint",
+      "cost": "Each clue costs 1 point on this word",
+      "letter_is": "Letter {{ pos }} is {{ letter }}"
+    }
   },
   "emoji": {
     "group": {
@@ -1574,7 +1584,7 @@
     "post_manage_only": "Only members with Manage messages can post here.",
     "preview_author_only": "Only the author can remove a link preview.",
     "profile_self_only": "Only they can change their Space profile.",
-    "puzzle_finished": "You've finished today's puzzle. A new one comes tomorrow.",
+    "puzzle_finished": "You've finished today's words. New ones come tomorrow.",
     "reactions_denied": "You can't add reactions here.",
     "reactions_limit": "A message can have at most 20 different reactions.",
     "reply_invalid": "You can't reply to that message.",
@@ -1707,7 +1717,7 @@
     "admin_role": "Admin"
   },
   "games": {
-    "share": "Daily Word {{ flag }} #{{ day }} · {{ tries }}/6{{ hard }}",
+    "share": "Daily Word {{ flag }} #{{ day }} · {{ points }}/{{ max }} points{{ hard }}",
     "hard": " · hard",
     "recap": "**Daily Word #{{ day }}** — yesterday's results\n{{ lines }}\nToday's puzzles are up. Good luck!"
   },

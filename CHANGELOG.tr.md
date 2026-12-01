@@ -15,6 +15,12 @@
 - **Üye listesini yeniden boyutlandır.** Kanal listesinin sağ kenarı gibi, sol kenarından sürükle; çift tıklama
   sıfırlar.
 
+### Değişenler
+
+- **Daily Word: günde üç kelime ve ipuçları.** Her dilde artık günde üç kelime var, sırayla oynanıyor; günün puanı
+  (ve alanına gönderilen sonuç) üçü de bitince geliyor. Takıldın mı? Bir harf göster ya da kelimeyi kısaca anlatan
+  bir ipucu al; her biri bir puan götürür.
+
 ### Düzeltilenler
 
 - **Ekran paylaşımında ses Windows'ta çalışıyor.** Masaüstü uygulaması sesi artık kendisi yakalıyor: bir pencere
@@ -26,6 +32,7 @@
 - **Fotoğraf görüntüleyicinin kapatma düğmesine masaüstü uygulamasında ulaşılıyor.** Başlık çubuğunun altında kalıyordu.
 - **Küçük görüşme kutucuklarındaki konuşma çerçevesi tam görünüyor.** Üstü ve altı kesiliyordu.
 - **Windows uygulamasında fazladan "ekranınızı paylaşıyor" çubuğu yok.** Paylaşımı görüşme çubuğundan durdur.
+- **Daily Word: harfler yerinde dönüyor.** Açılma animasyonu artık satırı pencerenin dışına atmıyor.
 
 ## [0.15.5] — 2026-11-30
 
