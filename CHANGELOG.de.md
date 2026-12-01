@@ -47,7 +47,8 @@
   zeigt es.
 - **Neue Stream-Steuerung.** Bewege die Maus über einen Stream: Abkoppeln oben rechts; Lautstärke, Qualität und Vollbild
   unten, und das Qualitätsmenü zeigt, was du empfängst. Nicht mehr ansehen wandert in die Anrufleiste, und die
-  Personenleiste unter einem Stream klappt mit ihrem Griff weg.
+  Personenleiste unter einem Stream klappt mit ihrem Griff weg. Zieh an ihrer Oberkante, um sie so hoch zu machen,
+  wie du willst.
 - **Die Sprachkarte sagt, wo du bist.** „Space / Kanal · Zeit" bekommt eine eigene Zeile, und das Verbindungssignal ist
   ein echter Knopf neben dem Zahnrad, eingefärbt nach der Güte deiner Verbindung.
 

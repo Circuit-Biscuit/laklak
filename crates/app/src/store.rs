@@ -220,6 +220,8 @@ impl Default for Settings {
 pub const SIDEBAR_WIDTH: (u16, u16, u16) = (240, 200, 480);
 /// Member list width: (default, narrowest, widest) in px.
 pub const MEMBERS_WIDTH: (u16, u16, u16) = (240, 200, 420);
+/// Height of the people row under a focused video in a call: (default, lowest, highest) in px.
+pub const CALL_ROW_HEIGHT: (u16, u16, u16) = (144, 72, 400);
 
 /// Per-device preferences (never synced: devices, keys and windows differ per machine).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -256,6 +258,8 @@ pub struct VoicePrefs {
     pub sidebar_width: u16,
     /// Member list width in px (dragged at its left edge).
     pub members_width: u16,
+    /// Height of the people row under a focused video in px (dragged at its top edge).
+    pub call_row_height: u16,
     /// Device presets (`crate::presets`), in the user's order.
     pub presets: Vec<crate::presets::DevicePreset>,
     /// The preset in use.
@@ -331,6 +335,7 @@ impl Default for VoicePrefs {
             cam: CameraQuality::default(),
             sidebar_width: SIDEBAR_WIDTH.0,
             members_width: MEMBERS_WIDTH.0,
+            call_row_height: CALL_ROW_HEIGHT.0,
             presets: vec![],
             preset: None,
             preset_chip: true,

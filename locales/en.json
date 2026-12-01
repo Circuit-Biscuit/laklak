@@ -899,6 +899,7 @@
     "people_other": "{{ count }} people",
     "row_hide": "Hide the people row",
     "row_show": "Show the people row",
+    "row_resize": "Height of the people row",
     "stream_volume": "Stream volume",
     "stream_mute": "Mute stream",
     "stream_unmute": "Unmute stream",

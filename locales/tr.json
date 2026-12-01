@@ -899,6 +899,7 @@
     "people_other": "{{ count }} kişi",
     "row_hide": "Kişi satırını gizle",
     "row_show": "Kişi satırını göster",
+    "row_resize": "Kişi satırının yüksekliği",
     "stream_volume": "Yayın sesi",
     "stream_mute": "Yayının sesini kapat",
     "stream_unmute": "Yayının sesini aç",

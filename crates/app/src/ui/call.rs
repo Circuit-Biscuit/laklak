@@ -164,6 +164,32 @@ pub fn CallView(channel: Id) -> impl IntoView {
     });
     // The people row under a focused video can fold away; the video grows by its height.
     let row_folded = RwSignal::new(false);
+    // Its height: dragged at its top edge, remembered on this device.
+    let (row_default, row_min, row_max) = crate::store::CALL_ROW_HEIGHT;
+    let row_h = RwSignal::new(s.prefs.with_untracked(|p| p.call_row_height).clamp(row_min, row_max));
+    let set_row_h = move |h: i32| row_h.set(h.clamp(i32::from(row_min), i32::from(row_max)) as u16);
+    let save_row_h = move || {
+        let h = row_h.get_untracked();
+        s.prefs.update(|p| p.call_row_height = h);
+        s.save_prefs();
+    };
+    // (pointer y, height) when the drag started
+    let row_drag = RwSignal::new(None::<(i32, i32)>);
+    let row_mv = window_event_listener(leptos::ev::mousemove, move |e| {
+        if let Some((y0, h0)) = row_drag.get_untracked() {
+            set_row_h(h0 + y0 - e.client_y());
+        }
+    });
+    let row_up = window_event_listener(leptos::ev::mouseup, move |_| {
+        if row_drag.get_untracked().is_some() {
+            row_drag.set(None);
+            save_row_h();
+        }
+    });
+    on_cleanup(move || {
+        row_mv.remove();
+        row_up.remove();
+    });
     // Stop watching in the call bar: the stream you're looking at, else the first one you watch.
     let watching = Memo::new(move |_| {
         let focused = focus.get().and_then(|k| k.strip_suffix(":screen").and_then(|u| u.parse::<Id>().ok()));
@@ -217,7 +243,27 @@ pub fn CallView(channel: Id) -> impl IntoView {
                     <VideoEmpty people=people set_video_only=set_video_only/>
                 </Show>
                 <div class="call-row" class:folded=move || focus.get().is_some() && row_folded.get()
+                    class:dragging=move || row_drag.get().is_some() style:--row-h=move || format!("{}px", row_h.get())
                     class:hidden={move || shown.with(|l| l.len()) <= usize::from(focus.get().is_some())}>
+                    <Show when=move || focus.get().is_some() && !row_folded.get() && shown.with(|l| l.len() > 1)>
+                        <div class="row-resize" class:active=move || row_drag.get().is_some() tabindex="0" role="separator"
+                            aria-orientation="horizontal" aria-label=move || tt("call.row_resize", &[]) title=move || tt("sidebar.resize_tip", &[])
+                            aria-valuenow=move || row_h.get().to_string() aria-valuemin=row_min.to_string() aria-valuemax=row_max.to_string()
+                            on:mousedown=move |e| {
+                                e.prevent_default();
+                                row_drag.set(Some((e.client_y(), i32::from(row_h.get_untracked()))));
+                            }
+                            on:dblclick=move |_| { row_h.set(row_default); save_row_h(); }
+                            on:keydown=move |e| {
+                                let step = match e.key().as_str() { "ArrowUp" => 16, "ArrowDown" => -16, _ => return };
+                                e.prevent_default();
+                                set_row_h(i32::from(row_h.get_untracked()) + step);
+                                save_row_h();
+                            }></div>
+                    </Show>
+                    <Show when=move || row_drag.get().is_some()>
+                        <div class="resize-cover rows"></div>
+                    </Show>
                     <Show when=move || focus.get().is_some() && shown.with(|l| l.len() > 1)>
                         <button class="row-handle" aria-expanded=move || (!row_folded.get()).to_string()
                             title=move || tt(if row_folded.get() { "call.row_show" } else { "call.row_hide" }, &[])

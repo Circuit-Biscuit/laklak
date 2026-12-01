@@ -899,6 +899,7 @@
     "people_other": "{{ count }} Personen",
     "row_hide": "Personenleiste ausblenden",
     "row_show": "Personenleiste einblenden",
+    "row_resize": "Höhe der Personenleiste",
     "stream_volume": "Stream-Lautstärke",
     "stream_mute": "Stream stummschalten",
     "stream_unmute": "Stream-Ton an",

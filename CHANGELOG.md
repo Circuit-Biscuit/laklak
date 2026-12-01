@@ -42,7 +42,7 @@
   four cells, everyone else one. Talking doesn't move anyone; the mint ring shows it.
 - **New stream controls.** Move the mouse over a stream: pop out sits top right; volume, quality and full screen run
   along the bottom, and the quality menu shows what you receive. Stop watching moves to the call bar, and the row of
-  people under a stream folds away with its handle.
+  people under a stream folds away with its handle. Drag that row's top edge to make it as tall as you like.
 - **The voice card says where you are.** "Space / Channel · time" gets its own line, and the connection signal is a
   real button next to the gear, tinted by how good your connection is.
 

@@ -45,7 +45,7 @@
   ve kameralar dört hücre, diğer herkes bir hücre alır. Konuşmak kimseyi yerinden oynatmaz; nane yeşili halka gösterir.
 - **Yeni yayın denetimleri.** Fareyi yayının üstünde gezdir: ayrı pencere sağ üstte; ses, kalite ve tam ekran altta,
   kalite menüsü de aldığın görüntüyü gösterir. İzlemeyi bırak arama çubuğuna taşındı, yayının altındaki kişi satırı da
-  tutamacıyla katlanır.
+  tutamacıyla katlanır. O satırın üst kenarını sürükleyerek istediğin kadar büyütebilirsin.
 - **Ses kartı nerede olduğunu söylüyor.** "Alan / Kanal · süre" kendi satırında; bağlantı işareti dişlinin yanında,
   bağlantının iyiliğine göre renklenen gerçek bir düğme.
 

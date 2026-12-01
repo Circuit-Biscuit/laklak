@@ -678,16 +678,27 @@ a:hover { text-decoration: underline; }
 .call-focus { flex: 1; min-height: 0; display: flex; }
 .call-focus .tile { flex: 1; }
 /* Focus: the rest in one row of small tiles, folded away with the handle on its top edge. */
-.call-stage.focused .call-row { flex: none; height: 78px; transition: height .2s; }
+.call-stage.focused .call-row { flex: none; height: min(calc(var(--row-h, 144px) + 6px), 60%); transition: height .2s; }
+.call-stage.focused .call-row.dragging { transition: none; }
 .call-stage.focused .call-row.folded { height: 0; }
 .call-row.folded .call-grid { visibility: hidden; }
 .call-grid.strip { display: flex; overflow-x: auto; overflow-y: hidden; justify-content: safe center; }
-.call-grid.strip .tile { flex: 1 0 140px; max-width: 280px; height: 72px; }
-.call-grid.strip .tile:not(.vid) { display: flex; justify-content: flex-start; gap: 10px; padding: 0 12px; }
-.call-grid.strip .tile:not(.vid) .tile-name { position: static; background: none; padding: 0; min-width: 0; }
-.call-grid.strip .tile-avatar .avatar { width: 36px !important; height: 36px !important; font-size: 14px !important; }
+.call-grid.strip { container-type: size; }
+.call-grid.strip .tile { flex: none; height: 100%; aspect-ratio: 16 / 9; }
+.call-grid.strip .tile-avatar .avatar {
+  width: clamp(28px, 45cqh, 128px) !important; height: clamp(28px, 45cqh, 128px) !important; font-size: clamp(12px, 18cqh, 51px) !important;
+}
+/* A low row: the name goes beside the avatar. */
+@container (max-height: 100px) {
+  .call-grid.strip .tile:not(.vid) { display: flex; justify-content: flex-start; gap: 10px; padding: 0 12px; }
+  .call-grid.strip .tile:not(.vid) .tile-name { position: static; background: none; padding: 0; min-width: 0; }
+}
 .call-grid.strip .tile video { object-fit: cover; }
-.call-grid.strip .tile.vid { flex: none; width: auto; aspect-ratio: 16 / 9; }
+/* The row's top edge: drag for its height (call.rs). */
+.row-resize { position: absolute; left: 0; right: 0; top: -11px; height: 10px; z-index: 4; cursor: row-resize; }
+.row-resize::after { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 2px; border-radius: 1px; transition: background-color .15s; }
+.row-resize:hover::after, .row-resize.active::after, .row-resize:focus-visible::after { background: var(--lk-2); }
+.resize-cover.rows { cursor: row-resize; }
 .call-grid.strip .tile-ctl { display: none; }
 .row-handle {
   position: absolute; left: 50%; top: -14px; z-index: 5; transform: translateX(-50%); width: 52px; height: 18px; border-radius: 9px;
