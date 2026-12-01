@@ -357,7 +357,11 @@ pub fn WordGame(space: Option<Id>) -> impl IntoView {
                             </div>
                         }
                     }))}
-                    <div class="word-keys">
+                    // Only while there is a word to type: a finished one shows its result row instead, and the keys
+                    // would push the window past short screens.
+                    <div class="word-keys" style:display=move || {
+                        if data.with(|d| d.as_ref().is_some_and(|o| o.today.status != Status::Playing)) { "none" } else { "" }
+                    }>
                         {move || {
                             let l = lang.get();
                             rows(&l).into_iter().enumerate().map(|(i, row)| view! {
