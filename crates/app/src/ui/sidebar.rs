@@ -508,7 +508,7 @@ fn MeCard() -> impl IntoView {
             Some(MenuItem::new(i18n::text("sidebar.status_dnd", &[]), || set_status(Status::Dnd)).dot(super::status_class(Status::Dnd))),
             Some(MenuItem::new(i18n::text("sidebar.status_invisible", &[]), || set_status(Status::Invisible)).dot(super::status_class(Status::Invisible))),
             None,
-            Some(MenuItem::new(i18n::text("sidebar.edit_profile", &[]), move || s.modal.set(Some(Modal::UserSettings)))),
+            Some(MenuItem::new(i18n::text("sidebar.edit_profile", &[]), || super::profile::edit("about", None))),
             Some(MenuItem::new(i18n::text("sidebar.copy_username", &[]), move || crate::util::copy_text(&s.me.get_untracked().map(|u| u.username).unwrap_or_default()))),
         ];
         s.open_menu(&e, items);

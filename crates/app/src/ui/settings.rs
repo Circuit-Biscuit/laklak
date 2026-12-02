@@ -626,98 +626,31 @@ pub fn SpacePrivacy(space: Id) -> impl IntoView {
     }
 }
 
+/// How others see you, and the way into Edit profile (everything about you is edited there).
 #[component]
 fn ProfileTab() -> impl IntoView {
     let s = store();
-    let me = s.me.get_untracked().unwrap_or_else(|| User {
-        id: 0, username: String::new(), display_name: String::new(), avatar: None, about: String::new(),
-        custom_status: None, admin: false, created_at: 0, bot: false,
-    });
-    let display = RwSignal::new(me.display_name.clone());
-    let about = RwSignal::new(me.about.clone());
-    let custom = RwSignal::new(me.custom_status.clone().unwrap_or_default());
-    let photos = RwSignal::new(Vec::<Photo>::new());
-    let saved_photos = RwSignal::new(Vec::<Photo>::new());
-    let uploading = RwSignal::new(0u32);
-    let me_id = me.id;
-    // Until your list loads, Save leaves your photos alone.
-    let loaded = RwSignal::new(false);
-    if super::photos::photos_on() {
-        spawn_local(async move {
-            if let Ok(p) = api::get::<Vec<Photo>>(&format!("/api/users/{me_id}/photos")).await {
-                photos.try_set(p.clone());
-                saved_photos.try_set(p);
-                loaded.try_set(true);
-            }
-        });
-    }
-    let saved = RwSignal::new(false);
-    let nc = s.nextcloud_session.get_untracked();
-    let save = move |body: UpdateMe| {
-        // Taken now: Settings may be closed (its signals gone) by the time the server answers.
-        let sent = body.photos.is_some().then(|| photos.get_untracked());
-        spawn_local(async move {
-            match api::call::<_, User>("PATCH", "/api/me", &body).await {
-                Ok(u) => {
-                    if let Some(p) = sent {
-                        saved_photos.try_set(p);
-                    }
-                    store().me.set(Some(u.clone()));
-                    store().users.update(|m| { m.insert(u.id, u); });
-                    saved.try_set(true);
-                    set_timeout(move || { saved.try_set(false); }, std::time::Duration::from_millis(2000));
-                }
-                Err(e) => store().error(e),
-            }
-        });
-    };
-    let pick_avatar = move |e: leptos::ev::Event| {
-        let input: web_sys::HtmlInputElement = event_target(&e);
-        let Some(f) = input.files().and_then(|l| l.get(0)) else { return };
-        spawn_local(async move {
-            match api::upload(&f, &f.name(), None).await {
-                Ok(a) => save(UpdateMe { avatar: Some(a.id), ..Default::default() }),
-                Err(e) => store().error(e),
-            }
-        });
-    };
+    let me = s.me_id();
+    let data = RwSignal::new(None);
+    super::profile::fetch(me, data);
+    let u = move || s.user(me);
     view! {
         <h2>{move || tx("settings.nav.profile")}</h2>
-        <div class="profile-edit">
-            <div class="avatar-edit">
-                {move || view! { <Avatar user=s.me_id() size=96/> }}
-                <label class="btn small">{move || tx("settings.profile.change_avatar")}<input type="file" accept="image/*" class="hidden" on:change=pick_avatar/></label>
-                <button class="btn link small" on:click=move |_| save(UpdateMe { avatar: Some(0), ..Default::default() })>{move || tx("settings.common.remove")}</button>
-                {nc.then(|| view! { <div class="muted small">{move || tx("settings.profile.nextcloud_pic")}</div> })}
+        <div class="profile preview settings-card">
+            <super::profile::CardHead user=me space=None data/>
+            <div class="profile-body">
+                <div class="profile-name">{move || u().map(|u| u.display_name).unwrap_or_default()}</div>
+                <div class="profile-username">{move || u().map(|u| u.username).unwrap_or_default()}</div>
+                {move || s.status_text(me, None).map(|c| view! { <div class="profile-status">{c}</div> })}
             </div>
-            <form class="form grow" on:submit=move |e| {
-                e.prevent_default();
-                save(UpdateMe {
-                    display_name: Some(display.get_untracked()),
-                    about: Some(about.get_untracked()),
-                    custom_status: Some(custom.get_untracked()),
-                    photos: photos.with_untracked(|p| saved_photos.with_untracked(|sp| super::photos::save_ids(super::photos::photos_on(), loaded.get_untracked().then_some(p), sp))),
-                    ..Default::default()
-                });
-            }>
-                <label>{move || tx("settings.profile.display_name")}<input maxlength="100" required=true prop:value=move || display.get() on:input=move |e| display.set(event_target_value(&e))/></label>
-                {nc.then(|| view! { <div class="muted small">{move || tx("settings.profile.nextcloud_name")}</div> })}
-                <label>{move || tx("settings.profile.custom_status")}<input maxlength="128" placeholder=move || tx("settings.profile.status_example") prop:value=move || custom.get() on:input=move |e| custom.set(event_target_value(&e))/></label>
-                <label>{move || tx("settings.profile.about")}<textarea rows="4" maxlength="190" prop:value=move || about.get() on:input=move |e| about.set(event_target_value(&e))></textarea></label>
-                <Show when=move || super::photos::photos_on() && loaded.get()><super::photos::PhotoSlots photos uploading/></Show>
-                <div class="row gap">
-                    <button class="btn" type="button" on:click=move |_| {
-                        if let Some(m) = store().me.get_untracked() {
-                            display.set(m.display_name);
-                            custom.set(m.custom_status.unwrap_or_default());
-                            about.set(m.about);
-                        }
-                        photos.set(saved_photos.get_untracked());
-                    }>{move || tx("settings.profile.reset")}</button>
-                    <button class="btn primary" type="submit" disabled=move || uploading.get() != 0>{move || tx("settings.common.save")}</button>
-                    <Show when=move || saved.get()><span class="form-ok">{move || tx("settings.common.saved")}</span></Show>
-                </div>
-            </form>
+        </div>
+        <div class="row gap">
+            <button class="btn primary" on:click=|_| super::profile::edit("about", None)>
+                <Icon name="edit" size=16/>{move || tx("profile.edit")}
+            </button>
+            <button class="btn" on:click=move |_| { store().modal.set(None); super::profile::open(me); }>
+                <Icon name="user" size=16/>{move || tx("profile.open")}
+            </button>
         </div>
     }
 }

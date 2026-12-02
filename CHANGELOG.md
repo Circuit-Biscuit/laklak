@@ -4,6 +4,19 @@
      that phrase). Text for server operators goes under "### For people who run or build Laklak"; the app hides
      sections whose heading starts with "For people who". -->
 
+## Unreleased
+
+### Changed
+
+- **Your whole profile is edited in one place.** Edit profile on your profile page now also has your picture, display
+  name, status and photos (on About you), and a new In a space tab for your nickname, picture, status and About in
+  one space. Settings › Profile shows your card with Edit profile and Open profile, and Edit Space Profile in a
+  space's menu opens the In a space tab. Every Edit profile button opens the same editor.
+- **Profile cards show your look.** The card you get by clicking a name uses your profile background as its banner and
+  your avatar frame, instead of a flat colour.
+- **Nicknames on cards and profiles.** In a space where someone has a nickname, their card and profile page show it
+  first, with their own name next to the username.
+
 ## [0.16.0] — 2026-12-01
 
 ### Added

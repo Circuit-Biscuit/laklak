@@ -35,7 +35,6 @@ pub fn ModalHost() -> impl IntoView {
                 Modal::CreateThread { channel, message } => view! { <CreateThreadDialog channel=channel message=message/> }.into_any(),
                 Modal::Threads(c) => view! { <ThreadBrowser channel=c/> }.into_any(),
                 Modal::ChannelPermissions(c) => view! { <settings::ChannelPermissions channel=c/> }.into_any(),
-                Modal::SpaceProfile(sp) => view! { <SpaceProfile space=sp/> }.into_any(),
                 Modal::SpacePrivacy(sp) => view! { <settings::SpacePrivacy space=sp/> }.into_any(),
                 Modal::WordGame(sp) => view! { <super::word::WordGame space=sp/> }.into_any(),
                 Modal::GoLive => view! { <super::call::GoLive/> }.into_any(),
@@ -124,129 +123,6 @@ fn WhatsNew(seen: String) -> impl IntoView {
                 {t!(i18n, modals.wn.off)}
             </label>
             <button class="btn primary" autofocus=true on:click=|_| close()>{t!(i18n, modals.wn.got_it)}</button>
-        </div>
-    }
-}
-
-/// Your nickname, picture, About me and status in one space, with a preview; blank keeps your main ones.
-#[component]
-fn SpaceProfile(space: Id) -> impl IntoView {
-    let i18n = use_i18n();
-    let s = store();
-    let me = s.me_id();
-    let (nick0, about0, status0, pic0) =
-        s.member(space, me).map(|m| (m.nickname, m.about, m.custom_status, m.avatar)).unwrap_or_default();
-    let had_pic = pic0.is_some();
-    let nick = RwSignal::new(nick0.unwrap_or_default());
-    let about = RwSignal::new(about0.unwrap_or_default());
-    let status = RwSignal::new(status0.unwrap_or_default());
-    // The space picture as it will be saved (URL), and what to send for it: a new upload's id, 0 to clear, or nothing.
-    let pic = RwSignal::new(pic0);
-    let pic_id = RwSignal::new(None::<Id>);
-    let uploading = RwSignal::new(false); // Save waits for the picture
-    let use_main = move || {
-        pic.set(None);
-        pic_id.set(had_pic.then_some(0));
-    };
-    let (name, username, main_about, main_status) = s.me.get_untracked().map(|u| (u.display_name, u.username, u.about, u.custom_status)).unwrap_or_default();
-    let space_name = s.space(space).map(|sp| sp.name).unwrap_or_default();
-    let first = NodeRef::<leptos::html::Input>::new();
-    Effect::new(move |_| {
-        if let Some(el) = first.get() {
-            let _ = el.focus();
-        }
-    });
-    let pick = move |e: leptos::ev::Event| {
-        let input: web_sys::HtmlInputElement = event_target(&e);
-        let Some(f) = input.files().and_then(|l| l.get(0)) else { return };
-        uploading.set(true);
-        spawn_local(async move {
-            match api::upload(&f, &f.name(), None).await {
-                Ok(a) => {
-                    pic.set(Some(a.url));
-                    pic_id.set(Some(a.id));
-                }
-                Err(e) => store().error(e),
-            }
-            uploading.set(false);
-        });
-    };
-    // `Avatar` shows saved pictures only; this one follows the form.
-    let face = move |size: u32| view! {
-        <div class="avatar" style:width=format!("{size}px") style:height=format!("{size}px") style:font-size=format!("{}px", size * 2 / 5)>
-            {move || match pic.get().or_else(|| s.avatar(me, None)) {
-                Some(src) => view! { <img src=api::url(&src) alt="" draggable="false"/> }.into_any(),
-                None => view! { <div class="initials" style:background=util::avatar_color(me)>{util::initials(&s.name(me, None))}</div> }.into_any(),
-            }}
-        </div>
-    };
-    let or = |v: String, main: &str| if v.is_empty() { main.to_string() } else { v };
-    let shown_name = { let name = name.clone(); move || or(nick.get(), &name) };
-    let shown_about = { let main = main_about.clone(); move || or(about.get(), &main) };
-    let shown_status = { let main = main_status.clone().unwrap_or_default(); move || or(status.get(), &main) };
-    let save = move |e: leptos::ev::SubmitEvent| {
-        e.prevent_default();
-        let body = UpdateMember {
-            nickname: Some(nick.get_untracked()),
-            custom_status: Some(status.get_untracked()),
-            about: Some(about.get_untracked()),
-            avatar: pic_id.get_untracked(),
-            ..Default::default()
-        };
-        spawn_local(async move {
-            match api::call::<_, ()>("PATCH", &format!("/api/spaces/{space}/members/{me}"), &body).await {
-                Ok(()) => {
-                    close();
-                    store().toast(text("modals.sp.saved", &[]), false);
-                }
-                Err(e) => store().error(e),
-            }
-        });
-    };
-    view! {
-        <h2>{let n = space_name.clone(); move || text("modals.sp.title", &[("space", &n)])}</h2>
-        <p class="modal-text">{t!(i18n, modals.sp.note)}</p>
-        <div class="space-profile">
-            <form class="form" on:submit=save>
-                <div class="space-profile-pic">
-                    {face(64)}
-                    <label class="btn small">{t!(i18n, modals.sp.change_avatar)}<input type="file" accept="image/*" class="hidden" on:change=pick/></label>
-                    <button type="button" class="btn link small" on:click=move |_| use_main()>{t!(i18n, modals.sp.use_main_avatar)}</button>
-                </div>
-                <label>{t!(i18n, modals.sp.nickname)}<input maxlength="32" node_ref=first placeholder=name
-                    prop:value=move || nick.get() on:input=move |e| nick.set(event_target_value(&e))/></label>
-                <label>{t!(i18n, modals.sp.about)}<textarea rows="4" maxlength="190" placeholder=main_about
-                    prop:value=move || about.get() on:input=move |e| about.set(event_target_value(&e))></textarea></label>
-                <label>{t!(i18n, modals.sp.status)}<input maxlength="128" placeholder=main_status.unwrap_or_else(|| text("modals.sp.no_status", &[]))
-                    prop:value=move || status.get() on:input=move |e| status.set(event_target_value(&e))/></label>
-                <div class="modal-foot">
-                    <button type="button" class="btn link" on:click=move |_| {
-                        nick.set(String::new());
-                        about.set(String::new());
-                        status.set(String::new());
-                        use_main();
-                    }>{t!(i18n, modals.sp.reset)}</button>
-                    <button class="btn primary" type="submit" prop:disabled=move || uploading.get()>{t!(i18n, modals.save)}</button>
-                </div>
-            </form>
-            <div>
-                <div class="profile-label">{t!(i18n, modals.sp.preview)}</div>
-                <div class="profile preview">
-                    <div class="profile-banner" style:background=util::avatar_color(me)></div>
-                    <div class="profile-avatar">{face(80)}</div>
-                    <div class="profile-body">
-                        <div class="profile-name">{shown_name}</div>
-                        <div class="profile-username">{move || text("modals.sp.in_space", &[("username", &username), ("space", &space_name)])}</div>
-                        {move || Some(shown_status()).filter(|t| !t.is_empty()).map(|t| view! { <div class="profile-status">{t}</div> })}
-                        {move || Some(shown_about()).filter(|t| !t.is_empty()).map(|t| view! {
-                            <div class="profile-section">
-                                <div class="profile-label">{t!(i18n, modals.sp.about)}</div>
-                                <div class="profile-about">{crate::markdown::render(&t, None)}</div>
-                            </div>
-                        })}
-                    </div>
-                </div>
-            </div>
         </div>
     }
 }

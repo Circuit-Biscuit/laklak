@@ -867,8 +867,9 @@ label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
 .menu-sep { height: 1px; background: var(--border-soft); margin: 4px 4px; }
 
 .profile { position: fixed; z-index: 65; width: 320px; background: var(--menu); border-radius: 10px; overflow: hidden; box-shadow: var(--shadow); animation: fade .1s; user-select: text; }
-.profile-banner { height: 60px; }
-.profile-avatar { margin: -40px 0 0 16px; width: max-content; border-radius: 50%; box-shadow: 0 0 0 6px var(--menu); --dot-ring: var(--menu); }
+.profile-banner { height: 96px; background-color: var(--border-soft); }
+.profile-avatar { margin: -52px 0 0 14px; width: max-content; border-radius: 50%; box-shadow: 0 0 0 4px var(--menu); --dot-ring: var(--menu); position: relative; }
+.profile-avatar .pf-frame-in { background: var(--menu); }
 .profile-body { padding: 10px 16px 16px; }
 .profile-name { font-size: 20px; font-weight: 700; color: var(--strong); }
 .profile-username { color: var(--muted); font-size: 14px; display: flex; align-items: center; }
@@ -878,12 +879,9 @@ label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
 .profile-note { margin-top: 14px; }
 .profile .btn { margin-top: 14px; }
 /* Space profile: the form beside a preview of the popout, stacked on a phone. */
-.modal:has(> .space-profile) { width: 760px; }
-.space-profile { display: grid; grid-template-columns: 1fr 280px; gap: 24px; align-items: start; }
-.space-profile-pic { display: flex; align-items: center; gap: 12px; }
-.space-profile-pic .btn.link { color: var(--muted); }
 .profile.preview { position: static; width: auto; box-shadow: none; animation: none; }
-@media (max-width: 700px) { .space-profile { grid-template-columns: 1fr; } }
+.settings-card { max-width: 360px; margin-bottom: 16px; border: 1px solid var(--border-soft); }
+.pe-photos { margin-top: 14px; }
 .tag { font-size: 10px; font-weight: 700; background: var(--accent); color: #fff; padding: 1px 5px; border-radius: 3px; margin-left: 6px; letter-spacing: .02em; }
 .role-chip { font-size: 12px; background: var(--side); border: 1px solid var(--border-soft); border-radius: 4px; padding: 2px 8px; color: var(--muted); }
 
@@ -1892,6 +1890,8 @@ label.gb { cursor: pointer; }
 .pe-head { padding: 18px 20px 4px; display: flex; flex-direction: column; gap: 10px; }
 .pe-title { font-family: "Fredoka", "Segoe UI", system-ui, sans-serif; font-weight: 600; font-size: 20px; color: var(--strong); }
 .pe-body { flex: 1; min-height: 0; padding: 0 20px 16px; display: flex; flex-direction: column; gap: 8px; }
+/* A long tab scrolls instead of squashing its fields. */
+.pe-body > * { flex-shrink: 0; }
 .pe-foot { display: flex; align-items: center; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border-soft); }
 .pe-preview { flex: 1; min-width: 0; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 .pe-frame { flex: 1; min-height: 0; overflow-y: auto; border-radius: 10px; box-shadow: 0 0 0 1px var(--border-soft); background: var(--main); }

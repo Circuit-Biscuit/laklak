@@ -41,20 +41,6 @@
       "off": "Güncellemelerden sonra bunu gösterme",
       "got_it": "Anladım"
     },
-    "sp": {
-      "title": "{{ space }} alanındaki profilin",
-      "note": "Bunları yalnızca bu alandakiler görür. Ana profilini kullanmak için alanı boş bırak.",
-      "change_avatar": "Avatarı değiştir",
-      "use_main_avatar": "Ana avatarı kullan",
-      "nickname": "Takma ad",
-      "about": "Hakkımda",
-      "status": "Bu alandaki durumun",
-      "no_status": "Durum yok",
-      "reset": "Ana profile sıfırla",
-      "preview": "Önizleme",
-      "in_space": "{{ username }} · {{ space }} alanında",
-      "saved": "Alan profili kaydedildi."
-    },
     "rp": {
       "title": "{{ name }} kullanıcısının şifresini sıfırla",
       "intro": "Şifresini kaybettiğinde için. Ona vereceğin yeni, geçici bir şifre alırsın; o şifreyle giriş yapana kadar her yerden çıkış yapmış olur.",
@@ -1167,21 +1153,6 @@
       "allow_space": "Bu alanın üyelerinden gelen mesajlara izin ver",
       "allow_space_hint": "Kapalıysa: buradakiler sana DM atamaz ya da seni arayamaz; başka bir alanı ortak kullanıyorsanız hariç."
     },
-    "profile": {
-      "change_avatar": "Avatarı değiştir",
-      "nextcloud_pic": "Nextcloud resmin bir sonraki girişinde yeniden kullanılacak.",
-      "display_name": "Görünen ad",
-      "nextcloud_name": "Nextcloud'dan gelir ve her girişte yenilenir.",
-      "custom_status": "Özel durum",
-      "status_example": "Saat 3'e kadar toplantıdayım",
-      "about": "Hakkımda",
-      "photos": "Fotoğraflar",
-      "photos_count": "{{ n }}/{{ max }}",
-      "add_photo": "Fotoğraf ekle",
-      "remove_photo": "{{ n }}. fotoğrafı kaldır",
-      "photos_hint": "JPG, PNG, WebP veya GIF, her biri en fazla {{ size }}. Küçük kareler ortadan kırpılır; büyük görünüm fotoğrafın tamamını gösterir.",
-      "reset": "Sıfırla"
-    },
     "appearance": {
       "theme": "Tema",
       "system": "Cihaz temasıyla aynı",
@@ -1892,7 +1863,8 @@
     "tab": {
       "look": "Görünüm ve bloklar",
       "about": "Hakkında",
-      "games": "Oyunlar"
+      "games": "Oyunlar",
+      "space": "Bir alanda"
     },
     "unsaved": "Kaydedilmemiş değişiklikler",
     "reset": "Sıfırla",
@@ -1998,6 +1970,31 @@
       "lfg": "Grup arıyor",
       "plays": "{{ game }} oynuyor",
       "others": "Diğerleri"
+    },
+    "me": {
+      "change_avatar": "Avatarı değiştir",
+      "nextcloud_pic": "Nextcloud resmin bir sonraki girişinde yeniden kullanılacak.",
+      "display_name": "Görünen ad",
+      "nextcloud_name": "Nextcloud'dan gelir ve her girişte yenilenir.",
+      "custom_status": "Özel durum",
+      "status_example": "Saat 3'e kadar toplantıdayım",
+      "photos": "Fotoğraflar",
+      "photos_count": "{{ n }}/{{ max }}",
+      "add_photo": "Fotoğraf ekle",
+      "remove_photo": "{{ n }}. fotoğrafı kaldır",
+      "photos_hint": "JPG, PNG, WebP veya GIF, her biri en fazla {{ size }}. Küçük kareler ortadan kırpılır; büyük görünüm fotoğrafın tamamını gösterir.",
+      "picture": "Resim"
+    },
+    "space": {
+      "note": "Bunları yalnızca bu alandakiler görür. Ana profilini kullanmak için alanı boş bırak.",
+      "use_main_avatar": "Ana avatarı kullan",
+      "nickname": "Takma ad",
+      "about": "Hakkımda",
+      "status": "Bu alandaki durumun",
+      "no_status": "Durum yok",
+      "space": "Alan",
+      "locked": "Başka bir alana geçmeden önce kaydet ya da sıfırla.",
+      "picture": "Bu alandaki resmin"
     }
   },
   "badges": {

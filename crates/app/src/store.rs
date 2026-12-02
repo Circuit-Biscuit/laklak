@@ -389,8 +389,6 @@ pub enum Modal {
     CreateThread { channel: Id, message: Option<Id> },
     Threads(Id),
     ChannelPermissions(Id),
-    /// Your nickname and status in one space.
-    SpaceProfile(Id),
     /// Allow DMs and calls from one space's members.
     SpacePrivacy(Id),
     /// Daily Word, played from a space (results post there) or a DM.
@@ -543,6 +541,8 @@ pub struct Store {
     pub profile: RwSignal<Option<Id>>,
     /// Bumped when a profile changed here (saved, a badge given), so an open one reloads.
     pub profile_rev: RwSignal<u32>,
+    /// Open your own profile in Edit profile, on this tab (and, for "space", this space).
+    pub profile_edit: RwSignal<Option<(&'static str, Option<Id>)>>,
     /// "Who plays…?" on a space's member list: the game picked and who plays it.
     pub who_plays: RwSignal<Option<WhoPlays>>,
     /// Games on members' profiles and who's looking for a group, per space.
@@ -662,6 +662,7 @@ impl Store {
             update: RwSignal::new(None),
             profile: RwSignal::new(None),
             profile_rev: RwSignal::new(0),
+            profile_edit: RwSignal::new(None),
             who_plays: RwSignal::new(None),
             space_games: RwSignal::new(HashMap::new()),
         };

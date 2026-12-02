@@ -7,7 +7,7 @@ use laklak_proto::*;
 use super::icons::Icon;
 use super::{Avatar, status_label};
 use crate::i18n::{self, t, t_string, use_i18n};
-use crate::store::{MEMBERS_WIDTH, Modal, open_dm, store};
+use crate::store::{MEMBERS_WIDTH, open_dm, store};
 use crate::{api, util};
 
 #[component]
@@ -136,6 +136,11 @@ fn Profile(user: Id, x: i32, y: i32) -> impl IntoView {
     let top = (y - 60).clamp(8, (vh - h - 8).max(8));
     let u = move || s.user(user);
     let member = space.and_then(|sp| s.member(sp, user));
+    let data = RwSignal::new(None);
+    super::profile::fetch(user, data);
+    // A nickname here comes first; then your own name next to the username.
+    let main = move || u().map(|u| u.display_name).unwrap_or_default();
+    let nick = move || Some(s.name(user, space)).filter(|n| *n != main());
     let note = RwSignal::new(String::new());
     let send = move || {
         let text = note.get_untracked();
@@ -157,16 +162,16 @@ fn Profile(user: Id, x: i32, y: i32) -> impl IntoView {
     };
     view! {
         <div class="profile" style:left=format!("{left}px") style:top=format!("{top}px") on:click=|e| e.stop_propagation()>
-            <div class="profile-banner" style:background=util::avatar_color(user)></div>
-            <div class="profile-avatar"><Avatar user=user size=80 status=true space=space/></div>
+            <super::profile::CardHead user space data/>
             <div class="profile-body">
-                <div class="profile-name">{move || u().map(|u| u.display_name).unwrap_or_default()}</div>
-                <div class="profile-username">{move || u().map(|u| u.username).unwrap_or_default()}
+                <div class="profile-name">{move || nick().unwrap_or_else(main)}</div>
+                <div class="profile-username">
+                    {move || nick().map(|_| format!("{} · ", main()))}{move || u().map(|u| u.username).unwrap_or_default()}
                     {move || u().filter(|u| u.admin).map(|_| view! { <span class="tag">{move || i18n::upper(t_string!(i18n, members.server_admin), i18n::current())}</span> })}
                     {move || u().filter(|u| u.bot).map(|_| view! { <span class="tag">"BOT"</span> })}
                 </div>
                 {move || s.status_text(user, space).map(|c| view! { <div class="profile-status">{c}</div> })}
-                <super::profile::PopoutExtra user=user/>
+                <super::profile::PopoutExtra user=user data/>
                 <div class="profile-section">
                     <div class="profile-label">{t!(i18n, members.status)}</div>
                     <div>{move || status_label(s.status(user))}</div>
@@ -195,7 +200,7 @@ fn Profile(user: Id, x: i32, y: i32) -> impl IntoView {
                 <super::profile::OpenProfile user=user/>
                 {if user == me {
                     view! {
-                        <button class="btn wide" on:click=move |_| { s.popout.set(None); s.modal.set(Some(Modal::UserSettings)); }>
+                        <button class="btn wide" on:click=move |_| super::profile::edit("about", None)>
                             <Icon name="edit" size=16/>{t!(i18n, members.edit_profile)}
                         </button>
                     }.into_any()

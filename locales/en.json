@@ -41,20 +41,6 @@
       "off": "Don't show this after updates",
       "got_it": "Got it"
     },
-    "sp": {
-      "title": "Your profile in {{ space }}",
-      "note": "Only people in this space see these. Leave a field empty to use your main profile.",
-      "change_avatar": "Change avatar",
-      "use_main_avatar": "Use main avatar",
-      "nickname": "Nickname",
-      "about": "About me",
-      "status": "Status in this space",
-      "no_status": "No status",
-      "reset": "Reset to main profile",
-      "preview": "Preview",
-      "in_space": "{{ username }} · in {{ space }}",
-      "saved": "Space profile saved."
-    },
     "rp": {
       "title": "Reset {{ name }}'s password",
       "intro": "For when they've lost theirs. You get a new, temporary password to give them, and they're signed out everywhere until they sign in with it.",
@@ -1167,21 +1153,6 @@
       "allow_space": "Allow messages from members of this space",
       "allow_space_hint": "Off: people here can't DM or call you, unless you share another space with them."
     },
-    "profile": {
-      "change_avatar": "Change avatar",
-      "nextcloud_pic": "Your Nextcloud picture is used again at your next sign-in.",
-      "display_name": "Display name",
-      "nextcloud_name": "Comes from Nextcloud and is refreshed each time you sign in.",
-      "custom_status": "Custom status",
-      "status_example": "In a meeting until 3",
-      "about": "About me",
-      "photos": "Photos",
-      "photos_count": "{{ n }} of {{ max }}",
-      "add_photo": "Add photo",
-      "remove_photo": "Remove photo {{ n }}",
-      "photos_hint": "JPG, PNG, WebP or GIF, up to {{ size }} each. The small squares are cut from the middle; the big view shows the whole photo.",
-      "reset": "Reset"
-    },
     "appearance": {
       "theme": "Theme",
       "system": "Same as device theme",
@@ -1892,7 +1863,8 @@
     "tab": {
       "look": "Look & blocks",
       "about": "About you",
-      "games": "Games"
+      "games": "Games",
+      "space": "In a space"
     },
     "unsaved": "Unsaved changes",
     "reset": "Reset",
@@ -1998,6 +1970,31 @@
       "lfg": "Looking for group",
       "plays": "Plays {{ game }}",
       "others": "Others"
+    },
+    "me": {
+      "change_avatar": "Change avatar",
+      "nextcloud_pic": "Your Nextcloud picture is used again at your next sign-in.",
+      "display_name": "Display name",
+      "nextcloud_name": "Comes from Nextcloud and is refreshed each time you sign in.",
+      "custom_status": "Custom status",
+      "status_example": "In a meeting until 3",
+      "photos": "Photos",
+      "photos_count": "{{ n }} of {{ max }}",
+      "add_photo": "Add photo",
+      "remove_photo": "Remove photo {{ n }}",
+      "photos_hint": "JPG, PNG, WebP or GIF, up to {{ size }} each. The small squares are cut from the middle; the big view shows the whole photo.",
+      "picture": "Picture"
+    },
+    "space": {
+      "note": "Only people in this space see these. Leave a field empty to use your main profile.",
+      "use_main_avatar": "Use main avatar",
+      "nickname": "Nickname",
+      "about": "About me",
+      "status": "Status in this space",
+      "no_status": "No status",
+      "space": "Space",
+      "locked": "Save or reset before you switch to another space.",
+      "picture": "Picture in this space"
     }
   },
   "badges": {

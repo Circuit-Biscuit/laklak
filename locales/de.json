@@ -41,20 +41,6 @@
       "off": "Nach Updates nicht anzeigen",
       "got_it": "Verstanden"
     },
-    "sp": {
-      "title": "Dein Profil in {{ space }}",
-      "note": "Das sehen nur Leute in diesem Space. Lass ein Feld leer, um dein Hauptprofil zu nutzen.",
-      "change_avatar": "Avatar ändern",
-      "use_main_avatar": "Haupt-Avatar nutzen",
-      "nickname": "Spitzname",
-      "about": "Über mich",
-      "status": "Status in diesem Space",
-      "no_status": "Kein Status",
-      "reset": "Auf Hauptprofil zurücksetzen",
-      "preview": "Vorschau",
-      "in_space": "{{ username }} · in {{ space }}",
-      "saved": "Space-Profil gespeichert."
-    },
     "rp": {
       "title": "Passwort von {{ name }} zurücksetzen",
       "intro": "Für den Fall, dass das Passwort verloren ist. Du bekommst ein neues, temporäres Passwort zum Weitergeben, und die Person ist überall abgemeldet, bis sie sich damit anmeldet.",
@@ -1167,21 +1153,6 @@
       "allow_space": "Nachrichten von Mitgliedern dieses Spaces erlauben",
       "allow_space_hint": "Aus: Leute hier können dir keine DMs schicken oder dich anrufen – außer ihr teilt einen anderen Space."
     },
-    "profile": {
-      "change_avatar": "Avatar ändern",
-      "nextcloud_pic": "Dein Nextcloud-Bild wird bei der nächsten Anmeldung wieder verwendet.",
-      "display_name": "Anzeigename",
-      "nextcloud_name": "Kommt von Nextcloud und wird bei jeder Anmeldung aktualisiert.",
-      "custom_status": "Eigener Status",
-      "status_example": "Bis 15 Uhr im Meeting",
-      "about": "Über mich",
-      "photos": "Fotos",
-      "photos_count": "{{ n }} von {{ max }}",
-      "add_photo": "Foto hinzufügen",
-      "remove_photo": "Foto {{ n }} entfernen",
-      "photos_hint": "JPG, PNG, WebP oder GIF, je bis zu {{ size }}. Die kleinen Quadrate sind aus der Mitte geschnitten; die große Ansicht zeigt das ganze Foto.",
-      "reset": "Zurücksetzen"
-    },
     "appearance": {
       "theme": "Design",
       "system": "Wie das Gerätedesign",
@@ -1892,7 +1863,8 @@
     "tab": {
       "look": "Aussehen & Blöcke",
       "about": "Über dich",
-      "games": "Spiele"
+      "games": "Spiele",
+      "space": "In einem Space"
     },
     "unsaved": "Ungespeicherte Änderungen",
     "reset": "Zurücksetzen",
@@ -1998,6 +1970,31 @@
       "lfg": "Sucht Gruppe",
       "plays": "Spielt {{ game }}",
       "others": "Andere"
+    },
+    "me": {
+      "change_avatar": "Avatar ändern",
+      "nextcloud_pic": "Dein Nextcloud-Bild wird bei der nächsten Anmeldung wieder verwendet.",
+      "display_name": "Anzeigename",
+      "nextcloud_name": "Kommt von Nextcloud und wird bei jeder Anmeldung aktualisiert.",
+      "custom_status": "Eigener Status",
+      "status_example": "Bis 15 Uhr im Meeting",
+      "photos": "Fotos",
+      "photos_count": "{{ n }} von {{ max }}",
+      "add_photo": "Foto hinzufügen",
+      "remove_photo": "Foto {{ n }} entfernen",
+      "photos_hint": "JPG, PNG, WebP oder GIF, je bis zu {{ size }}. Die kleinen Quadrate sind aus der Mitte geschnitten; die große Ansicht zeigt das ganze Foto.",
+      "picture": "Bild"
+    },
+    "space": {
+      "note": "Das sehen nur Leute in diesem Space. Lass ein Feld leer, um dein Hauptprofil zu nutzen.",
+      "use_main_avatar": "Haupt-Avatar nutzen",
+      "nickname": "Spitzname",
+      "about": "Über mich",
+      "status": "Status in diesem Space",
+      "no_status": "Kein Status",
+      "space": "Space",
+      "locked": "Speichere oder setze zurück, bevor du zu einem anderen Space wechselst.",
+      "picture": "Bild in diesem Space"
     }
   },
   "badges": {

@@ -1,4 +1,4 @@
-//! Profile photos (#31): the editor in Settings › Profile, the row in the profile card and the viewer.
+//! Profile photos (#31): the editor in Edit profile › About you, the row in the profile card and the viewer.
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
@@ -54,9 +54,9 @@ pub fn step(i: usize, len: usize, forward: bool) -> usize {
     }
 }
 
-/// What Settings › Profile's Save sends as `UpdateMe::photos`: nothing unless the server has photos, your list
-/// loaded (`loaded`; else `[]` would remove them all) and you changed it from `saved` (else an old list in a
-/// Settings left open would overwrite photos changed since, or bring back one an admin removed).
+/// What Edit profile's Save sends as `UpdateMe::photos`: nothing unless the server has photos, your list
+/// loaded (`loaded`; else `[]` would remove them all) and you changed it from `saved` (else an old list in an
+/// editor left open would overwrite photos changed since, or bring back one an admin removed).
 pub fn save_ids(on: bool, loaded: Option<&[Photo]>, saved: &[Photo]) -> Option<Vec<Id>> {
     loaded.filter(|p| on && *p != saved).map(|p| p.iter().map(|p| p.id).collect())
 }
@@ -66,7 +66,7 @@ pub async fn load(user: Id) -> Vec<Photo> {
     api::get(&format!("/api/users/{user}/photos")).await.unwrap_or_default()
 }
 
-/// Settings › Profile: your photos as numbered slots, drag to reorder, × to remove, and "Add photo".
+/// Edit profile › About you: your photos as numbered slots, drag to reorder, × to remove, and "Add photo".
 #[component]
 pub fn PhotoSlots(photos: RwSignal<Vec<Photo>>, uploading: RwSignal<u32>) -> impl IntoView {
     let max_upload = store().info.with_untracked(|i| i.as_ref().map_or(MAX_PHOTO_BYTES, |i| i.max_upload_bytes));
@@ -94,8 +94,8 @@ pub fn PhotoSlots(photos: RwSignal<Vec<Photo>>, uploading: RwSignal<u32>) -> imp
     };
     view! {
         <div class="profile-label photos-head">
-            {move || text("settings.profile.photos", &[])}
-            <span class="muted">{move || text("settings.profile.photos_count", &[("n", &photos.with(|p| p.len()).to_string()), ("max", &MAX_PHOTOS.to_string())])}</span>
+            {move || text("profile.me.photos", &[])}
+            <span class="muted">{move || text("profile.me.photos_count", &[("n", &photos.with(|p| p.len()).to_string()), ("max", &MAX_PHOTOS.to_string())])}</span>
         </div>
         <div class="photo-slots">
             {move || photos.get().into_iter().enumerate().map(|(i, p)| {
@@ -116,7 +116,7 @@ pub fn PhotoSlots(photos: RwSignal<Vec<Photo>>, uploading: RwSignal<u32>) -> imp
                             dragging.set(None);
                         }>
                         <StillImage src=api::url(&p.url) class="photo-slot-img" on_open=Callback::new(|_| ())/>
-                        <button type="button" class="photo-x" aria-label=move || text("settings.profile.remove_photo", &[("n", &label)])
+                        <button type="button" class="photo-x" aria-label=move || text("profile.me.remove_photo", &[("n", &label)])
                             on:click=move |_| photos.update(|v| { v.remove(i); })><Icon name="x" size=14/></button>
                         <span class="photo-n">{n}</span>
                     </div>
@@ -125,12 +125,12 @@ pub fn PhotoSlots(photos: RwSignal<Vec<Photo>>, uploading: RwSignal<u32>) -> imp
             <Show when=move || { photos.with(|p| p.len()) + (uploading.get() as usize) < MAX_PHOTOS }>
                 <label class="photo-slot photo-add">
                     <Icon name="image" size=22/>
-                    {move || text("settings.profile.add_photo", &[])}
+                    {move || text("profile.me.add_photo", &[])}
                     <input type="file" class="hidden" accept="image/jpeg,image/png,image/webp,image/gif" multiple=true on:change=add/>
                 </label>
             </Show>
         </div>
-        <div class="muted small">{move || text("settings.profile.photos_hint", &[("size", &util::file_size(photo_limit(max_upload)))])}</div>
+        <div class="muted small">{move || text("profile.me.photos_hint", &[("size", &util::file_size(photo_limit(max_upload)))])}</div>
     }
 }
 

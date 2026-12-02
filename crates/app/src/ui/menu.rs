@@ -362,7 +362,7 @@ pub fn space_menu(id: Id) -> Vec<Option<MenuItem>> {
     let mut v = vec![
         Some(MenuItem::new(tx("menu.mark_read"), move || crate::store::mark_space_read(id))),
         (p & perm::CREATE_INVITES != 0).then(|| MenuItem::new(tx("menu.invite"), move || s.modal.set(Some(Modal::Invite(id, None))))),
-        Some(MenuItem::new(tx("menu.space_profile"), move || s.modal.set(Some(Modal::SpaceProfile(id))))),
+        Some(MenuItem::new(tx("menu.space_profile"), move || super::profile::edit("space", Some(id)))),
         Some(MenuItem::new(tx("menu.space_privacy"), move || s.modal.set(Some(Modal::SpacePrivacy(id))))),
         Some(MenuItem::new(tx(if muted { "menu.unmute_space" } else { "menu.mute_space" }), move || {
             s.update_settings(|st| if muted { st.muted.retain(|&x| x != id) } else { st.muted.push(id) })

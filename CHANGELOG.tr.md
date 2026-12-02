@@ -5,6 +5,20 @@
      uygulama başlığı "Laklak'ı kuranlar" ile başlayan bölümleri gizler. Sürüm başlıkları ve bölüm sırası
      CHANGELOG.md ile aynı kalır. Yayın yaparken `## Unreleased` başlığını üç dosyada da değiştir. -->
 
+## Unreleased
+
+### Değişenler
+
+- **Profilinin tamamı tek yerden düzenleniyor.** Profil sayfandaki Profili düzenle artık resmini, görünen adını,
+  durumunu ve fotoğraflarını da içeriyor (Hakkında sekmesinde); yeni Bir alanda sekmesinde de bir alandaki takma
+  adını, resmini, durumunu ve Hakkımda yazını düzenlersin. Ayarlar › Profil kartını Profili düzenle ve Profili aç
+  düğmeleriyle gösterir; bir alanın menüsündeki Alan profilini düzenle, Bir alanda sekmesini açar. Her Profili
+  düzenle düğmesi aynı düzenleyiciyi açar.
+- **Profil kartları görünümünü gösteriyor.** Bir isme tıklayınca açılan kart, düz bir renk yerine profil arka planını
+  başlık olarak ve avatar çerçeveni kullanır.
+- **Kartlarda ve profillerde takma adlar.** Birinin takma adı olan bir alanda, kartı ve profil sayfası önce onu,
+  kullanıcı adının yanında da asıl adını gösterir.
+
 ## [0.16.0] — 2026-12-01
 
 ### Yeni

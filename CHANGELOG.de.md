@@ -6,6 +6,20 @@
      und Abschnittsreihenfolge bleiben wie in CHANGELOG.md. Beim Release `## Unreleased` in allen drei Dateien
      umbenennen. -->
 
+## Unreleased
+
+### Geändert
+
+- **Dein ganzes Profil wird an einer Stelle bearbeitet.** Profil bearbeiten auf deiner Profilseite enthält jetzt auch
+  dein Bild, deinen Anzeigenamen, Status und deine Fotos (unter Über dich), und ein neuer Tab In einem Space für
+  Spitzname, Bild, Status und Über mich in einem Space. Einstellungen › Profil zeigt deine Karte mit Profil
+  bearbeiten und Profil öffnen, und Space-Profil bearbeiten im Menü eines Space öffnet den Tab In einem Space. Jeder
+  Knopf Profil bearbeiten öffnet denselben Editor.
+- **Profilkarten zeigen deinen Look.** Die Karte, die ein Klick auf einen Namen öffnet, nutzt deinen
+  Profilhintergrund als Banner und deinen Avatar-Rahmen statt einer einfarbigen Fläche.
+- **Spitznamen auf Karten und Profilen.** In einem Space, in dem jemand einen Spitznamen hat, zeigen Karte und
+  Profilseite zuerst diesen, mit dem eigenen Namen neben dem Benutzernamen.
+
 ## [0.16.0] — 2026-12-01
 
 ### Neu

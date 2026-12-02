@@ -2,7 +2,7 @@
 //! the game picker, the admin "Give a badge" sheet, and "Who plays…?" on the member list.
 
 use laklak_proto::profile::*;
-use laklak_proto::{Id, MAX_ABOUT_LEN, MAX_PHOTO_BYTES, UpdateMe, perm};
+use laklak_proto::{Id, MAX_ABOUT_LEN, MAX_PHOTO_BYTES, UpdateMe, UpdateMember, perm};
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 use wasm_bindgen::JsCast;
@@ -28,7 +28,19 @@ pub fn open(user: Id) {
         crate::store::push_layer();
         s.pane.set(Pane::Chat);
     }
-    s.profile.set(Some(user));
+    // Setting it again would rebuild an open page (and an open Edit profile with what you typed).
+    if s.profile.get_untracked() != Some(user) {
+        s.profile.set(Some(user));
+    }
+}
+
+/// Open your own profile in Edit profile, on `tab` ("look", "about", "games", or "space" for `space`).
+pub fn edit(tab: &'static str, space: Option<Id>) {
+    let s = store();
+    s.modal.set(None);
+    // The page first, then the request: a page built by `open` must still find it.
+    open(s.me_id());
+    s.profile_edit.set(Some((tab, space)));
 }
 
 fn close() {
@@ -38,6 +50,48 @@ fn close() {
 
 async fn load(user: Id) -> Result<Profile, api::Error> {
     api::get(&format!("/api/users/{user}/profile")).await
+}
+
+/// `user`'s profile into `data`, for a card; left empty on an error (an older server has none).
+pub fn fetch(user: Id, data: RwSignal<Option<Profile>>) {
+    spawn_local(async move {
+        if let Ok(p) = load(user).await {
+            data.try_set(Some(p));
+        }
+    });
+}
+
+/// The CSS class and inline style that draw a profile's background.
+fn look_bg(p: &Profile) -> (String, String) {
+    match &p.look.background {
+        Background::Gradient(id) => (format!("pf-bg-{id}"), String::new()),
+        Background::Image(id) => (format!("pf-img-{id}"), String::new()),
+        Background::Upload(_) => (
+            "pf-upload".to_string(),
+            p.background_url.as_ref().map(|u| format!("background-image:url(\"{}\")", api::url(u))).unwrap_or_default(),
+        ),
+    }
+}
+
+fn accent_style(p: &Profile) -> String {
+    if p.look.accent.is_empty() { String::new() } else { format!("--pf-accent:{}", p.look.accent) }
+}
+
+/// The top of a profile card: their background as the banner and their picture in their frame.
+#[component]
+pub fn CardHead(user: Id, space: Option<Id>, data: RwSignal<Option<Profile>>) -> impl IntoView {
+    let look = move || data.with(|d| d.as_ref().map(|p| (look_bg(p), accent_style(p), p.look.frame.clone())));
+    view! {
+        <div class="profile-head" style=move || look().map(|l| l.1).unwrap_or_default()>
+            <div class=move || format!("profile-banner {}", look().map(|l| l.0.0).unwrap_or_default())
+                style=move || look().map(|l| l.0.1).unwrap_or_default()></div>
+            <div class="profile-avatar">
+                <span class=move || format!("pf-frame frame-{}", look().map_or("none".into(), |l| l.2))>
+                    <span class="pf-frame-in"><Avatar user=user size=80 status=true space=space/></span>
+                </span>
+            </div>
+        </div>
+    }
 }
 
 /// What Save sends for `p`.
@@ -317,14 +371,32 @@ pub fn ProfilePage(user: Id) -> impl IntoView {
     });
     // Only whether it's there: a save mustn't rebuild the editor (and lose its tab).
     let loaded = Memo::new(move |_| data.with(Option::is_some));
+    // Which tab (and space) Edit profile opens on; "Edit profile" elsewhere in the app asks through the store.
+    let start = RwSignal::new(("look", None::<Id>));
+    if user == s.me_id() {
+        Effect::new(move |_| {
+            if let Some(req) = s.profile_edit.get() {
+                s.profile_edit.set(None);
+                start.set(req);
+                // Already editing: only the tab changes (a rebuild would drop what you typed).
+                if mode.get_untracked() != Mode::Edit {
+                    mode.set(Mode::Edit);
+                }
+            }
+        });
+    }
     let on_badges = Callback::new(move |_| mode.set(Mode::Badges));
-    let on_edit = Callback::new(move |_| mode.set(Mode::Edit));
+    let on_edit = Callback::new(move |_| {
+        start.set(("look", None));
+        mode.set(Mode::Edit);
+    });
     view! {
         <div class="pf-host scroll" class:editing=move || mode.get() == Mode::Edit>
             {move || match (loaded.get(), mode.get()) {
                 (false, _) => view! { <div class="pf-loading muted">{tx("profile.loading")}</div> }.into_any(),
                 (true, Mode::View) => (move || {
-                    let ctx = Ctx { preview: false, narrow: s.mobile.get(), on_badges, on_edit };
+                    let space = s.nav.get_untracked().space;
+                    let ctx = Ctx { preview: false, narrow: s.mobile.get(), space, on_badges, on_edit };
                     data.get().map(|p| profile_view(p, user, ctx))
                 }).into_any(),
                 (true, Mode::Badges) => (move || data.get().map(|p| view! {
@@ -332,7 +404,7 @@ pub fn ProfilePage(user: Id) -> impl IntoView {
                         on_saved=Callback::new(move |p: Profile| data.set(Some(p)))/>
                 })).into_any(),
                 (true, Mode::Edit) => view! {
-                    <ProfileEditor user saved=data.get_untracked().unwrap_or_default() on_close=Callback::new(move |_| mode.set(Mode::View))
+                    <ProfileEditor user start saved=data.get_untracked().unwrap_or_default() on_close=Callback::new(move |_| mode.set(Mode::View))
                         on_saved=Callback::new(move |p: Profile| data.set(Some(p)))/>
                 }.into_any(),
             }}
@@ -346,6 +418,8 @@ struct Ctx {
     preview: bool,
     /// One column (phones, and the phone preview).
     narrow: bool,
+    /// The space it's seen in: nickname, picture, status and About from there.
+    space: Option<Id>,
     on_badges: Callback<()>,
     on_edit: Callback<()>,
 }
@@ -374,31 +448,40 @@ fn profile_view(p: Profile, user: Id, ctx: Ctx) -> AnyView {
     profile_view_with(p, user, ctx, None)
 }
 
+/// What Edit profile's preview shows in place of what's saved: the name shown (a nickname or your name), your
+/// name, status and About.
+#[derive(Clone)]
+struct Draft {
+    name: String,
+    main: String,
+    status: Option<String>,
+    about: String,
+}
+
 /// The whole page for `p`: header, then the blocks in the owner's order.
-fn profile_view_with(p: Profile, user: Id, ctx: Ctx, about_draft: Option<String>) -> AnyView {
+fn profile_view_with(p: Profile, user: Id, ctx: Ctx, draft: Option<Draft>) -> AnyView {
     let s = store();
     let own = user == s.me_id();
-    let space = s.nav.get_untracked().space;
+    let space = ctx.space;
     let u = s.user(user);
-    let name = u.as_ref().map(|u| u.display_name.clone()).unwrap_or_default();
     let username = u.as_ref().map(|u| u.username.clone()).unwrap_or_default();
-    let about = about_draft.unwrap_or_else(|| {
-        space
+    let draft = draft.unwrap_or_else(|| Draft {
+        name: s.name(user, space),
+        main: u.as_ref().map(|u| u.display_name.clone()).unwrap_or_default(),
+        status: s.status_text(user, space),
+        about: space
             .and_then(|sp| s.member(sp, user))
             .and_then(|m| m.about)
             .filter(|a| !a.is_empty())
             .or_else(|| u.as_ref().map(|u| u.about.clone()))
-            .unwrap_or_default()
+            .unwrap_or_default(),
     });
-    let (bg_class, bg_style) = match &p.look.background {
-        Background::Gradient(id) => (format!("pf-hero pf-bg-{id}"), String::new()),
-        Background::Image(id) => (format!("pf-hero pf-img-{id}"), String::new()),
-        Background::Upload(_) => (
-            "pf-hero pf-upload".to_string(),
-            p.background_url.as_ref().map(|u| format!("background-image:url(\"{}\")", api::url(u))).unwrap_or_default(),
-        ),
-    };
-    let accent = if p.look.accent.is_empty() { String::new() } else { format!("--pf-accent:{}", p.look.accent) };
+    let Draft { name, main, status, about } = draft;
+    // With a nickname here, your own name goes next to the username.
+    let handle = if main == name { format!("@{username}") } else { format!("{main} · @{username}") };
+    let (bg_class, bg_style) = look_bg(&p);
+    let bg_class = format!("pf-hero {bg_class}");
+    let accent = accent_style(&p);
     let f = &p.facts;
     let mut facts: Vec<(&'static str, String)> = vec![];
     if !f.languages.is_empty() {
@@ -428,7 +511,6 @@ fn profile_view_with(p: Profile, user: Id, ctx: Ctx, about_draft: Option<String>
             }))],
         );
     };
-    let status = s.status_text(user, space);
     let frame = p.look.frame.clone();
 
     let hero = view! {
@@ -458,7 +540,7 @@ fn profile_view_with(p: Profile, user: Id, ctx: Ctx, about_draft: Option<String>
             <div class="pf-who">
                 <span class=format!("pf-frame frame-{frame}")><span class="pf-frame-in"><Avatar user=user size=if ctx.narrow { 84 } else { 112 } space=space/></span></span>
                 <div class="pf-id">
-                    <div class="pf-name-row"><span class="pf-name">{name.clone()}</span><span class="muted">"@"{username}</span></div>
+                    <div class="pf-name-row"><span class="pf-name">{name.clone()}</span><span class="muted">{handle}</span></div>
                     {status.map(|st| view! { <div class="pf-status">{st}</div> })}
                     <div class="pf-facts">
                         {facts.into_iter().map(|(icon, t)| view! { <span class="chipf"><Icon name=icon size=14/>{t}</span> }).collect_view()}
@@ -499,7 +581,7 @@ fn block_head(icon: &'static str, title: String) -> impl IntoView {
 /// One showcase block, or nothing when there's nothing to show.
 fn block(id: &str, p: &Profile, user: Id, own: bool, about: &str, name: &str, ctx: Ctx) -> Option<AnyView> {
     let s = store();
-    let space = s.nav.get_untracked().space;
+    let space = ctx.space;
     Some(match id {
         "about" => {
             let since = s
@@ -821,37 +903,170 @@ fn BadgeOverview(user: Id, profile: Profile, on_back: Callback<()>, on_saved: Ca
 
 // ---------------------------------------------------------------- Edit profile
 
+/// Your main name, status and About (`PATCH /api/me`).
+#[derive(Clone, Default, PartialEq)]
+struct Mine {
+    name: String,
+    status: String,
+    about: String,
+}
+
+fn mine() -> Mine {
+    store().me.with_untracked(|m| {
+        m.as_ref()
+            .map(|u| Mine {
+                name: u.display_name.clone(),
+                status: u.custom_status.clone().unwrap_or_default(),
+                about: u.about.clone(),
+            })
+            .unwrap_or_default()
+    })
+}
+
+/// Your nickname, status and About in one space; empty uses your main one.
+#[derive(Clone, Default, PartialEq)]
+struct Here {
+    nick: String,
+    status: String,
+    about: String,
+}
+
+fn here(space: Option<Id>) -> Here {
+    let s = store();
+    space
+        .and_then(|sp| s.member(sp, s.me_id()))
+        .map(|m| Here {
+            nick: m.nickname.unwrap_or_default(),
+            status: m.custom_status.unwrap_or_default(),
+            about: m.about.unwrap_or_default(),
+        })
+        .unwrap_or_default()
+}
+
+/// `v`, or `main` when `v` is blank.
+fn or_main(v: &str, main: &str) -> String {
+    if v.trim().is_empty() { main.to_string() } else { v.to_string() }
+}
+
+/// Save your main picture now (it isn't part of Save): an upload's id, or 0 to remove it.
+fn set_my_picture(id: Id) {
+    spawn_local(async move {
+        let body = UpdateMe { avatar: Some(id), ..Default::default() };
+        match api::call::<_, laklak_proto::User>("PATCH", "/api/me", &body).await {
+            Ok(u) => {
+                store().me.set(Some(u.clone()));
+                store().users.update(|m| {
+                    m.insert(u.id, u);
+                });
+            }
+            Err(e) => store().error(e),
+        }
+    });
+}
+
+/// Save your picture in `space` now: an upload's id, or 0 to use your main one.
+fn set_space_picture(space: Id, id: Id) {
+    let me = store().me_id();
+    spawn_local(async move {
+        let body = UpdateMember { avatar: Some(id), ..Default::default() };
+        if let Err(e) = api::call::<_, ()>("PATCH", &format!("/api/spaces/{space}/members/{me}"), &body).await {
+            store().error(e);
+        }
+    });
+}
+
 #[component]
-fn ProfileEditor(user: Id, saved: Profile, on_close: Callback<()>, on_saved: Callback<Profile>) -> impl IntoView {
+fn ProfileEditor(
+    user: Id,
+    start: RwSignal<(&'static str, Option<Id>)>,
+    saved: Profile,
+    on_close: Callback<()>,
+    on_saved: Callback<Profile>,
+) -> impl IntoView {
     let s = store();
     let base = RwSignal::new(saved.clone());
+    let photos = RwSignal::new(saved.photos.clone());
     let draft = RwSignal::new(saved);
-    let my_about = move || s.me.with(|m| m.as_ref().map(|u| u.about.clone()).unwrap_or_default());
-    let about = RwSignal::new(my_about());
-    let base_about = RwSignal::new(about.get_untracked());
-    let tab = RwSignal::new("look");
+    let uploading = RwSignal::new(0u32);
+    // The photo slots keep their own list; the preview and Save read it from the draft.
+    Effect::new(move |_| {
+        let v = photos.get();
+        draft.update(|d| d.photos = v);
+    });
+    let base_mine = RwSignal::new(mine());
+    let me_draft = RwSignal::new(base_mine.get_untracked());
+    let spaces = s.spaces.with_untracked(|v| v.iter().map(|x| (x.id, x.name.clone())).collect::<Vec<_>>());
+    let nav_space = s.nav.get_untracked().space;
+    let (tab0, space0) = start.get_untracked();
+    let sp = RwSignal::new(space0.or(nav_space).or(spaces.first().map(|x| x.0)));
+    let base_here = RwSignal::new(here(sp.get_untracked()));
+    let here_draft = RwSignal::new(base_here.get_untracked());
+    let here_dirty = Memo::new(move |_| here_draft.with(|h| base_here.with(|b| h != b)));
+    // Another space shows its own values; the picker waits while this one has unsaved changes.
+    let pick_space = move |id: Option<Id>| {
+        sp.set(id);
+        base_here.set(here(id));
+        here_draft.set(here(id));
+    };
+    let has_spaces = !spaces.is_empty();
+    let tab_for = move |t: &'static str| if t == "space" && !has_spaces { "about" } else { t };
+    let tab = RwSignal::new(tab_for(tab0));
+    // "Edit profile" elsewhere while this is open: go to the tab it asked for.
+    Effect::new(move |prev: Option<()>| {
+        let (t, req) = start.get();
+        if prev.is_some() {
+            tab.set(tab_for(t));
+            if let Some(id) = req.filter(|_| !here_dirty.get_untracked()) {
+                pick_space(Some(id));
+            }
+        }
+    });
     let phone = RwSignal::new(false);
     let saving = RwSignal::new(false);
     let picking = RwSignal::new(false);
-    let dirty = move || draft.with(|d| base.with(|b| d != b)) || about.get() != base_about.get();
+    let dirty = move || {
+        draft.with(|d| base.with(|b| d != b)) || me_draft.with(|m| base_mine.with(|b| m != b)) || here_dirty.get()
+    };
     let reset = move |_| {
         draft.set(base.get_untracked());
-        about.set(base_about.get_untracked());
+        photos.set(base.with_untracked(|b| b.photos.clone()));
+        me_draft.set(base_mine.get_untracked());
+        here_draft.set(base_here.get_untracked());
     };
     let save_all = move |_| {
         saving.set(true);
         let p = draft.get_untracked();
-        let a = about.get_untracked();
-        let about_changed = a != base_about.get_untracked();
+        let m = me_draft.get_untracked();
+        let mine_changed = m != base_mine.get_untracked();
+        let photo_ids =
+            base.with_untracked(|b| super::photos::save_ids(super::photos::photos_on(), Some(&p.photos), &b.photos));
+        let h = here_draft.get_untracked();
+        let space = sp.get_untracked().filter(|_| here_dirty.get_untracked());
+        let me = s.me_id();
         spawn_local(async move {
             let res = async {
-                if about_changed {
-                    api::call::<_, laklak_proto::User>(
-                        "PATCH",
-                        "/api/me",
-                        &UpdateMe { about: Some(a.clone()), ..Default::default() },
-                    )
-                    .await?;
+                if mine_changed || photo_ids.is_some() {
+                    let body = UpdateMe {
+                        display_name: mine_changed.then(|| m.name.clone()),
+                        custom_status: mine_changed.then(|| m.status.clone()),
+                        about: mine_changed.then(|| m.about.clone()),
+                        photos: photo_ids,
+                        ..Default::default()
+                    };
+                    let u = api::call::<_, laklak_proto::User>("PATCH", "/api/me", &body).await?;
+                    store().me.set(Some(u.clone()));
+                    store().users.update(|x| {
+                        x.insert(u.id, u);
+                    });
+                }
+                if let Some(space) = space {
+                    let body = UpdateMember {
+                        nickname: Some(h.nick.clone()),
+                        custom_status: Some(h.status.clone()),
+                        about: Some(h.about.clone()),
+                        ..Default::default()
+                    };
+                    api::call::<_, ()>("PATCH", &format!("/api/spaces/{space}/members/{me}"), &body).await?;
                 }
                 save(&p).await
             }
@@ -863,8 +1078,10 @@ fn ProfileEditor(user: Id, saved: Profile, on_close: Callback<()>, on_saved: Cal
             match res {
                 Ok(p) => {
                     base.set(p.clone());
+                    photos.set(p.photos.clone());
                     draft.set(p.clone());
-                    base_about.set(a);
+                    base_mine.set(m);
+                    base_here.set(h);
                     on_saved.run(p);
                     refresh_space_games_here();
                     store().toast(tx("settings.common.saved"), false);
@@ -878,7 +1095,23 @@ fn ProfileEditor(user: Id, saved: Profile, on_close: Callback<()>, on_saved: Cal
             <button class:on=move || tab.get() == id on:click=move |_| tab.set(id)>{tx(label)}</button>
         }
     };
+    // The preview is seen from the space being edited, or from where you are.
+    let preview_space = move || if tab.get() == "space" { sp.get() } else { nav_space };
+    let shown = move || {
+        let m = me_draft.get();
+        let ps = preview_space();
+        let h = if ps == sp.get() { here_draft.get() } else { here(ps) };
+        Draft {
+            name: or_main(&h.nick, &m.name),
+            status: Some(or_main(&h.status, &m.status)).filter(|t| !t.trim().is_empty()),
+            about: or_main(&h.about, &m.about),
+            main: m.name,
+        }
+    };
     let noop = Callback::new(|_| ());
+    let bad_name = move || me_draft.with(|m| m.name.trim().is_empty());
+    let on_pick = Callback::new(move |id: Option<Id>| pick_space(id));
+    let spaces = StoredValue::new(spaces);
     view! {
         <div class="pe">
             <div class="pe-panel">
@@ -891,19 +1124,24 @@ fn ProfileEditor(user: Id, saved: Profile, on_close: Callback<()>, on_saved: Cal
                         {tab_btn("look", "profile.tab.look")}
                         {tab_btn("about", "profile.tab.about")}
                         {tab_btn("games", "profile.tab.games")}
+                        {has_spaces.then(|| tab_btn("space", "profile.tab.space"))}
                     </div>
                 </div>
                 <div class="pe-body scroll">
                     {move || match tab.get() {
-                        "about" => view! { <AboutTab draft about/> }.into_any(),
+                        "about" => view! { <AboutTab draft me_draft photos uploading user/> }.into_any(),
                         "games" => view! { <GamesTab draft picking/> }.into_any(),
+                        "space" => view! {
+                            <SpaceTab spaces=spaces.get_value() sp here_draft here_dirty me_draft user on_pick/>
+                        }.into_any(),
                         _ => view! { <LookTab draft user/> }.into_any(),
                     }}
                 </div>
                 <div class="pe-foot">
                     <span class="small muted grow">{move || if dirty() { tx("profile.unsaved") } else { String::new() }}</span>
                     <button class="gb flat" disabled=move || !dirty() on:click=reset>{tx("profile.reset")}</button>
-                    <button class="gb pri" disabled=move || !dirty() || saving.get() on:click=save_all>{tx("profile.save")}</button>
+                    <button class="gb pri" disabled=move || !dirty() || saving.get() || uploading.get() != 0 || bad_name()
+                        on:click=save_all>{tx("profile.save")}</button>
                 </div>
             </div>
             <div class="pe-preview">
@@ -916,8 +1154,9 @@ fn ProfileEditor(user: Id, saved: Profile, on_close: Callback<()>, on_saved: Cal
                 </div>
                 <div class="pe-frame" class:phone=move || phone.get()>
                     {move || {
-                        let ctx = Ctx { preview: true, narrow: phone.get(), on_badges: noop, on_edit: noop };
-                        profile_view_with(draft.get(), user, ctx, Some(about.get()))
+                        let space = preview_space();
+                        let ctx = Ctx { preview: true, narrow: phone.get(), space, on_badges: noop, on_edit: noop };
+                        profile_view_with(draft.get(), user, ctx, Some(shown()))
                     }}
                 </div>
             </div>
@@ -1121,7 +1360,15 @@ fn Tags(
 }
 
 #[component]
-fn AboutTab(draft: RwSignal<Profile>, about: RwSignal<String>) -> impl IntoView {
+fn AboutTab(
+    draft: RwSignal<Profile>,
+    me_draft: RwSignal<Mine>,
+    photos: RwSignal<Vec<laklak_proto::Photo>>,
+    uploading: RwSignal<u32>,
+    user: Id,
+) -> impl IntoView {
+    let s = store();
+    let nc = s.nextcloud_session.get_untracked();
     let zones = StoredValue::new(time_zones());
     let field = move |label: &'static str, max: usize, get: fn(&Profile) -> String, set: fn(&mut Profile, String)| {
         view! {
@@ -1129,10 +1376,38 @@ fn AboutTab(draft: RwSignal<Profile>, about: RwSignal<String>) -> impl IntoView 
             <input class="pe-input" maxlength=max.to_string() prop:value=move || draft.with(get) on:input=move |e| { let v = event_target_value(&e); draft.update(|d| set(d, v)); }/>
         }
     };
+    let mine_field = move |max: u32, get: fn(&Mine) -> String, set: fn(&mut Mine, String), placeholder: String| {
+        view! {
+            <input class="pe-input" maxlength=max.to_string() placeholder=placeholder prop:value=move || me_draft.with(get)
+                on:input=move |e| { let v = event_target_value(&e); me_draft.update(|m| set(m, v)); }/>
+        }
+    };
     view! {
+        {sec("profile.me.picture")}
+        <div class="row gap8">
+            <Avatar user=user size=56/>
+            <label class="gb flat">
+                <Icon name="upload" size=15/>{tx("profile.me.change_avatar")}
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden
+                    on:change=move |e| pick_image(e, |id, _| set_my_picture(id))/>
+            </label>
+            <Show when=move || s.me.with(|m| m.as_ref().is_some_and(|u| u.avatar.is_some()))>
+                <button class="gb flat" on:click=move |_| set_my_picture(0)>{tx("settings.common.remove")}</button>
+            </Show>
+        </div>
+        {nc.then(|| view! { <div class="tiny muted">{tx("profile.me.nextcloud_pic")}</div> })}
+        {sec("profile.me.display_name")}
+        {mine_field(100, |m| m.name.clone(), |m, v| m.name = v, String::new())}
+        {nc.then(|| view! { <div class="tiny muted">{tx("profile.me.nextcloud_name")}</div> })}
+        {sec("profile.me.custom_status")}
+        {mine_field(128, |m| m.status.clone(), |m, v| m.status = v, tx("profile.me.status_example"))}
         {sec("profile.about.about")}
-        <textarea class="pe-input" rows="3" maxlength=MAX_ABOUT_LEN.to_string() prop:value=move || about.get() on:input=move |e| about.set(event_target_value(&e))></textarea>
+        <textarea class="pe-input" rows="3" maxlength=MAX_ABOUT_LEN.to_string() prop:value=move || me_draft.with(|m| m.about.clone())
+            on:input=move |e| { let v = event_target_value(&e); me_draft.update(|m| m.about = v); }></textarea>
         <div class="tiny muted">{tx("profile.about.about_hint")}</div>
+        <Show when=super::photos::photos_on>
+            <div class="pe-photos"><super::photos::PhotoSlots photos uploading/></div>
+        </Show>
         {sec("profile.about.languages")}
         <Tags get=Signal::derive(move || draft.with(|d| d.facts.languages.clone())) set=Callback::new(move |v| draft.update(|d| d.facts.languages = v))
             max=MAX_LANGUAGES placeholder="profile.about.add" accent_first=false/>
@@ -1157,6 +1432,59 @@ fn AboutTab(draft: RwSignal<Profile>, about: RwSignal<String>) -> impl IntoView 
         {sec("profile.about.text")}
         <textarea class="pe-input" rows="3" maxlength=MAX_TEXT_LEN.to_string() placeholder=tx("profile.about.text_placeholder")
             prop:value=move || draft.with(|d| d.text.clone()) on:input=move |e| { let v = event_target_value(&e); draft.update(|d| d.text = v); }></textarea>
+    }
+}
+
+/// Your nickname, picture, status and About in one space. Empty fields show your main ones, greyed.
+#[component]
+fn SpaceTab(
+    spaces: Vec<(Id, String)>,
+    sp: RwSignal<Option<Id>>,
+    here_draft: RwSignal<Here>,
+    here_dirty: Memo<bool>,
+    me_draft: RwSignal<Mine>,
+    user: Id,
+    on_pick: Callback<Option<Id>>,
+) -> impl IntoView {
+    let s = store();
+    let has_pic = move || sp.get().and_then(|x| s.member(x, user)).is_some_and(|m| m.avatar.is_some());
+    type Get<T> = fn(&T) -> String;
+    let input = move |label: &'static str, max: u32, get: Get<Here>, set: fn(&mut Here, String), main: Get<Mine>| {
+        view! {
+            {sec(label)}
+            <input class="pe-input" maxlength=max.to_string() placeholder=move || me_draft.with(main)
+                prop:value=move || here_draft.with(get) on:input=move |e| { let v = event_target_value(&e); here_draft.update(|h| set(h, v)); }/>
+        }
+    };
+    view! {
+        {sec("profile.space.space")}
+        <select class="pe-input" disabled=move || here_dirty.get() on:change=move |e| on_pick.run(event_target_value(&e).parse().ok())>
+            {spaces.into_iter().map(|(id, name)| view! {
+                <option value=id.to_string() selected=move || sp.get() == Some(id)>{name}</option>
+            }).collect_view()}
+        </select>
+        <div class="tiny muted">{move || tx(if here_dirty.get() { "profile.space.locked" } else { "profile.space.note" })}</div>
+        {input("profile.space.nickname", 32, |h| h.nick.clone(), |h, v| h.nick = v, |m| m.name.clone())}
+        {sec("profile.space.picture")}
+        <div class="row gap8">
+            {move || view! { <Avatar user=user size=56 space=sp.get()/> }}
+            <label class="gb flat">
+                <Icon name="upload" size=15/>{tx("profile.me.change_avatar")}
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden on:change=move |e| {
+                    if let Some(space) = sp.get_untracked() { pick_image(e, move |id, _| set_space_picture(space, id)) }
+                }/>
+            </label>
+            <Show when=has_pic>
+                <button class="gb flat" on:click=move |_| if let Some(space) = sp.get_untracked() { set_space_picture(space, 0) }>
+                    {tx("profile.space.use_main_avatar")}
+                </button>
+            </Show>
+        </div>
+        {input("profile.space.status", 128, |h| h.status.clone(), |h, v| h.status = v, |m| m.status.clone())}
+        {sec("profile.space.about")}
+        <textarea class="pe-input" rows="3" maxlength=MAX_ABOUT_LEN.to_string() placeholder=move || me_draft.with(|m| m.about.clone())
+            prop:value=move || here_draft.with(|h| h.about.clone())
+            on:input=move |e| { let v = event_target_value(&e); here_draft.update(|h| h.about = v); }></textarea>
     }
 }
 
@@ -1776,15 +2104,9 @@ pub fn rank_line(g: &Game) -> impl IntoView + use<> {
 
 /// The profile card's part: the filtered game first, then what you share.
 #[component]
-pub fn PopoutExtra(user: Id) -> impl IntoView {
+pub fn PopoutExtra(user: Id, data: RwSignal<Option<Profile>>) -> impl IntoView {
     let s = store();
     let space = s.nav.get_untracked().space;
-    let data = RwSignal::new(None::<Profile>);
-    spawn_local(async move {
-        if let Ok(p) = load(user).await {
-            data.try_set(Some(p));
-        }
-    });
     let game = filtered_game(space, user);
     view! {
         {game.map(|g| {
