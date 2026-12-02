@@ -286,6 +286,42 @@ Actions; the Android app is built on your own computer, because its signing key 
 The store listing (texts, icon, feature graphic, screenshots) lives in `fastlane/metadata/android/en-US/`. Change
 it there and upload it with `fastlane android listing`.
 
+### Pitfalls
+
+* **Only a version bump releases.** Every push to main runs the Release workflow, but it stops at once unless
+  `Cargo.toml` has a version without a tag yet. Pushing unreleased work to main is safe; it goes out with the next
+  bump. Put its changelog entries under `## Unreleased` (all three CHANGELOG files), which the release renames.
+* **`NO_COLOR=1` breaks trunk** (`error: invalid value '1' for '--no-color'`, then "trunk build failed"). Some
+  shells and agent tools set it. Use `NO_COLOR=true` or unset it.
+* **No `fastlane/.env` on this computer?** The script then finds no SDK and stops at `Test-Path` with "Cannot bind
+  argument … empty string". Set the variables in the shell instead; an APK without Google Play needs no Play
+  access:
+
+  ```powershell
+  $env:JAVA_HOME = (Get-ChildItem "C:\Program Files\Eclipse Adoptium" -Directory -Filter "jdk-17*")[0].FullName
+  $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+  $env:NDK_HOME = "$env:ANDROID_HOME\ndk\27.0.12077973"
+  $env:Path = "$env:JAVA_HOME\bin;$env:Path"
+  powershell -ExecutionPolicy Bypass -File scripts\android-release.ps1 -SkipGitHub -SkipPlay
+  ```
+
+* **The APK is built from the working tree**, not from the tag. Don't edit `crates/app` while it builds, and if
+  main has moved on since the release, `git stash` (or check out the tag) first, so the APK matches the release.
+* **Release already published before the APK was ready?** The script won't attach it then. Do it by hand, adding
+  its line to the checksums:
+
+  ```sh
+  gh release download vX.Y.Z -p SHA256SUMS.txt -D sums
+  (cd target/android && sha256sum Laklak_X.Y.Z.apk) >> sums/SHA256SUMS.txt
+  gh release upload vX.Y.Z target/android/Laklak_X.Y.Z.apk
+  gh release upload vX.Y.Z sums/SHA256SUMS.txt --clobber
+  ```
+
+  Then download both again and run `sha256sum -c` on the APK's line.
+* **Check the signature before uploading:** `apksigner verify --print-certs target\android\Laklak_X.Y.Z.apk`
+  (in the SDK's `build-tools\<version>\`). Its certificate SHA-256 must match the previous APK's; a different key
+  means installed apps can't update.
+
 ### Version codes and signing
 
 * Android's `versionCode` is `major × 1,000,000 + minor × 1,000 + patch` (Tauri's own rule), the same for the APK
