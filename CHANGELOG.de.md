@@ -6,6 +6,14 @@
      und Abschnittsreihenfolge bleiben wie in CHANGELOG.md. Beim Release `## Unreleased` in allen drei Dateien
      umbenennen. -->
 
+## Unreleased
+
+### Geändert
+
+- **Flüssigere Bildschirmübertragungen.** Streams, die du ansiehst, laufen jetzt 150 ms versetzt. Ein kurzes Stocken
+  beim Teilenden oder im Netz wird so geglättet, statt das Bild einfrieren zu lassen. Sprache und Kameras bleiben so
+  schnell wie bisher.
+
 ## [0.16.1] — 2026-12-02
 
 ### Geändert

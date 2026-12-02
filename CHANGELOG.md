@@ -4,6 +4,13 @@
      that phrase). Text for server operators goes under "### For people who run or build Laklak"; the app hides
      sections whose heading starts with "For people who". -->
 
+## Unreleased
+
+### Changed
+
+- **Smoother screen shares.** Streams you watch now play 150 ms behind, so a short stutter on the sharer's side or
+  the network is smoothed out instead of freezing the picture. Voice and cameras stay as quick as before.
+
 ## [0.16.1] — 2026-12-02
 
 ### Changed

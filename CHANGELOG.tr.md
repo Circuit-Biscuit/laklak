@@ -5,6 +5,13 @@
      uygulama başlığı "Laklak'ı kuranlar" ile başlayan bölümleri gizler. Sürüm başlıkları ve bölüm sırası
      CHANGELOG.md ile aynı kalır. Yayın yaparken `## Unreleased` başlığını üç dosyada da değiştir. -->
 
+## Unreleased
+
+### Değişenler
+
+- **Daha akıcı ekran paylaşımları.** İzlediğin yayınlar artık 150 ms geriden oynuyor; paylaşanın tarafındaki ya da
+  ağdaki kısa bir takılma görüntüyü dondurmak yerine yumuşatılıyor. Ses ve kameralar eskisi kadar hızlı kalıyor.
+
 ## [0.16.1] — 2026-12-02
 
 ### Değişenler

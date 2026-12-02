@@ -224,6 +224,12 @@ function onRemoteTrack(e) {
   const m = stream && stream.id.match(/^(\d+)[-:]?(mic|cam|screen_audio|screen)$/);
   const key = m ? m[1] + ":" + m[2] : stream ? stream.id : e.track.id;
   const track = e.track;
+  // Streams play 150 ms late, so a short capture or network hiccup is smoothed out instead of freezing the picture.
+  // Sound and picture get the same delay to stay in sync; voice and cameras stay as quick as they can be.
+  // The SFU may reuse a receiver for another kind, so it is set every time (null = the browser's own).
+  if (e.receiver && "jitterBufferTarget" in e.receiver) {
+    e.receiver.jitterBufferTarget = m && m[2].startsWith("screen") ? 150 : null;
+  }
   remote.set(key, { stream: new MediaStream([track]), track });
   if (track.kind === "audio") {
     const el = document.createElement("audio");
