@@ -4,7 +4,7 @@
      that phrase). Text for server operators goes under "### For people who run or build Laklak"; the app hides
      sections whose heading starts with "For people who". -->
 
-## Unreleased
+## [0.16.1] — 2026-12-02
 
 ### Changed
 

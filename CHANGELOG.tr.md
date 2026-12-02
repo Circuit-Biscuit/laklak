@@ -5,7 +5,7 @@
      uygulama başlığı "Laklak'ı kuranlar" ile başlayan bölümleri gizler. Sürüm başlıkları ve bölüm sırası
      CHANGELOG.md ile aynı kalır. Yayın yaparken `## Unreleased` başlığını üç dosyada da değiştir. -->
 
-## Unreleased
+## [0.16.1] — 2026-12-02
 
 ### Değişenler
 

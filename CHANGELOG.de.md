@@ -6,7 +6,7 @@
      und Abschnittsreihenfolge bleiben wie in CHANGELOG.md. Beim Release `## Unreleased` in allen drei Dateien
      umbenennen. -->
 
-## Unreleased
+## [0.16.1] — 2026-12-02
 
 ### Geändert
 
